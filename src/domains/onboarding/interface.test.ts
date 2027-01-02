@@ -510,6 +510,18 @@ describe("choose_dinners", () => {
 		expect(dinners().map(([date]) => date)).toEqual(["2026-12-29", "2026-12-28", "2026-12-30"])
 	})
 
+	test("for one evening: that one or none, and it says so", async () => {
+		const { fake, run, keysOf, dinners, kitchen } = setup()
+		const have = async (title: string, fromDate: string) =>
+			run("choose_dinners", { dishKeys: await keysOf(title), fromDate, oneEvening: true })
+		fake.db.insert("mealSlots", { date: "2026-12-29", mealType: "dinner", status: "accepted" })
+		expect(await have("Shakshuka", "2026-12-29")).toMatchObject({ ok: false })
+		expect(dinners()).toHaveLength(1)
+		expect((await kitchen()).likes).toEqual([])
+		expect(await have("Shakshuka", "2026-12-30")).toMatchObject({ ok: true })
+		expect(dinners().at(-1)).toEqual(["2026-12-30", "Shakshuka", "accepted"])
+	})
+
 	test("a dish keeps its key once it is saved, so the open page still knows it", async () => {
 		const { run, keysOf, board } = setup()
 		const [key] = await keysOf("Shakshuka")

@@ -3,6 +3,7 @@
 // Cook keeps its own narrow recipe shape rather than the Read page's, so neither room loads the
 // other's code; the Recipe package may lift a shared one later (docs/decisions/2026-10-04-s7-*).
 import { z } from "zod/mini"
+import { kitchenToolsSchema } from "./kitchen-tools"
 import { screenPicture } from "./screen-picture"
 
 const num = z.number()
@@ -33,9 +34,9 @@ const stepSchema = z.looseObject({
 		),
 	),
 	ingredientIndices: z.optional(z.array(num)),
-	equipment: z.optional(z.array(z.string())),
 	tip: z.optional(z.string()),
 	imageUrl: z.optional(z.string()),
+	section: z.catch(z.optional(z.string()), undefined),
 })
 
 const ingredientSchema = z.looseObject({
@@ -106,6 +107,7 @@ export const cookRecipeSchema = z.pipe(
 		importReadiness: readiness,
 		timesMade: z.optional(num),
 		steps: z._default(z.array(stepSchema), []),
+		kitchenTools: kitchenToolsSchema,
 		ingredients: z._default(z.array(ingredientSchema), []),
 		preparation: z.catch(z.optional(preparationSchema), undefined),
 		preparationStatus: z.catch(

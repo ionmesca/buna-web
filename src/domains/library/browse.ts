@@ -4,15 +4,16 @@
 // PlatePlaceholder.swift DishKind(commonestIn:) (b8cabf95).
 
 import { formatDuration } from "@/lib/duration"
-import { FOODS, type Food, foodOf, isMadeOf } from "./foods"
+import { FOODS, type Food, isFoodName, isMadeOf } from "./foods"
 import type { Collection, LibraryRecipe } from "./types"
 
-/** Native: case-insensitive substring over title, cuisine or any tag, active recipes only. */
+/** Native: substring over title, cuisine or any tag, active recipes only. Capitals don't count, and a hyphen is a
+ *  space: "tex-mex" finds Tex Mex, "one pan" finds "One-pan pasta". */
 export function matchesSearch(recipe: LibraryRecipe, query: string): boolean {
-	const needle = query.trim().toLocaleLowerCase()
-	if (!needle) return true
+	const plain = (text: string) => text.toLocaleLowerCase().replaceAll("-", " ")
+	const needle = plain(query).trim()
 	const hay = [recipe.title, recipe.cuisine ?? "", ...recipe.tags]
-	return hay.some((text) => text.toLocaleLowerCase().includes(needle))
+	return hay.some((text) => plain(text).includes(needle))
 }
 
 /** What ⌘K finds in the Library: recipes and collections (the kept shelves too) by the words typed,
@@ -43,40 +44,37 @@ export function libraryMatches(
 /** Enough to choose from under ⌘K; the Library's own search shows them all. */
 const MATCHES_SHOWN = 12
 
-/** What narrows the Library: the sentence's gaps (time, food, cuisine) and the drawer's tags. The words of
- *  one list add up (or); the lists narrow each other (and). */
+/** What narrows the Library. The words of one list add up (or); the lists narrow each other (and). */
 export interface LibraryFilter {
-	tags: string[]
-	/** "We have 20 minutes": no longer than this. An old link can hold several; the longest counts. */
+	/** No longer than this. An old link can hold several; the longest counts. */
 	maxMinutes: number[]
-	/** "We have all evening": an hour or more. */
+	/** An hour or more, instead. */
 	evening?: boolean
-	/** "and chicken": one of FOODS, by id. */
-	food?: string
-	/** "feel like Thai". */
+	/** Ids of FOODS. */
+	foods: string[]
+	/** Names of cuisines (`cuisineName`). */
 	cuisines: string[]
+	tags: string[]
 }
 
-export const NO_FILTER: LibraryFilter = { tags: [], maxMinutes: [], cuisines: [] }
+export const NO_FILTER: LibraryFilter = { maxMinutes: [], foods: [], cuisines: [], tags: [] }
 
+/** The times there are to choose from: at most so many minutes, or at least an evening's. */
+const TIME_LIMITS = [20, 30, 45] as const
 const EVENING_MINUTES = 60
 
-export const filterCount = ({ tags, maxMinutes, cuisines, evening, food }: LibraryFilter) =>
-	tags.length + maxMinutes.length + cuisines.length + (evening ? 1 : 0) + (food ? 1 : 0)
-
-/** The sentence's part of the filter is chosen; the tags stand on their own. */
-export const isWish = (filter: LibraryFilter) => filterCount({ ...filter, tags: [] }) > 0
+export const isNarrowed = ({ maxMinutes, evening, foods, cuisines, tags }: LibraryFilter) =>
+	Boolean(evening) || maxMinutes.length + foods.length + cuisines.length + tags.length > 0
 
 export function matchesFilter(recipe: LibraryRecipe, filter: LibraryFilter): boolean {
-	const { tags, maxMinutes, evening, cuisines } = filter
+	const { tags, maxMinutes, evening, cuisines, foods } = filter
 	const { minutes, cuisine } = recipe
-	const food = foodOf(filter.food)
 	if (tags.length && !tags.some((tag) => recipe.tags.includes(tag))) return false
 	if (maxMinutes.length && !(minutes !== undefined && minutes <= Math.max(...maxMinutes)))
 		return false
 	if (evening && !(minutes !== undefined && minutes >= EVENING_MINUTES)) return false
 	if (cuisines.length && !(cuisine && cuisines.includes(cuisine))) return false
-	return !food || isMadeOf(recipe, food)
+	return !foods.length || FOODS.some((food) => foods.includes(food.id) && isMadeOf(recipe, food))
 }
 
 /** What the person sees in Everything: active recipes matching the search and the filter. */
@@ -90,30 +88,28 @@ export function visibleRecipes(
 	)
 }
 
-/** What there is to choose from, built from the recipes: the tags, cuisines and foods they use. */
+/** What there is to choose from: only what at least one recipe answers to. */
 export interface Facets {
-	tags: string[]
-	cuisines: string[]
+	maxMinutes: number[]
+	evening: boolean
 	foods: Food[]
+	cuisines: string[]
+	tags: string[]
 }
 
 export function filterFacets(recipes: LibraryRecipe[]): Facets {
 	const live = recipes.filter((recipe) => !recipe.archived)
 	const sorted = (names: string[]) => [...new Set(names)].sort((a, b) => a.localeCompare(b))
+	const finds = (filter: Partial<LibraryFilter>) =>
+		live.some((recipe) => matchesFilter(recipe, { ...NO_FILTER, ...filter }))
 	return {
-		tags: sorted(live.flatMap((recipe) => recipe.tags)),
+		maxMinutes: TIME_LIMITS.filter((minutes) => finds({ maxMinutes: [minutes] })),
+		evening: finds({ evening: true }),
+		foods: FOODS.filter(({ id }) => finds({ foods: [id] })),
 		cuisines: sorted(live.flatMap((recipe) => recipe.cuisine ?? [])),
-		foods: FOODS.filter((food) => live.some((recipe) => isMadeOf(recipe, food))),
+		tags: sorted(live.flatMap((recipe) => recipe.tags)).filter((tag) => !isFoodName(tag)),
 	}
 }
-
-/** Puts a tag on the filter, or takes it off. */
-export const toggleTag = (filter: LibraryFilter, tag: string): LibraryFilter => ({
-	...filter,
-	tags: filter.tags.includes(tag)
-		? filter.tags.filter((each) => each !== tag)
-		: [...filter.tags, tag],
-})
 
 /** "Everything · 48+" while pages remain, else the count. */
 export function everythingCount(count: number, hasMore: boolean): string {

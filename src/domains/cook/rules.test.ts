@@ -115,13 +115,14 @@ describe("the cook URL", () => {
 
 describe("the keys Cook answers", () => {
 	const base = { inField: false, onButton: false }
-	test("forward, back, timer and ingredients", () => {
+	test("forward, back, timer, ingredients and a question", () => {
 		for (const key of ["ArrowRight", "ArrowDown", " ", "j", "J"])
 			expect(cookKeyIntent({ ...base, key })).toBe("next")
 		for (const key of ["ArrowLeft", "ArrowUp", "k", "K"])
 			expect(cookKeyIntent({ ...base, key })).toBe("previous")
 		expect(cookKeyIntent({ ...base, key: "t" })).toBe("timer")
 		expect(cookKeyIntent({ ...base, key: "i" })).toBe("ingredients")
+		expect(cookKeyIntent({ ...base, key: "a" })).toBe("ask")
 		expect(cookKeyIntent({ ...base, key: "Escape" })).toBe("escape")
 	})
 

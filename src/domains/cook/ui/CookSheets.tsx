@@ -1,40 +1,41 @@
-// Cook's two sheets. Phone: ☰ opens Steps | Ingredients from the bottom; a step tapped there
-// closes the sheet while the wheel scrolls to it. Desktop under 1100 px: Ingredients (I) slides
-// in from the right over a scrim, the rail's side-sheet form; I or Esc closes it.
-// The side sheet is Cook's own small UI SDK Dialog (no side variant exists in the design
-// system yet; docs/decisions/2026-10-04-s7-cook-ui.md asks P0.2 to lift it).
-import {
-	Dialog,
-	DialogBackdrop,
-	DialogClose,
-	DialogContent,
-	DialogTitle,
-} from "@ui-sdk/react/dialog"
+// Steps | Ingredients, the whole recipe at hand without leaving the step: from the bottom on a phone, a
+// dialog on a desktop. A step tapped there closes it while the wheel goes there; an ingredient opens. I closes it too.
 import { useState } from "react"
 import { SegmentedTabs, SegmentedTabsPanel } from "@/design-system/components/SegmentedTabs"
-import { Icon } from "@/design-system/icons/Icon"
-import { Button } from "@/design-system/primitives/button"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
-import { overPage } from "@/design-system/primitives/over-page"
-import { SCRIM } from "@/design-system/primitives/surfaces"
 import { IngredientsPanel, type IngredientsPanelProps, StepsList } from "./IngredientsPanel"
 
-type Tab = "steps" | "ingredients"
+export type SheetTab = "steps" | "ingredients"
 
 export function StepsSheet(
 	props: IngredientsPanelProps & {
-		open: boolean
-		onOpenChange: (open: boolean) => void
+		/** The one that is open. */
+		sheet: SheetTab | null
+		onTab: (tab: SheetTab) => void
+		onClose: () => void
 		step: number
 		onSelect: (step: number) => void
 	},
 ) {
-	const { open, onOpenChange, step, onSelect, ...panel } = props
-	const [tab, setTab] = useState<Tab>("steps")
+	const { sheet, onTab, onClose, step, onSelect, onOpen, ...panel } = props
+	// An ingredient takes the focus with it into its own sheet.
+	const [opens, setOpens] = useState(false)
+	if (sheet && opens) setOpens(false)
+	// It keeps its tab on its way out.
+	const [tab, setTab] = useState<SheetTab>("steps")
+	if (sheet && sheet !== tab) setTab(sheet)
 	return (
-		<Drawer open={open} onOpenChange={onOpenChange}>
+		<Drawer open={sheet !== null} onOpenChange={(next) => !next && onClose()}>
 			{/* Native's medium height at least, so the tabs stay put when the other list is shorter. */}
-			<DrawerContent className="min-h-[50dvh]">
+			<DrawerContent
+				className="min-h-[50dvh]"
+				finalFocus={opens ? "none" : undefined}
+				onKeyDown={(event) => {
+					if (!/^i$/i.test(event.key) || event.metaKey || event.ctrlKey) return
+					event.preventDefault()
+					onClose()
+				}}
+			>
 				<DrawerHeader>
 					<DrawerTitle>
 						<span className="sr-only">Steps and ingredients, </span>
@@ -44,7 +45,7 @@ export function StepsSheet(
 				<SegmentedTabs
 					aria-label="Steps and ingredients"
 					value={tab}
-					onValueChange={setTab}
+					onValueChange={onTab}
 					items={[
 						{ value: "steps", label: "Steps" },
 						{ value: "ingredients", label: "Ingredients" },
@@ -57,62 +58,26 @@ export function StepsSheet(
 							scale={panel.scale}
 							step={step}
 							onSelect={(i) => {
-								onOpenChange(false)
+								onClose()
 								onSelect(i)
 							}}
 						/>
 					</SegmentedTabsPanel>
 					<SegmentedTabsPanel value="ingredients" className="pt-md">
-						<IngredientsPanel {...panel} />
+						<IngredientsPanel
+							{...panel}
+							onOpen={
+								onOpen &&
+								((ingredient) => {
+									setOpens(true)
+									onClose()
+									onOpen(ingredient)
+								})
+							}
+						/>
 					</SegmentedTabsPanel>
 				</SegmentedTabs>
 			</DrawerContent>
 		</Drawer>
-	)
-}
-
-const SIDE = [
-	"fixed inset-y-0 right-0 left-auto flex w-[340px] max-w-[calc(100vw-var(--spacing-xxl)*2)] flex-col gap-md overflow-y-auto",
-	"bg-surface px-xl pt-lg pb-10 text-label-primary outline-none shadow-[var(--shadow-hairline),var(--shadow-pop)]",
-	"transition-[translate,opacity] duration-(--dur-sheet) ease-drawer",
-	"data-starting-style:translate-x-full data-ending-style:translate-x-full data-ending-style:duration-(--dur-sheet-exit)",
-	"motion-reduce:duration-(--dur-press) motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-starting-style:opacity-0",
-	"motion-reduce:data-ending-style:translate-x-0 motion-reduce:data-ending-style:opacity-0",
-].join(" ")
-
-export function IngredientsSideSheet(
-	props: IngredientsPanelProps & { open: boolean; onOpenChange: (open: boolean) => void },
-) {
-	const { open, onOpenChange, ...panel } = props
-	return (
-		<Dialog container={overPage()} open={open} onOpenChange={onOpenChange}>
-			<DialogBackdrop className={SCRIM} />
-			<DialogContent
-				className={SIDE}
-				onKeyDown={(event) => {
-					if ((event.key === "i" || event.key === "I") && !event.metaKey && !event.ctrlKey) {
-						event.preventDefault()
-						onOpenChange(false)
-					}
-				}}
-			>
-				<div className="flex items-center justify-between">
-					<DialogTitle className="text-row-title">Ingredients</DialogTitle>
-					<DialogClose
-						aria-label="Close ingredients"
-						render={
-							<Button
-								variant="chrome"
-								size="icon"
-								className="-mr-xs shadow-hairline text-label-secondary"
-							/>
-						}
-					>
-						<Icon name="close" size="md" />
-					</DialogClose>
-				</div>
-				<IngredientsPanel {...panel} />
-			</DialogContent>
-		</Dialog>
 	)
 }

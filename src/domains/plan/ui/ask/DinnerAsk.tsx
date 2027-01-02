@@ -48,12 +48,20 @@ const factsOf = ({ minutes, loved }: OfferedDish) =>
 		.filter(Boolean)
 		.join(" · ")
 
-function Named({ name, facts, warning }: { name: string; facts: string; warning?: string }) {
+/** `warning` keeps its room also under a dish it is not for (`warns`), so that nothing moves between them. */
+function Named(props: { name: string; facts: string; warning: string; warns: boolean }) {
+	const { name, facts, warning, warns } = props
 	return (
 		<>
-			<span className="line-clamp-2 text-balance text-section text-label-primary">{name}</span>
-			<span className="min-h-lh text-subtitle text-label-secondary">{facts}</span>
-			{warning ? <span className="text-subtitle text-warning-ink">{warning}</span> : null}
+			<p className="dinner-named flex flex-col items-center gap-0.5">
+				<span className="line-clamp-2 px-sm text-balance text-section text-label-primary">
+					{name}
+				</span>
+				<span className="text-subtitle text-label-secondary">{facts}</span>
+			</p>
+			{warning ? (
+				<p className={cn("text-subtitle text-warning-ink", !warns && "invisible")}>{warning}</p>
+			) : null}
 		</>
 	)
 }
@@ -102,14 +110,14 @@ function Middle({
 			)}
 		>
 			<Arrow way={-1} onPress={() => onStep(-1)} />
-			<p
+			<div
 				aria-live="polite"
 				data-way={way || undefined}
 				style={{ "--way": way } as React.CSSProperties}
-				className="flex min-h-13 w-72 min-w-0 flex-col items-center justify-center gap-0.5 text-center"
+				className="w-72 min-w-0 text-center"
 			>
 				{children}
-			</p>
+			</div>
 			<Arrow way={1} onPress={() => onStep(1)} />
 		</div>
 	)
@@ -127,10 +135,8 @@ export function DinnerAsk({ day, size }: { day: Day; size: WheelSize }) {
 	const at = kept < 0 ? Math.min(spot.index, dishes.length) : kept
 	const dish = dishes[at]
 	const when = evening(day, today)
-	const warning =
-		dish && !dish.recipeId && offer?.unchecked.length
-			? `Check yourself: ${offer.unchecked.join(", ")}`
-			: undefined
+	const warning = offer?.unchecked.length ? `Check yourself: ${offer.unchecked.join(", ")}` : ""
+	const have = `Have it ${when}`
 	return (
 		<div
 			data-testid="dinner-ask"
@@ -138,7 +144,7 @@ export function DinnerAsk({ day, size }: { day: Day; size: WheelSize }) {
 			className="flex w-full flex-1 flex-col justify-center gap-sm"
 		>
 			{size === "page" ? (
-				<h2 className="text-balance px-xl text-center text-display text-label-primary">
+				<h2 className="text-balance px-sm text-center text-display text-label-primary">
 					{`What's for dinner ${when}?`}
 				</h2>
 			) : null}
@@ -160,6 +166,7 @@ export function DinnerAsk({ day, size }: { day: Day; size: WheelSize }) {
 					name={dish?.title ?? other.name}
 					facts={dish ? factsOf(dish) : other.facts}
 					warning={warning}
+					warns={Boolean(dish && !dish.recipeId)}
 				/>
 			</Middle>
 			<div className="flex flex-col items-center gap-xs px-xl pt-md desktop:flex-row desktop:justify-center desktop:gap-sm">
@@ -173,7 +180,13 @@ export function DinnerAsk({ day, size }: { day: Day; size: WheelSize }) {
 						!offer && "invisible",
 					)}
 				>
-					{dish ? `Have it ${when}` : other.act}
+					{/* As wide as the longer of the two things it says. */}
+					<span className="inline-grid justify-items-center">
+						{dish ? have : other.act}
+						<span aria-hidden="true" className="invisible h-0">
+							{dish ? other.act : have}
+						</span>
+					</span>
 				</Button>
 				<PlanAhead rest={size !== "page"} />
 			</div>

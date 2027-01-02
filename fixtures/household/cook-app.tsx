@@ -4,18 +4,19 @@
 import type { ReactNode } from "react"
 import { ActionsProvider, createRegistry, undoRun } from "../../src/actions"
 import { BackendProvider } from "../../src/backend"
-import { createFakeClock, type FakeHandlers } from "../../src/backend/fake"
+import { createFakeClock } from "../../src/backend/fake"
 import { createScreenContext, ScreenContextProvider } from "../../src/context"
+import { chatActions } from "../../src/domains/chat"
 import { cookActions } from "../../src/domains/cook"
 import { planActions } from "../../src/domains/plan"
 import { createCookApp } from "./cook"
 
-export function cookTestApp(options: { latencyMs?: number; handlers?: FakeHandlers } = {}) {
+export function cookTestApp(options: Partial<Parameters<typeof createCookApp>[0]> = {}) {
 	// Today's time, not the fixed fake date: finishing a planned dish reads the meal in a window
 	// around the device's real day (finish-cooking.ts), so a fixed date ran out of that window 45
 	// days later (CookScreen tests went red on 2026-11-20). The clock still only moves when told.
 	const clock = createFakeClock(Date.now())
-	const registry = createRegistry([...cookActions, ...planActions, undoRun])
+	const registry = createRegistry([...cookActions, ...planActions, ...chatActions, undoRun])
 	const app = createCookApp({ clock, registry, ...options })
 	const screen = createScreenContext()
 	function Providers({ children }: { children: ReactNode }) {

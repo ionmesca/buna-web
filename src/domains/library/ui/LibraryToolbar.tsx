@@ -1,6 +1,6 @@
-// The Library's search and its tags (native CookbookView header): "Search recipes" over titles, cuisines
-// and tags. On the phone they are a row under the tabs, and List or Grid is behind the room's name
-// (library-options.ts); on the desktop they sit in the header, beside that switch.
+// The Library's search (native CookbookView header: "Search recipes" over titles, cuisines and tags), the
+// funnel and the cookie. On the phone they are a row under the tabs, and List or Grid is behind the room's
+// name (library-options.ts); on the desktop they sit in the header, beside that switch.
 import { useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -9,8 +9,12 @@ import { Icon } from "@/design-system/icons/Icon"
 import { FIELD } from "@/design-system/primitives/input"
 import type { Facets, LibraryFilter } from "../browse"
 import { LibraryFilters } from "./LibraryFilters"
+import { SurpriseMe, type SurpriseMeProps } from "./SurpriseMe"
 
 export type LibraryView = "grid" | "list"
+
+/** The ground of a button that is not there yet: still, as the search field beside it. */
+const PLACE = "size-(--touch-target) shrink-0 rounded-full bg-muted desktop:size-8"
 
 export interface LibrarySearchFieldProps {
 	query: string
@@ -18,6 +22,10 @@ export interface LibrarySearchFieldProps {
 	facets: Facets
 	filter: LibraryFilter
 	onFilter(filter: LibraryFilter): void
+	/** Once there are enough recipes to pick from. */
+	cookie?: SurpriseMeProps
+	/** The recipes are on their way: the funnel and the cookie have their places already. */
+	loading?: boolean
 }
 
 export interface LibraryToolbarProps extends LibrarySearchFieldProps {
@@ -48,9 +56,9 @@ function useTyped(query: string, onQuery: (query: string) => void) {
 	return [typed, type] as const
 }
 
-/** The search field and the door to the filters. */
+/** The search field, the door to the filters, and the cookie that picks from what they leave. */
 export function LibrarySearchField(props: LibrarySearchFieldProps & { className?: string }) {
-	const { facets, filter, onFilter, className } = props
+	const { facets, filter, onFilter, cookie, loading, className } = props
 	const [query, onQuery] = useTyped(props.query, props.onQuery)
 	return (
 		<>
@@ -85,7 +93,15 @@ export function LibrarySearchField(props: LibrarySearchFieldProps & { className?
 					/>
 				) : null}
 			</div>
-			<LibraryFilters facets={facets} filter={filter} onFilter={onFilter} />
+			{loading ? (
+				<>
+					<span aria-hidden className={PLACE} />
+					<span aria-hidden className={PLACE} />
+				</>
+			) : (
+				<LibraryFilters facets={facets} filter={filter} onFilter={onFilter} />
+			)}
+			{cookie ? <SurpriseMe {...cookie} /> : null}
 		</>
 	)
 }

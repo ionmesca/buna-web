@@ -53,6 +53,13 @@ export const chooseDinnersInput = z.strictObject({
 		z.describe("Without dishKeys: dinners the agent had planned that they turned down, by key."),
 	),
 	fromDate,
+	oneEvening: z
+		.optional(z.boolean())
+		.check(
+			z.describe(
+				"With one dish: for the evening of fromDate, or not at all. The other dinners stay.",
+			),
+		),
 })
 
 export const changePersonInput = z.strictObject({

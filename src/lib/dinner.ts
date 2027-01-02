@@ -9,3 +9,6 @@ const PART_OF_ONE = /\b(sauces?|dressings?|dips?|baking|baked goods|cocktails?|b
 
 export const isDinner = ({ title, tags = [] }: { title: string; tags?: readonly string[] }) =>
 	!NOT_DINNER.test([title, ...tags].join(" ")) && !tags.some((tag) => PART_OF_ONE.test(tag))
+
+/** From this hour on, tonight's dinner is over. */
+export const LATE_HOUR = 21

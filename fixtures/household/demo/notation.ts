@@ -1,7 +1,9 @@
 // A short way to write a recipe down, so the demo cookbook reads like one. An ingredient is a line
 // ("250 g Red lentils, rinsed"; a leading "~" marks an amount Buna estimated), a line that
-// starts with "# " names the part the next ones belong to, a step names the ingredients it uses. `recipeBody` turns that into the row the backend stores: amounts and units
-// apart, the ingredient's aisle and picture, and each step pointing at its ingredients by index.
+// starts with "# " names the part the next ones belong to (among the steps, too), a step names the
+// ingredients it uses. `recipeBody` turns that into the row the backend stores: amounts and units apart,
+// the ingredient's aisle and picture, and each step pointing at its ingredients by index.
+import type { KitchenTool } from "../../../src/backend/schemas/kitchen-tools"
 import { larder } from "./larder"
 
 const UNITS: Record<string, { kind: string; system?: string }> = {
@@ -21,6 +23,7 @@ const UNITS: Record<string, { kind: string; system?: string }> = {
 	slices: { kind: "count" },
 	sheets: { kind: "count" },
 	pinch: { kind: "count" },
+	stick: { kind: "mass", system: "us" },
 }
 
 /** What one US unit is in the backend's canonical metric amount. */
@@ -35,7 +38,10 @@ const CUP_GRAMS: Record<string, number> = {
 	"Plain flour": 120,
 	Blueberries: 148,
 	"Red lentils": 190,
+	Sugar: 200,
+	"Soured cream": 227,
 }
+const STICK_GRAMS = 113
 
 const LINE = new RegExp(
 	`^(~)?(?:([\\d.]+) (?:(${Object.keys(UNITS).join("|")}) )?)?([^,]+)(?:, (.+))?$`,
@@ -66,6 +72,9 @@ export function ingredientRow(line: string) {
 		unitSystem: unit ? UNITS[unit]?.system : undefined,
 		...(canonical && amount !== undefined
 			? { amountCanonical: amount * canonical[0], unitCanonical: canonical[1] }
+			: {}),
+		...(unit === "stick" && amount !== undefined
+			? { weight: { grams: amount * STICK_GRAMS } }
 			: {}),
 		...(/^cups?$/.test(unit ?? "") && amount !== undefined && CUP_GRAMS[label]
 			? { weight: { grams: amount * CUP_GRAMS[label] } }
@@ -103,6 +112,8 @@ export interface RecipeNote {
 	ingredients: readonly string[]
 	steps: ReadonlyArray<StepNote | string>
 	tips?: string[]
+	/** The tins, pans and machines its steps name, as the backend reads them off. */
+	kitchenTools?: KitchenTool[]
 	source?: { url?: string; label?: string; platform?: string; authorHandle?: string }
 	importReadiness?: "needs_review" | "cook_ready"
 	importNotice?:
@@ -115,16 +126,27 @@ export interface RecipeNote {
 /** The stored fields of a written-down recipe; a step naming an ingredient it lacks throws. */
 export function recipeBody(title: string, note: RecipeNote) {
 	const ingredients = ingredientRows(note.ingredients)
-	const indexOf = (label: string) => {
-		const index = ingredients.findIndex((row) => row.displayName === label)
+	// A food that stands in several parts is the one in the step's own.
+	const indexOf = (label: string, part?: string) => {
+		const lines = ingredients.map((row, index) => ({ ...row, index }))
+		const same = lines.filter((row) => row.displayName === label)
+		const index = (same.find((row) => row.section === part) ?? same[0])?.index ?? -1
 		if (index < 0) throw new Error(`${title}: no ingredient called ${label}`)
 		return index
 	}
-	const steps = note.steps.map((step, at) => {
-		const { text, uses, timers, equipment, tip } = typeof step === "string" ? { text: step } : step
+	let section: string | undefined
+	const method = note.steps.flatMap((step) => {
+		if (typeof step !== "string") return [{ ...step, section }]
+		if (!step.startsWith("# ")) return [{ text: step, section }]
+		section = step.slice(2)
+		return []
+	})
+	const steps = method.map((step: StepNote & { section?: string }, at) => {
+		const { text, uses, timers, equipment, tip, section } = step
 		return {
 			text,
-			ingredientIndices: (uses ?? []).map(indexOf),
+			...(section ? { section } : {}),
+			ingredientIndices: (uses ?? []).map((label) => indexOf(label, section)),
 			timers: (timers ?? []).map(([label, durationMinutes], i) => ({
 				id: `step-${at}-${i}`,
 				label,
@@ -141,6 +163,7 @@ export function recipeBody(title: string, note: RecipeNote) {
 		ingredients,
 		steps,
 		tips: note.tips ?? [],
+		...(note.kitchenTools ? { kitchenTools: note.kitchenTools } : {}),
 		description: note.description,
 		allergens: note.allergens,
 		servings: note.serves,

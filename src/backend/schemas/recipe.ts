@@ -4,6 +4,7 @@
 // one odd row never blanks the page. Indexes stay stable (steps point at ingredients by index).
 import { z } from "zod/mini"
 import { offersTime } from "@/lib/stated-time"
+import { kitchenToolsSchema } from "./kitchen-tools"
 import type { ImportNotice, ImportReadiness, Nutrition, Recipe, RecipeTimer } from "./recipe-model"
 import { screenPicture } from "./screen-picture"
 
@@ -104,6 +105,7 @@ const record = z.looseObject({
 	),
 	ingredients: each(ingredient),
 	steps: each(step),
+	kitchenTools: kitchenToolsSchema,
 	preparation: opt(z.looseObject({})),
 	preparationStatus: opt(
 		z.looseObject({
@@ -235,6 +237,7 @@ function toRecipe(raw: Record_): Recipe {
 			tip: s.tip?.trim() || undefined,
 			imageUrl: s.imageUrl || undefined,
 		})),
+		tools: raw.kitchenTools,
 		preparation: usablePrep ? raw.preparation : undefined,
 		allergens: raw.allergens && {
 			contains: raw.allergens.contains,

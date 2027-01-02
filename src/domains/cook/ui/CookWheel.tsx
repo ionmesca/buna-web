@@ -6,6 +6,7 @@ import { useLayoutEffect, useMemo } from "react"
 import type { CookRecipe } from "@/backend/schemas/cook"
 import type { UnitsLens } from "@/domains/measure"
 import { MealAllergy } from "@/domains/plan"
+import { placeOf, stepRuns } from "../parts"
 import type { MealAddress } from "../rules"
 import { stepChips, stepsRead } from "./ingredients"
 import { StepCard } from "./StepCard"
@@ -17,6 +18,10 @@ export interface CookWheelProps extends Omit<WheelOptions, "count"> {
 	meal: MealAddress | undefined
 	/** A step to come was tapped: the wheel brings it to the reading line. */
 	onSelect: (step: number) => void
+	onAsk?: (step: number) => void
+	onIngredient: (step: number, ingredient: number, use: string) => void
+	/** The step whose question is open. */
+	asked: number | undefined
 	lens: UnitsLens
 	scale: number
 }
@@ -35,9 +40,16 @@ function useStackClear(px: number) {
 	}, [px])
 }
 
+/** The part each later run of steps opens; the first one's name is in the chrome from the start. */
+const partsAhead = (recipe: CookRecipe) =>
+	new Map(stepRuns(recipe.steps).flatMap(({ part, first }) => (first ? [[first, part]] : [])))
+
 export function CookWheel(props: CookWheelProps) {
-	const { recipe, meal, step, onSelect, chromeBottom, lens, scale } = props
+	const { recipe, meal, step, asked, onSelect, onAsk, onIngredient, chromeBottom, lens, scale } =
+		props
 	const count = recipe.steps.length
+	const parts = useMemo(() => partsAhead(recipe), [recipe])
+	const places = useMemo(() => recipe.steps.map((_, i) => placeOf(recipe.steps, i)), [recipe])
 	const wheel = useWheel({ ...props, count })
 	const { wheelRef, columnRef, cardRef, geometry, onScroll, grab } = wheel
 	useStackClear(geometry.clear)
@@ -63,7 +75,7 @@ export function CookWheel(props: CookWheelProps) {
 			>
 				<ol
 					ref={columnRef}
-					className="mx-auto flex max-w-[640px] flex-col gap-lg"
+					className="mx-auto flex max-w-[640px] flex-col gap-10"
 					style={{ paddingTop: geometry.paddingTop, paddingBottom: geometry.paddingBottom }}
 				>
 					{steps.map((s, i) => (
@@ -72,10 +84,15 @@ export function CookWheel(props: CookWheelProps) {
 							key={i}
 							step={s}
 							index={i}
+							place={places[i] ?? placeOf(recipe.steps, i)}
 							current={i === step}
 							chips={chips[i] ?? []}
+							part={parts.get(i)}
+							asked={i === asked}
 							warning={i === 0 ? allergy : undefined}
 							onSelect={onSelect}
+							onAsk={onAsk}
+							onIngredient={onIngredient}
 							cardRef={cardRef}
 						/>
 					))}

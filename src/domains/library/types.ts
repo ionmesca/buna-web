@@ -13,6 +13,7 @@ export interface LibraryRecipe {
 	drawn?: boolean
 	/** Total minutes (or prep + cook) when the recipe says. */
 	minutes?: number
+	/** By its one name (`cuisineName`). */
 	cuisine?: string
 	/** What it is mainly made of ("chicken", "beans"), where the backend says. */
 	protein?: string

@@ -1,10 +1,11 @@
-// Fake Chat functions (S8 owns agent/chat:*, agent/sessions:*, agent/proactive:* and
+// Fake Chat functions (S8 owns agent/chat:*, agent/sessions:* and
 // agent/proposals:* in the fake, docs/owners.md): the thread with its session attribution, the
-// status gate, History, nudges, and accepting a recommendation (chat-proposals.ts).
+// status gate, History, and accepting a recommendation (chat-proposals.ts).
 // `fake/chat:recordTurn` stands in for the backend's chat worker, which writes the user row at
 // admission and the reply at the end of the stream; tests and the demo call it through
 // `recordChatTurn` after a scripted turn plays.
 import { makeFunctionReference } from "convex/server"
+import type { ChatAbout } from "../../chat-about"
 import type { FakeDoc } from "../db"
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { recordChange } from "./change-log"
@@ -24,7 +25,9 @@ const openSession = (ctx: FakeContext) =>
 
 function ensureSession(ctx: FakeContext, at: number): string {
 	const open = openSession(ctx)
-	if (open) {
+	const isOver = typeof open?.expiresAt === "number" && open.expiresAt <= at
+	if (open && isOver) ctx.db.patch(open._id, { filedAt: at })
+	else if (open) {
 		ctx.db.patch(open._id, { lastMessageAt: at })
 		return open._id
 	}
@@ -104,11 +107,29 @@ export type FakeTurn = {
 	clientTurnId: string
 	runId: string
 	reply?: string
+	/** Stopped before it was answered. */
+	stopped?: boolean
 	reasoning?: string
 	appliedActions?: Raw[]
 	results?: Raw[]
 	/** The photo the turn carried, by its upload slot (fake/photos.ts). */
 	attachmentSessionIds?: string[]
+	/** Asked from Cook: the recipe and where in it. */
+	about?: ChatAbout
+}
+
+/** The place as the backend saves it on the user row: with the recipe's title, and the step as Cook counts
+ *  it, from 1 within its part, or in the whole recipe where it has none. A recipe it cannot find leaves the question without one. */
+function savedPlace(ctx: FakeContext, about: ChatAbout | undefined) {
+	const recipe = about && ctx.db.get(about.recipeId)
+	if (!recipe) return {}
+	const parts = (recipe.steps as { section?: string }[]).map((step) => step.section?.trim())
+	const { step } = about
+	if (step === undefined) return { about: { ...about, title: recipe.title } }
+	let first = step
+	while (first > 0 && parts[first - 1] === parts[step]) first -= 1
+	const place = parts[step] ? `${parts[step]}, step ${step - first + 1}` : `step ${step + 1}`
+	return { about: { ...about, title: recipe.title, place } }
 }
 
 /** The turn's photos as the backend saves them on the user row: metadata only. */
@@ -163,18 +184,23 @@ function applyChange(ctx: FakeContext, runId: string, action: Raw): Raw {
 
 function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 	const at = ctx.now()
-	const sessionId = ensureSession(ctx, at)
 	const { message, clientTurnId, runId } = turn
 	const slots = turn.attachmentSessionIds ?? []
-	if (!ctx.db.all(MESSAGES).some((m) => m.clientTurnId === clientTurnId))
+	// The reply belongs to its question's sitting, also where that was filed meanwhile.
+	const question = ctx.db.all(MESSAGES).find((m) => m.clientTurnId === clientTurnId)
+	const sessionId = question ? question.sessionId : ensureSession(ctx, at)
+	const executionState = turn.reply === undefined && !turn.stopped ? "running" : "settled"
+	if (question) ctx.db.patch(question._id, { executionState })
+	else
 		ctx.db.insert(MESSAGES, {
 			role: "user",
 			content: message,
 			clientTurnId,
 			runId,
-			executionState: "settled",
+			executionState,
 			createdAt: at,
 			sessionId,
+			...savedPlace(ctx, turn.about),
 			...(slots.length > 0
 				? { attachments: savedPhotos(ctx, slots), attachmentSessionIds: slots }
 				: {}),
@@ -193,6 +219,9 @@ function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 		createdAt: at + 1,
 		sessionId,
 	})
+	// The reply a suggestion stands in, which its Use changes.
+	for (const { id } of turn.results ?? [])
+		if (typeof id === "string" && ctx.db.get(id)) ctx.db.patch(id, { runId })
 	return null
 }
 
@@ -222,9 +251,6 @@ export const chatHandlers: FakeHandlers = {
 		const session = ctx.db.get(args.sessionId)
 		return session ? sessionSummary(ctx, session) : null
 	},
-	"agent/proactive:proactiveSignals": (ctx: FakeContext) => ({
-		signals: ctx.db.all("proactiveSignals").map(({ _id, _creationTime, ...signal }) => signal),
-	}),
 	"agent/proposals:acceptRecommendation": acceptRecommendation,
 	"fake/chat:recordTurn": recordTurn,
 }

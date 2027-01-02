@@ -1,6 +1,6 @@
 // The thread's text rows (native AgentThreadView, ChatSessionBoundary): the person's bubble, Buna's
-// flat reply with no speaker label (a screen reader hears "Buna, …"), its Thoughts, the working line,
-// a failed turn with Retry, and the three session cues.
+// flat reply with no speaker label (a screen reader hears "Buna, …"), its Thoughts, the working line
+// and a failed turn with Retry.
 
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
@@ -42,6 +42,7 @@ export function UserBubble({ row }: { row: RowOf<"user"> }) {
 					<p>{words}</p>
 				)}
 			</div>
+			{row.where ? <p className="text-caption text-label-secondary">{row.where}</p> : null}
 			{row.queued ? (
 				<p className="flex items-center gap-xs text-caption text-label-secondary">
 					<Icon name="clock" />
@@ -152,7 +153,8 @@ export function Failed({
 	onRetry,
 }: {
 	row: RowOf<"failed">
-	onRetry(message: string, turnId?: string, resend?: boolean, photo?: boolean): void
+	/** Absent where nothing can be sent. */
+	onRetry?(row: RowOf<"failed">): void
 }) {
 	return (
 		<div
@@ -163,48 +165,13 @@ export function Failed({
 			</span>
 			<div className="flex min-w-0 flex-col items-start gap-sm">
 				<p>{row.message}</p>
-				{row.retry ? (
-					<Button
-						variant="ordinary"
-						size="sm"
-						onClick={() => onRetry(row.retry ?? "", row.turnId, row.resend, row.photo)}
-					>
+				{row.retry && onRetry ? (
+					<Button variant="ordinary" size="sm" onClick={() => onRetry(row)}>
 						<Icon name="retry" size="sm" />
 						Retry
 					</Button>
 				) : null}
 			</div>
 		</div>
-	)
-}
-
-export function Divider() {
-	return (
-		<div className="flex items-center gap-md py-xs text-group-label text-label-secondary">
-			<span aria-hidden className="h-(--hairline) flex-1 bg-divider" />
-			<span aria-hidden>New chat</span>
-			<span className="sr-only">New chat starts here</span>
-			<span aria-hidden className="h-(--hairline) flex-1 bg-divider" />
-		</div>
-	)
-}
-
-export function MemoryMarker() {
-	return (
-		<div className="flex flex-col items-center gap-sm py-xs">
-			<span
-				aria-hidden
-				className="h-(--hairline) w-full bg-linear-to-r from-transparent via-divider to-transparent"
-			/>
-			<p className="text-group-label text-label-secondary">Buna remembers from here</p>
-		</div>
-	)
-}
-
-export function FreshStart() {
-	return (
-		<p className="px-lg py-md text-center text-subtitle text-label-secondary">
-			The next message starts a new chat.
-		</p>
 	)
 }

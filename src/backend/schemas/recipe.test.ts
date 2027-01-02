@@ -186,3 +186,17 @@ test("a recipe without a photo shows the picture drawn from its ingredients", ()
 	expect(read({ imageUrl: "https://files.example/photo.jpg" })).toMatchObject({ drawn: false })
 	expect(read({})).toMatchObject({ imageUrl: undefined, drawn: false })
 })
+
+test("the tools a recipe names: an odd one is left out, and none is no tools", () => {
+	const tin = { key: "cake-tin", name: "Cake tin", needed: true, steps: [0] }
+	const tools = (kitchenTools: unknown) => recipeSchema.parse({ _id: "r", kitchenTools })?.tools
+	expect(
+		tools([
+			{ ...tin, size: { value: [8], unit: "inch" }, count: 3 },
+			{ ...tin, size: { value: "big" } },
+			{ ...tin, key: "../secret" },
+			"pan",
+		]),
+	).toEqual([{ ...tin, size: { value: [8], unit: "inch" }, count: 3 }, tin])
+	expect(tools(undefined)).toEqual([])
+})

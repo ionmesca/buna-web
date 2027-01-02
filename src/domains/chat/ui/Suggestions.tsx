@@ -1,0 +1,36 @@
+// What can be asked here, each a whole question one tap away.
+import { cn } from "@/design-system/cn"
+import { Icon, type IconName } from "@/design-system/icons/Icon"
+
+export interface Suggestion {
+	id: string
+	says: string
+	icon: IconName
+}
+
+export function Suggestions({
+	asks,
+	onPick,
+	className,
+}: {
+	asks: readonly Suggestion[]
+	onPick(id: string): void
+	className?: string
+}) {
+	return (
+		<ul aria-label="Suggestions" className={cn("flex w-full flex-col gap-sm", className)}>
+			{asks.map(({ id, says, icon }) => (
+				<li key={id}>
+					<button
+						type="button"
+						onClick={() => onPick(id)}
+						className="card-surface press-scale hover-wash flex min-h-(--touch-target) w-full items-center gap-sm px-lg py-sm text-left text-subtitle text-label-primary"
+					>
+						<Icon name={icon} size="sm" className="shrink-0 text-label-secondary" />
+						<span className="flex-1">{says}</span>
+					</button>
+				</li>
+			))}
+		</ul>
+	)
+}

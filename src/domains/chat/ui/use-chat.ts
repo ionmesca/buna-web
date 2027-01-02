@@ -4,8 +4,10 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { type ActionResult, type Runner, useRunner } from "@/actions"
 import { useBackend } from "@/backend"
+import { type ChatAbout, samePlace, sameSpot, spotOf } from "../about"
 import { useChatPage } from "../data"
-import { sharedChatDraft } from "../draft"
+import { type ChatDraft, sharedChatDraft } from "../draft"
+import { isStreaming } from "../machine"
 import { PHOTO_GONE } from "../photo"
 import { sharedPhotoTray } from "../photo-tray"
 import { readStripUndone, subscribeReceipts } from "../receipt-strip"
@@ -21,7 +23,7 @@ export function useChatStore(): ChatStore {
 	return useMemo(() => bindChatStore(chat, () => clock.now()), [chat, clock])
 }
 
-/** "Now", refreshed each minute, so the fresh-start footer appears when a sitting goes quiet. */
+/** "Now", refreshed each minute, so a talk that is over leaves the room. */
 function useMinute(): number {
 	const { clock } = useBackend()
 	const [now, setNow] = useState(() => clock.now())
@@ -46,9 +48,12 @@ export interface ChatThread {
 	error?: { message: string; retry(): void }
 	/** A typed turn is streaming (Stop shows in the composer). */
 	streaming: boolean
+	/** Somebody here has asked Buna something before. */
+	asked: boolean
 }
 
-export function useChatThread(): ChatThread {
+/** `at`: in Cook, what was asked and answered there. */
+export function useChatThread(at?: ChatAbout): ChatThread {
 	const store = useChatStore()
 	const snapshot = useSyncExternalStore(store.subscribe, store.read, store.read)
 	const page = useChatPage()
@@ -71,26 +76,29 @@ export function useChatThread(): ChatThread {
 		)
 	}, [data, store, snapshot.turns])
 	const stripUndone = useSyncExternalStore(subscribeReceipts, readStripUndone, readStripUndone)
+	const saved = useMemo(() => data && { ...data, messages: asSaid(data.messages) }, [data])
 	const rows = useMemo(
 		() =>
 			threadRows({
-				page: data && { ...data, messages: asSaid(data.messages) },
+				page: saved,
 				live: snapshot.turns,
 				undone: stripUndone.size ? new Set([...snapshot.undone, ...stripUndone]) : snapshot.undone,
 				undoing: snapshot.undoing,
 				...(snapshot.cutAt !== undefined ? { cutAt: snapshot.cutAt } : {}),
+				...(at ? { at } : {}),
 				now,
 			}),
-		[data, snapshot, stripUndone, now],
+		[saved, snapshot, stripUndone, at, now],
 	)
 	return {
 		store,
 		rows,
 		loading: page.status === "loading",
+		asked: (saved?.messages.length ?? 0) > 0,
 		...(page.status === "error"
 			? { error: { message: page.error.message, retry: page.retry } }
 			: {}),
-		streaming: snapshot.turns.some((t) => t.phase === "sending" || t.phase === "running"),
+		streaming: snapshot.turns.some((t) => isStreaming(t) && (!at || sameSpot(at, t.about))),
 	}
 }
 
@@ -129,26 +137,35 @@ export interface ChatActs {
 	/** Resolves false when it did not go through. */
 	accept(result: ChatResult): Promise<boolean>
 	/**
-	 * Sends the words again; `resend` reuses the turn id, when the first try's fate is unknown.
-	 * `photo`: the turn carried the staged photo, so it goes again as the same request with it.
+	 * Sends a failed row's words again, from where they were asked; `resend` reuses the turn id, when
+	 * the first try's fate is unknown. `photo`: the turn carried the staged photo, so it goes again as
+	 * the same request with it.
 	 */
-	retry(message: string, clientTurnId?: string, resend?: boolean, photo?: boolean): void
+	retry(row: Extract<ChatRow, { kind: "failed" }>): void
 	newChat(): void
 }
+
+type Asked = { message: string; about?: ChatAbout }
 
 /** A photo turn's Retry: the same request with the same photo, or a word to choose it again. */
 function retryPhoto(
 	run: (name: string, input: unknown, operationId?: string) => Promise<ActionResult>,
-	message: string,
+	asked: Asked,
 	clientTurnId: string | undefined,
+	draft: ChatDraft,
 ) {
 	const tray = sharedPhotoTray()
 	const { photo, envelope } = tray.read()
 	if (photo && clientTurnId && envelope?.clientTurnId === clientTurnId)
-		return void run("ask_buna", { message, photo: photo.id }, clientTurnId)
-	const draft = sharedChatDraft()
-	if (draft.get() === "") draft.set(message)
+		return void run("ask_buna", { ...asked, photo: photo.id }, clientTurnId)
+	if (draft.get() === "") draft.set(asked.message)
 	tray.note(PHOTO_GONE)
+}
+
+/** Where a surface asks from: the draft its composer types in, and the place in Cook. */
+export interface AskingFrom {
+	draft: ChatDraft
+	about?: ChatAbout
 }
 
 /**
@@ -156,26 +173,31 @@ function retryPhoto(
  * what they did (a card says it's on the plan, a group says Undone), so their successes say
  * nothing more while Chat is open.
  */
-export function useChatActs(store: ChatStore): ChatActs {
+export function useChatActs(store: ChatStore, from?: AskingFrom): ChatActs {
 	const runner = useRunner()
+	const draft = from?.draft ?? sharedChatDraft()
+	const about = from?.about
 	const run = useCallback(
 		(name: string, input: unknown, operationId?: string) =>
 			runForChat(runner, name, input, {
 				source: "pointer",
-				shownIn: "chat",
+				// Cook shows what is asked there, and Chat is not open then.
+				shownIn: about ? "screen" : "chat",
 				...(operationId ? { operationId } : {}),
 			}),
-		[runner],
+		[runner, about],
 	)
 	return useMemo(
 		() => ({
 			send: async (message, photoId) => {
-				if (!photoId) return reached(store, await run("ask_buna", { message }))
-				// The same words with the same photo are the same request: same turn id, same slot.
+				const asked: Asked = { message, ...(about ? { about } : {}) }
+				if (!photoId) return reached(store, await run("ask_buna", asked))
+				// The same words with the same photo, asked from the same place, are the same request: same turn id, same slot.
 				const held = sharedPhotoTray().read().envelope
-				const again =
-					held?.photoId === photoId && held.message === message ? held.clientTurnId : undefined
-				return reached(store, await run("ask_buna", { message, photo: photoId }, again))
+				const same =
+					held?.photoId === photoId && held.message === message && samePlace(held.about, about)
+				const again = same ? held.clientTurnId : undefined
+				return reached(store, await run("ask_buna", { ...asked, photo: photoId }, again))
 			},
 			stop: () => void run("stop_reply", {}),
 			undo: (runId) => void undoChatRun(run, store, runId),
@@ -184,13 +206,15 @@ export function useChatActs(store: ChatStore): ChatActs {
 				const { recommendationId } = result.accept
 				return (await run("accept_recommendation", { recommendationId })).ok
 			},
-			retry: (message, clientTurnId, resend, photo) => {
-				if (photo) return retryPhoto(run, message, clientTurnId)
-				if (clientTurnId) store.dismiss(clientTurnId)
-				void run("ask_buna", { message }, resend ? clientTurnId : undefined)
+			retry: ({ retry: message, turnId, resend, photo, about: there }) => {
+				if (!message) return
+				const asked: Asked = { message, ...(there ? { about: spotOf(there) } : {}) }
+				if (photo) return retryPhoto(run, asked, turnId, draft)
+				if (turnId) store.dismiss(turnId)
+				void run("ask_buna", asked, resend ? turnId : undefined)
 			},
 			newChat: () => void run("new_chat", {}),
 		}),
-		[run, store],
+		[run, store, about, draft],
 	)
 }

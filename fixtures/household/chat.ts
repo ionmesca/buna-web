@@ -2,6 +2,7 @@
 // change and a two-dinner plan (one run, so one Undo). Plus `scriptedTurn`, which plays a reply
 // through the real stream parser and then persists it the way the backend's chat worker does, so a
 // test sees the live overlay hand over to the durable rows. The Chat package owns this file.
+import type { ChatAbout } from "../../src/backend/chat-about"
 import type { ChatScript, FakeDb } from "../../src/backend/fake"
 import { type FakeTurn, recordChatTurn } from "../../src/backend/fake/handlers/chat"
 import type { SeededHousehold } from "./index"
@@ -62,6 +63,31 @@ export function seedLentil(db: FakeDb, householdId: string, now: number) {
 		ts: now,
 	})
 	return { recipeId, recommendationId }
+}
+
+/** Puts yesterday's suggestion in today's talk: Chat shows one sitting at a time. */
+export function suggestToday(db: FakeDb) {
+	const open = db.all("agentSessions").find((session) => session.filedAt === undefined)
+	for (const row of db.all("agentChatMessages"))
+		if (row.runId === "run_lentil") db.patch(row._id, { sessionId: open?._id })
+}
+
+/** Today's talk as a long one, further than a phone shows: everything ever said belongs to it, and more. */
+export function talkAtLength(db: FakeDb) {
+	const sessionId = db.all("agentSessions").find((session) => session.filedAt === undefined)?._id
+	for (const row of db.all("agentChatMessages")) db.patch(row._id, { sessionId })
+	const first = Math.min(...db.all("agentChatMessages").map((row) => Number(row.createdAt)))
+	for (let n = 0; n < 8; n += 1)
+		db.insert("agentChatMessages", {
+			role: n % 2 ? "assistant" : "user",
+			content: "And what goes with that, if nobody wants rice again this week?",
+			appliedActions: [],
+			results: [],
+			runId: `run_long_${n >> 1}`,
+			...(n % 2 ? {} : { clientTurnId: `ct_long_${n}`, executionState: "settled" }),
+			createdAt: first - 100 + n,
+			sessionId,
+		})
 }
 
 /** The two dinners Buna planned today, then the list sync that followed them (one run). */
@@ -215,7 +241,9 @@ export interface ScriptedReply {
  */
 export function scriptedTurns(
 	client: Parameters<typeof recordChatTurn>[0],
-	replies: ScriptedReply[] | ((message: string, withPhoto: boolean) => ScriptedReply),
+	replies:
+		| ScriptedReply[]
+		| ((message: string, withPhoto: boolean, about?: ChatAbout) => ScriptedReply),
 	/** Drafts the reply a few words at a time and saves it at the end, as the hosted backend does. */
 	drafted = false,
 ): ChatScript & { persisted: Array<Promise<unknown>> } {
@@ -225,10 +253,11 @@ export function scriptedTurns(
 		message: string
 		clientTurnId: string
 		attachmentSessionIds?: string[]
+		about?: ChatAbout
 	}) => {
 		const next =
 			typeof replies === "function"
-				? replies(request.message, (request.attachmentSessionIds?.length ?? 0) > 0)
+				? replies(request.message, (request.attachmentSessionIds?.length ?? 0) > 0, request.about)
 				: (queue.shift() ?? { reply: "Done." })
 		const runId = `run_${request.clientTurnId}`
 		const half = Math.ceil(next.reply.length / 2)
@@ -239,6 +268,7 @@ export function scriptedTurns(
 			reply: next.reply,
 			appliedActions: next.changes ?? [],
 			results: next.results ?? [],
+			...(request.about ? { about: request.about } : {}),
 			...(request.attachmentSessionIds?.length
 				? { attachmentSessionIds: request.attachmentSessionIds }
 				: {}),
@@ -248,6 +278,8 @@ export function scriptedTurns(
 		}
 		const drafts = drafted ? (next.reply.match(/(?:\s*\S+){1,3}/g) ?? []) : []
 		if (!drafted) landed()
+		// The question is saved as it is taken, before there is an answer.
+		else void recordChatTurn(client, { ...turn, reply: undefined })
 		const wire = sse([
 			{ type: "start" },
 			{ type: "data-turn", data: { runId, clientTurnId: request.clientTurnId }, transient: true },
@@ -262,7 +294,8 @@ export function scriptedTurns(
 			{ type: "text-delta", id: "t0", delta: next.reply.slice(half) },
 			{ type: "finish" },
 		])
-		return drafted ? { wire, landed } : wire
+		const stopped = () => void recordChatTurn(client, { ...turn, reply: undefined, stopped: true })
+		return drafted ? { wire, landed, stopped } : wire
 	}
 	return Object.assign(script, { persisted })
 }
@@ -274,13 +307,38 @@ function nextWeeksFriday(from = new Date()): string {
 	return day.toLocaleDateString("en-CA")
 }
 
+/** The demo's answers at the stove: short, and only what fits whatever recipe is open. */
+function cookReply(message: string, withPhoto: boolean, { ingredient }: ChatAbout): ScriptedReply {
+	const asked = message.toLowerCase()
+	if (withPhoto)
+		return {
+			reply: "Nearly. The edges are set and the middle still moves, so give it a little longer.",
+		}
+	if (/don't have/.test(asked))
+		return {
+			reply:
+				"Leave it out if it is only a little. Otherwise use the closest thing you have, by weight.",
+		}
+	if (/wrong/.test(asked))
+		return {
+			reply:
+				ingredient === undefined
+					? "I read the step again and it holds together. What looks off to you?"
+					: "The amount fits the rest of the recipe. What looks off to you?",
+		}
+	if (/how do i/.test(asked))
+		return { reply: "Take it slowly and look more than you time. Stop as soon as it looks even." }
+	return { reply: "This is the demo, so I can't look into that here." }
+}
+
 /**
  * The demo build's model (VITE_FAKE_BACKEND=1), keyed on the message like the local lane's fake
  * OpenAI: the list gets lemons, a plan gets next Friday's lentil curry (with a heybuna.com link that
  * opens the in-app Read page), anything else is told nothing changed. A photo is evidence, never
  * permission: a turn with one only reads it and changes nothing.
  */
-export function demoReply(message: string, withPhoto = false): ScriptedReply {
+export function demoReply(message: string, withPhoto = false, about?: ChatAbout): ScriptedReply {
+	if (about) return cookReply(message, withPhoto, about)
 	if (withPhoto)
 		return {
 			reply:

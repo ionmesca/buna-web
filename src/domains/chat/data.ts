@@ -1,21 +1,19 @@
 // Chat's reads, each a live query with an edge parse (src/backend/schemas/chat.ts). The thread is
 // agent/chat:listMessages (the household's record, with session attribution); the rest feed the
-// gates, the empty room's nudges and History.
+// gates and History.
 import { api, type Id, type Loadable, querySpec, useBackendQuery } from "@/backend"
 import {
 	type ChatPage,
 	type ChatStatus,
 	chatPageSchema,
 	chatStatusSchema,
-	type ProactiveSignal,
-	proactiveSignalsSchema,
 	type SessionDetail,
 	type SessionSummary,
 	sessionDetailSchema,
 	sessionListSchema,
 } from "@/backend/schemas/chat"
 
-export type { ChatPage, ChatStatus, ProactiveSignal, SessionDetail, SessionSummary }
+export type { ChatPage, ChatStatus, SessionDetail, SessionSummary }
 
 /** The backend's page size for the thread (MAX_CHAT_HISTORY). */
 export const THREAD_LIMIT = 100
@@ -33,16 +31,6 @@ export function useChatPage(): Loadable<ChatPage> {
 export function useChatStatus(): Loadable<ChatStatus> {
 	return useBackendQuery(
 		querySpec(api.agent.chat.getChatStatus, {}, (raw) => chatStatusSchema.parse(raw)),
-	)
-}
-
-export function useProactiveSignals(skip: boolean): Loadable<ProactiveSignal[]> {
-	return useBackendQuery(
-		skip
-			? "skip"
-			: querySpec(api.agent.proactive.proactiveSignals, { limit: 3 }, (raw) =>
-					proactiveSignalsSchema.parse(raw),
-				),
 	)
 }
 

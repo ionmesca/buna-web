@@ -16,7 +16,9 @@ Not Buna's at all: the marks of the assistants a person can plan with (`src/desi
 | Path | What | Source |
 | --- | --- | --- |
 | `table/<id>.webp` | The set table, eaten and clean plate, the empty pan, the shopping bag and the pantry's shelf (`src/domains/plan/ui`, `src/domains/shopping/ui`, `src/design-system/components/DishPlate.tsx`) | Painted for Buna, Dec 2026 (Codex), cut out, WebP |
-| `food/<id>.webp` | The kinds of food the Library's sentence offers (`src/domains/library/foods.ts`) | Buna's own ingredient cut-outs, scaled, WebP |
+| `kitchen/<key>.webp` | A recipe's tins, pans and machines (`src/domains/recipe/ui/YoullNeed.tsx`, `src/domains/cook/ui/StepTools.tsx`) | Painted for Buna, Dec 2026 and Jan 2027 (Codex), cut out and scaled, WebP |
+| `food/<id>.webp` | The main ingredients of the Library's filter (`src/domains/library/foods.ts`) | Buna's own ingredient cut-outs, scaled, WebP; `chicken` as the next row |
+| `cuisine/<dish>.webp` | One typical dish for each cuisine of the Library's filter (`src/domains/library/cuisines.ts`) | Generated for Buna, Jan 2027 (Codex), cut out and scaled, WebP |
 | `still-lifes/<id>.webp` (two to three pixels to a stage unit, five for the kernels) | The food and kitchen cut-outs on empty screens, imports and invites (`src/design-system/art/food-scenes.ts`, `still-lifes.ts`) | Generated for Buna, Dec 2026 (gpt-image-2.5), cut and scaled, WebP q80; `lemon` and `basil` are the catalog's ingredient cut-outs |
 | `guests/<id>.webp` | The guests at the sign-in page's table, their six dishes (`dish-<id>`) and the cloth (`src/domains/session/ui/guests.ts`) | Painted for Buna, Dec 2026 (Codex), without eyes: the page draws those. The dishes are the catalog's photos, cut out. WebP |
 | `people/<id>.webp` | The animals people in a household go by, and the faces they can choose instead (`src/design-system/art/people.ts`) | Painted for Buna, Dec 2026 (Codex), cropped for a circle, WebP. The faces are nobody's portrait |

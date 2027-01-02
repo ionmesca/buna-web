@@ -3,20 +3,13 @@
 import { useMemo } from "react"
 import { api, querySpec, remembered, useBackendQuery } from "@/backend"
 import { type UpcomingCalendar, upcomingCalendarSchema } from "@/backend/schemas/plan"
-
-export interface DishPicture {
-	/** The dish by itself. */
-	cutoutUrl?: string
-	/** Its photo, or what is drawn of a recipe without one (`drawn`). */
-	imageUrl?: string
-	drawn?: boolean
-}
+import type { RoundPicture } from "@/design-system/components/RoundDish"
 
 /** The list reaches no further ahead. */
 const DAYS = 21
 
-export function picturesIn({ slots }: UpcomingCalendar): Map<string, DishPicture> {
-	const pictures = new Map<string, DishPicture>()
+export function picturesIn({ slots }: UpcomingCalendar): Map<string, RoundPicture> {
+	const pictures = new Map<string, RoundPicture>()
 	for (const slot of slots)
 		for (const recipe of [
 			slot.recipe,
@@ -40,7 +33,7 @@ const spec = remembered(
 	),
 )
 
-export function useDishPictures(): ReadonlyMap<string, DishPicture> {
+export function useDishPictures(): ReadonlyMap<string, RoundPicture> {
 	const read = useBackendQuery(spec)
 	const pictures = read.status === "ready" ? read.data : undefined
 	return useMemo(() => pictures ?? new Map(), [pictures])

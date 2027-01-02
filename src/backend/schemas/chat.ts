@@ -1,5 +1,5 @@
 // Edge parse for Chat reads whose backend returns are `v.any()` or loosely typed (agent/chat:listMessages,
-// agent/sessions:*, agent/proactive:proactiveSignals). Loose on purpose, like native's tolerant
+// agent/sessions:*). Loose on purpose, like native's tolerant
 // decoders (ChatSessionBoundary.swift, AgentModels.swift): a row with a bad field keeps its other
 // fields, a bad element of an array is dropped, and a deployment that predates a field renders the
 // way it did before. The Chat package owns this file's consumers.
@@ -37,6 +37,19 @@ const savedPhotoSchema = z.object({
 	previewPath: optionalString,
 })
 
+const optionalNumber = z.catch(z.optional(z.number()), undefined)
+
+/** Where in Cook the person asked: the recipe by the title it had, and the step as Cook counts it. */
+const aboutSchema = z.object({
+	recipeId: z.string(),
+	title: optionalString,
+	place: optionalString,
+	step: optionalNumber,
+	ingredient: optionalNumber,
+	servings: optionalNumber,
+	units: z.catch(z.optional(z.enum(["metric", "us"])), undefined),
+})
+
 export const chatMessageSchema = z.looseObject({
 	id: optionalString,
 	role: z.catch(z.enum(["user", "assistant"]), "assistant"),
@@ -47,6 +60,7 @@ export const chatMessageSchema = z.looseObject({
 	runId: optionalString,
 	clientTurnId: optionalString,
 	attachments: lenientArray(savedPhotoSchema),
+	about: z.catch(z.optional(aboutSchema), undefined),
 	executionState: z.catch(
 		z.optional(z.enum(["queued", "running", "settled", "failed"])),
 		undefined,
@@ -54,8 +68,8 @@ export const chatMessageSchema = z.looseObject({
 	replyComplete: z.catch(z.optional(z.boolean()), undefined),
 	createdAt: z.catch(z.number(), 0),
 	sessionId: z.catch(z.optional(z.nullable(z.string())), null),
-	startsSession: z.catch(z.boolean(), false),
-	inModelContext: z.catch(z.boolean(), false),
+	/** The first of its sitting. */
+	startsSession: z.catch(z.optional(z.boolean()), undefined),
 })
 
 export type ChatMessageRow = z.output<typeof chatMessageSchema>
@@ -63,15 +77,11 @@ export type ChatMessageRow = z.output<typeof chatMessageSchema>
 const sessionContextSchema = z.object({
 	currentSessionId: z.catch(z.nullable(z.string()), null),
 	sessionExpiresAt: z.catch(z.nullable(z.number()), null),
-	replay: z.catch(z.object({ carryoverMessages: z.catch(z.number(), 10) }), {
-		carryoverMessages: 10,
-	}),
 })
 
 const NO_SESSION = {
 	currentSessionId: null,
 	sessionExpiresAt: null,
-	replay: { carryoverMessages: 10 },
 }
 
 /** `agent/chat:listMessages`: the household's thread, oldest first, with session attribution. */
@@ -125,19 +135,3 @@ export const sessionDetailSchema = z.catch(
 )
 
 export type SessionDetail = z.output<typeof sessionDetailSchema>
-
-const signalSchema = z.looseObject({
-	id: z.string(),
-	kind: z.catch(z.string(), "other"),
-	message: z.string(),
-	suggestedPrompt: z.string(),
-	date: optionalString,
-})
-
-/** `agent/proactive:proactiveSignals`: nudges for an empty Chat, each a ready-to-send prompt. */
-export const proactiveSignalsSchema = z.pipe(
-	z.catch(z.object({ signals: lenientArray(signalSchema) }), { signals: [] }),
-	z.transform((value) => value.signals),
-)
-
-export type ProactiveSignal = z.output<typeof signalSchema>

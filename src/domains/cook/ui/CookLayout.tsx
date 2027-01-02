@@ -1,18 +1,21 @@
-// Where Cook's pieces sit. Phone: the wheel fills the screen under the chrome, the timers and Next float at
-// the bottom, "Step 2 of 5" opens Steps | Ingredients. Desktop: in the page's card, a top row, progress
-// and the next dish; the wheel with the ingredients at its right, where the card has the width for both
-// (else a side sheet, I); under them the timers, Back and Next.
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react"
+// Where Cook's pieces sit. Phone: the wheel fills the screen under the chrome, the timers and the way on
+// float at the bottom, and a question comes up over the step. Desktop: in the page's card, the steps with
+// their chrome and foot, and at their right the ingredients of the part that is on, with a field to ask;
+// a card too narrow for both asks in a dialog. "3 of 6" opens every step and ingredient on both.
+import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react"
 import type { UnitsLens } from "@/domains/measure"
 import type { CookState } from "../machine"
-import { type ChromeProps, DesktopTop, PhoneTop } from "./CookChrome"
-import { IngredientsSideSheet, StepsSheet } from "./CookSheets"
+import { AskSheet, type CookAskProps } from "./CookAsk"
+import { CookTop } from "./CookChrome"
+import { CookRail } from "./CookRail"
+import { type SheetTab, StepsSheet } from "./CookSheets"
 import { CookStack } from "./CookStack"
 import { CookWheel } from "./CookWheel"
-import { IngredientsPanel, type IngredientsPanelProps } from "./IngredientsPanel"
+import type { IngredientsPanelProps } from "./IngredientsPanel"
 import { linkedIndices } from "./ingredients"
 import type { TimerDockProps } from "./TimerDock"
 import type { CookViewProps } from "./types"
+import type { CookAsk } from "./useCookAsk"
 import type { MoveOrigin, Place } from "./useWheel"
 
 export type CookLayoutProps = Omit<CookViewProps, "onClose"> & {
@@ -22,8 +25,10 @@ export type CookLayoutProps = Omit<CookViewProps, "onClose"> & {
 	reduced: boolean
 	origin: RefObject<MoveOrigin>
 	byKey: boolean
-	sheet: boolean
-	onSheet: (open: boolean) => void
+	/** Steps | Ingredients, on this tab. */
+	sheet: SheetTab | null
+	onSheet: (tab: SheetTab | null) => void
+	ask: CookAsk
 	onClose: () => void
 	onStep: (step: number) => void
 	onSelect: (step: number) => void
@@ -43,23 +48,34 @@ export function CookLayout(props: CookLayoutProps) {
 	// State, not a ref: the wheel mounts before the stack and must hear of it to measure it.
 	const [stack, setStack] = useState<HTMLElement | null>(null)
 	const place = useRef<Place | null>(null)
+	const { ask, onSheet, onSelect } = props
 	const scale = servings && recipe.servings ? servings / recipe.servings : 1
+	const reading = { recipe, lens, scale, servings: servings ?? recipe.servings }
+	const panel = { ...reading, lastNote }
 	const parts: Parts = {
-		panel: { recipe, lens, scale, servings: servings ?? recipe.servings, lastNote },
-		chrome: {
-			title: recipe.title,
-			step: state.step,
-			count: recipe.steps.length,
-			queue,
-			onPutDown: props.onClose,
-		},
+		panel,
+		asking: { ...reading, current: state.step, ask },
+		top: (chromeRef) => (
+			<CookTop
+				chromeRef={chromeRef}
+				title={recipe.title}
+				step={state.step}
+				steps={recipe.steps}
+				queue={queue}
+				onPutDown={props.onClose}
+				onMenu={() => onSheet("steps")}
+			/>
+		),
 		wheel: (chromeBottom) => (
 			<CookWheel
 				recipe={recipe}
 				meal={props.meal}
 				step={state.step}
 				onStep={props.onStep}
-				onSelect={props.onSelect}
+				onSelect={onSelect}
+				onAsk={ask.can ? ask.open : undefined}
+				onIngredient={ask.open}
+				asked={ask.at && ask.at.ingredient === undefined ? ask.at.step : undefined}
 				chromeBottom={chromeBottom}
 				stack={stack}
 				origin={props.origin}
@@ -69,7 +85,7 @@ export function CookLayout(props: CookLayoutProps) {
 				scale={scale}
 			/>
 		),
-		stack: (
+		stack: (asks) => (
 			<CookStack
 				stackRef={setStack}
 				dock={state.phase === "handoff" ? undefined : props.dock}
@@ -82,89 +98,66 @@ export function CookLayout(props: CookLayoutProps) {
 				instant={props.byKey}
 				onNext={props.onNext}
 				onBack={props.onBack}
+				onAsk={asks && ask.can ? () => ask.open(state.step) : undefined}
 				onFinish={props.onFinish}
 			/>
 		),
 	}
-	return desktop ? <DesktopCook {...props} {...parts} /> : <PhoneCook {...props} {...parts} />
-}
-
-/** A card this wide holds the ingredients beside the steps, in px. */
-const TWO_COLUMNS = 860
-
-interface Parts {
-	panel: IngredientsPanelProps
-	chrome: ChromeProps
-	wheel: (chromeBottom: number) => ReactNode
-	stack: ReactNode
-}
-
-function PhoneCook({
-	state,
-	sheet,
-	onSheet,
-	onSelect,
-	panel,
-	chrome,
-	wheel,
-	stack,
-}: CookLayoutProps & Parts) {
-	const chromeRef = useRef<HTMLDivElement>(null)
-	const chromeBottom = useMeasured(chromeRef, (el) => Math.round(el.getBoundingClientRect().bottom))
 	return (
 		<>
-			{chromeBottom === null ? null : wheel(chromeBottom)}
-			<PhoneTop {...chrome} chromeRef={chromeRef} onMenu={() => onSheet(true)} />
-			{stack}
+			{desktop ? <DesktopCook {...props} {...parts} /> : <PhoneCook {...parts} />}
 			<StepsSheet
 				{...panel}
-				open={sheet}
-				onOpenChange={onSheet}
+				sheet={props.sheet}
+				onTab={onSheet}
+				onClose={() => onSheet(null)}
 				step={state.step}
 				onSelect={onSelect}
+				linked={linkedIndices(recipe, state.step)}
+				onOpen={(ingredient) => ask.open(state.step, ingredient)}
 			/>
 		</>
 	)
 }
 
-function DesktopCook({
-	recipe,
-	state,
-	sheet,
-	onSheet,
-	panel,
-	chrome,
-	wheel,
-	stack,
-}: CookLayoutProps & Parts) {
+/** A card this wide holds the ingredients beside the steps, in px. */
+const TWO_COLUMNS = 900
+
+interface Parts {
+	panel: IngredientsPanelProps
+	top: (chromeRef?: RefObject<HTMLDivElement | null>) => ReactNode
+	wheel: (chromeBottom: number) => ReactNode
+	stack: (asks: boolean) => ReactNode
+	asking: CookAskProps
+}
+
+function PhoneCook({ top, wheel, stack, asking }: Parts) {
+	const chromeRef = useRef<HTMLDivElement>(null)
+	const chromeBottom = useMeasured(chromeRef, (el) => Math.round(el.getBoundingClientRect().bottom))
+	return (
+		<>
+			{chromeBottom === null ? null : wheel(chromeBottom)}
+			{top(chromeRef)}
+			{stack(true)}
+			<AskSheet {...asking} />
+		</>
+	)
+}
+
+function DesktopCook({ state, panel, top, wheel, stack, asking }: CookLayoutProps & Parts) {
 	const card = useRef<HTMLDivElement>(null)
 	const rail = (useMeasured(card, (el) => el.clientWidth) ?? 0) >= TWO_COLUMNS
-	const linked = linkedIndices(recipe, state.step)
-	// Beside the steps already: nothing to open, now or when the window gets narrower.
-	useEffect(() => {
-		if (rail && sheet) onSheet(false)
-	}, [rail, sheet, onSheet])
 	return (
-		<div ref={card} className="absolute inset-0 flex flex-col">
-			<DesktopTop {...chrome} rail={rail} sheet={sheet} onIngredients={() => onSheet(!sheet)} />
-			<div className="flex min-h-0 flex-1">
-				<div className="relative min-w-0 flex-1">{wheel(0)}</div>
-				{rail ? (
-					<aside
-						aria-label="Ingredients"
-						data-scrolls=""
-						// biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller must be reachable to be scrolled by key
-						tabIndex={0}
-						className="no-scrollbar w-78 shrink-0 overflow-y-auto -outline-offset-2 border-separator border-l-(length:--hairline) px-lg pt-lg pb-xxl"
-					>
-						<h2 className="text-subtitle-strong text-label-primary">Ingredients</h2>
-						<IngredientsPanel {...panel} linked={linked} />
-					</aside>
-				) : null}
+		<div ref={card} className="absolute inset-0 flex">
+			<div className="relative flex min-w-0 flex-1 flex-col">
+				{top()}
+				<div className="relative min-h-0 flex-1">{wheel(0)}</div>
+				{stack(!rail)}
 			</div>
-			{stack}
-			{rail ? null : (
-				<IngredientsSideSheet {...panel} linked={linked} open={sheet} onOpenChange={onSheet} />
+			{rail ? (
+				<CookRail step={state.step} panel={panel} asking={asking} />
+			) : (
+				<AskSheet {...asking} />
 			)}
 		</div>
 	)

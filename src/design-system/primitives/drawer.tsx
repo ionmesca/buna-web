@@ -281,6 +281,9 @@ const BODY = "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
 /** The sheet's one margin: 16, or what the caller sets on DrawerContent (`[--sheet-inset:…]`). */
 const INSET = "px-[var(--sheet-inset,var(--spacing-lg))]"
 
+/** A popover's own is 12. */
+const POPOVER_INSET = "px-[var(--sheet-inset,var(--spacing-md))]"
+
 /** The room under the last thing in a sheet: the home indicator's, unless the keyboard covers it. */
 const FOOT = {
 	drawer: "pb-[max(var(--spacing-xl),calc(env(safe-area-inset-bottom)-var(--keyboard-inset,0px)))]",
@@ -390,8 +393,15 @@ function PopoverParts({ children }: { children: ReactNode }) {
 	const header = isPart(nodes[0], DrawerHeader) ? nodes.shift() : null
 	return (
 		<>
-			{header ? <div className="shrink-0 px-md pt-md">{header}</div> : null}
-			<div data-slot="drawer-body" className={cn(BODY, "gap-md rounded-b-panel p-md")}>
+			{header ? <div className={cn("shrink-0 pt-md", POPOVER_INSET)}>{header}</div> : null}
+			<div
+				data-slot="drawer-body"
+				className={cn(
+					BODY,
+					"gap-md rounded-b-panel pt-md pb-[var(--sheet-inset,var(--spacing-md))]",
+					POPOVER_INSET,
+				)}
+			>
 				{nodes}
 			</div>
 		</>

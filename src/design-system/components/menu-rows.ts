@@ -14,8 +14,6 @@ export interface MenuRow {
 	icon?: IconName
 	/** The same place, for what has a sign of its own (g, oz). */
 	sign?: string
-	/** The same place, for a thing with a cut-out of its own (an egg): the picture's address. */
-	picture?: string
 	/** A choice, and whether it is the current one. A section whose rows all say so is a single
 	 *  choice; a row on its own is something that is on. Left out, the row is an action. */
 	selected?: boolean
@@ -64,7 +62,7 @@ export type MenuShapeProps = Omit<AdaptiveMenuProps, "trigger"> & {
 }
 
 /** It starts with a mark: all rows of a menu do, or none. */
-export const marked = (row: MenuRow) => row.icon ?? row.sign ?? row.picture
+export const marked = (row: MenuRow) => row.icon ?? row.sign
 
 export const keyOf = (row: MenuRow) => row.key ?? row.label
 

@@ -91,20 +91,11 @@ export function RowsSkeleton({ rows }: { rows: number }) {
 	))
 }
 
-/** The Library as it opens: the sentence and a row (unless a search or a filter hides them), then
- *  Everything. */
+/** The Library as it opens: a row (unless a search or a filter hides it), then Everything. */
 export function LibrarySkeleton({ view, rows }: { view: "grid" | "list"; rows: boolean }) {
 	return (
 		<div className="flex flex-col gap-xl desktop:gap-xxl">
-			{rows ? (
-				<>
-					<div aria-hidden className="leading-[1.65] desktop:pt-sm">
-						<Bar line="text-display leading-[1.65]" className="w-80 max-w-full" />
-						<Bar line="text-display leading-[1.65]" className="w-56" />
-					</div>
-					<RowsSkeleton rows={1} />
-				</>
-			) : null}
+			{rows ? <RowsSkeleton rows={1} /> : null}
 			<div className="flex flex-col gap-md">
 				<Bar line="text-section" className="w-28" />
 				{view === "list" ? <ListSkeleton /> : <GridSkeleton />}

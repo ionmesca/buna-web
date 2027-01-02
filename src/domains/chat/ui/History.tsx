@@ -1,4 +1,4 @@
-// History (native ChatHistoryView): finished sittings, newest first, named by what they did; one
+// History (native ChatHistoryView): finished sittings, newest first, by what was asked first; one
 // opens read-only at /chat?session=<id>, with "Back to today". A past sitting shows its receipts
 // without Undo or Use: those belong to the live room.
 import { useMemo } from "react"
@@ -8,12 +8,15 @@ import { EmptyState } from "@/design-system/components/EmptyState"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/design-system/primitives/dialog"
-import { useSession, useSessions } from "../data"
+import { type SessionSummary, useChatPage, useSession, useSessions } from "../data"
 import { threadRows } from "../rows"
+import { firstAsked, isOver } from "../sitting"
 import { Thread } from "./Thread"
 import type { ChatActs } from "./use-chat"
 
 const NONE = new Set<string>()
+/** The backend's title for a sitting that changed nothing. */
+const TALK_ONLY = "Just talk"
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" })
 
 export function HistoryDialog({
@@ -26,7 +29,13 @@ export function HistoryDialog({
 	onPick(sessionId: string): void
 }) {
 	const sessions = useSessions()
-	const past = sessions.status === "ready" ? sessions.data.filter((s) => !s.open) : []
+	const { clock } = useBackend()
+	const page = useChatPage()
+	// Chat no longer shows one that has ended by itself, though the next has not begun.
+	const isPast = (session: SessionSummary) =>
+		!session.open || (page.status === "ready" && isOver(page.data, clock.now()))
+	const asked = firstAsked(page.status === "ready" ? page.data.messages : [])
+	const past = sessions.status === "ready" ? sessions.data.filter(isPast) : []
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent size="wide">
@@ -37,25 +46,26 @@ export function HistoryDialog({
 					<EmptyState
 						art="fortuneCookie"
 						title="No past chats yet"
-						message="Finished chats land here, named by what they did."
+						message="Finished chats land here."
 						className="pt-6 pb-xl"
 					/>
 				) : (
 					<ul className="flex flex-col">
-						{past.map((session) => (
-							<li key={session.id}>
+						{past.map(({ id, title, lastMessageAt, startedAt }) => (
+							<li key={id}>
 								<button
 									type="button"
-									onClick={() => onPick(session.id)}
+									onClick={() => onPick(id)}
 									className="press-row flex min-h-(--touch-target) w-full items-center gap-md rounded-row px-sm py-sm text-left"
 								>
 									<Icon name="conversation" size="md" className="shrink-0 text-label-secondary" />
 									<span className="flex min-w-0 flex-1 flex-col">
 										<span className="truncate text-row-title text-label-primary">
-											{session.title}
+											{asked.get(id) ?? title}
 										</span>
-										<span className="text-subtitle text-label-secondary">
-											{DAY.format(session.lastMessageAt || session.startedAt)}
+										<span className="truncate text-subtitle text-label-secondary">
+											{DAY.format(lastMessageAt || startedAt)}
+											{asked.has(id) && title !== TALK_ONLY ? ` · ${title}` : null}
 										</span>
 									</span>
 								</button>
@@ -87,7 +97,6 @@ export function PastSession({
 	className?: string
 }) {
 	const detail = useSession(sessionId)
-	const { clock } = useBackend()
 	const data = detail.status === "ready" ? detail.data : null
 	const rows = useMemo(
 		() =>
@@ -98,16 +107,16 @@ export function PastSession({
 							sessionContext: {
 								currentSessionId: null,
 								sessionExpiresAt: null,
-								replay: { carryoverMessages: 0 },
 							},
 						},
 						live: [],
 						undone: NONE,
 						undoing: NONE,
-						now: clock.now(),
+						now: 0,
+						past: true,
 					})
 				: [],
-		[data, clock],
+		[data],
 	)
 	const back = (
 		<Button variant="ordinary" size="sm" onClick={onBack}>

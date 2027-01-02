@@ -67,6 +67,9 @@ describe("saying how it was", () => {
 		})
 		// The line that is tapped is the field, and stays where it was: an iPhone's keyboard comes for no other.
 		const line = note().element()
+		// Once the page has come in: until then the line is still on its way up.
+		const done = page.getByRole("region", { name: "Done" }).element()
+		await expect.poll(() => done.getAnimations({ subtree: true }).length).toBe(0)
 		const { top } = line.getBoundingClientRect()
 		await userEvent.click(line)
 		await expect.element(page.getByText(/Kids asked for extra blueberries/)).toBeVisible()

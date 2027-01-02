@@ -1,9 +1,9 @@
-// The fortune cookie: Buna picks the dinner. Beside the sentence on the desktop, a bar under it on a phone.
-// It opens on one of the recipes the page shows, in the card beside the list or in a sheet; Another one
-// breaks it again.
-import { type ComponentType, type ReactNode, useCallback, useState } from "react"
+// The fortune cookie: Buna picks the dinner. It stands beside the search and the funnel, and opens on one of
+// the recipes they leave, in the card beside the list or in a sheet; Another one breaks it again.
+import { type ComponentType, type ReactNode, useCallback, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
+import { ROUND } from "@/design-system/components/IconButton"
 import { Thumb } from "@/design-system/components/Thumb"
 import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
@@ -15,6 +15,7 @@ import {
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
+import { useFocusBack } from "@/lib/focus-kept"
 import { metaLine } from "../browse"
 import { surprise } from "../tonight"
 import type { LibraryRecipe } from "../types"
@@ -36,39 +37,34 @@ function Half({ side, className }: { side: "left" | "right"; className?: string 
 	)
 }
 
-const HALF =
-	"h-14.5 transition-[rotate,translate] duration-(--dur-snappy-press) ease-snappy desktop:h-19"
+export interface SurpriseMeProps {
+	onPress(): void
+	/** It lies open: closed again, it has the keyboard. */
+	open: boolean
+	/** One recipe or none is left: nothing to pick from. */
+	disabled: boolean
+}
 
-export function SurpriseMe({ onPress }: { onPress(): void }) {
+export function SurpriseMe({ onPress, open, disabled }: SurpriseMeProps) {
+	const place = useRef<HTMLSpanElement>(null)
+	useFocusBack(place, open ? "cookie" : null)
 	return (
-		<button
-			type="button"
-			data-opens="cookie"
-			onClick={onPress}
-			className={cn(
-				"group/luck press-scale flex shrink-0 cursor-pointer items-center outline-offset-4",
-				"max-desktop:h-21 max-desktop:w-full max-desktop:gap-md max-desktop:rounded-card max-desktop:bg-muted max-desktop:px-lg",
-				"desktop:w-33 desktop:flex-col desktop:gap-xs desktop:rounded-card",
-			)}
-		>
-			<span className="flex">
-				<Half
-					side="left"
-					className={cn(
-						HALF,
-						"pointer-fine:group-hover/luck:-translate-x-1 pointer-fine:group-hover/luck:-rotate-8",
-					)}
-				/>
-				<Half
-					side="right"
-					className={cn(
-						HALF,
-						"pointer-fine:group-hover/luck:translate-x-1 pointer-fine:group-hover/luck:rotate-8",
-					)}
-				/>
-			</span>
-			<span className="text-row-title text-label-primary desktop:text-subtitle-strong">{NAME}</span>
-		</button>
+		<span ref={place} className="contents">
+			<button
+				type="button"
+				data-opens="cookie"
+				data-tip=""
+				aria-label={NAME}
+				disabled={disabled}
+				onClick={onPress}
+				className={cn(
+					ROUND,
+					"relative isolate grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full outline-offset-2 disabled:cursor-default disabled:opacity-40 desktop:size-8",
+				)}
+			>
+				<img src="/art/still-lifes/cookie-whole.webp" alt="" className="w-7.5 desktop:w-5.5" />
+			</button>
+		</span>
 	)
 }
 

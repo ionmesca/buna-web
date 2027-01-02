@@ -1,20 +1,23 @@
-// Cook's parts: the steps (current, to come, with a tip, equipment, many ingredients), the
-// ingredients panel, the timer dock with its timers running, ending and done, the hand-off to the
+// Cook's parts: the steps (current, to come, with a tip, tools, many ingredients), the
+// ingredients panel and the questions beside the steps, the timer dock with its timers running, ending and done, the hand-off to the
 // next dish and each state without a recipe. Done's feedback is Plan's (Plan / Feedback).
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { DemoParts, Gallery, Ready, State } from "../../../../fixtures/household/demo-world"
 import { type CookRecipe, useCookRecipe } from "../data"
 import type { CookTimer } from "../machine"
+import { placeOf } from "../parts"
 import { type MealQueue, stepTimers } from "../rules"
-import { PhoneTop } from "./CookChrome"
+import { CookTop } from "./CookChrome"
+import { CookRail } from "./CookRail"
 import { CookStack, type CookStackProps } from "./CookStack"
 import { CookFailed, CookNotFound, CookSkeleton, NoSteps } from "./CookStates"
 import { Handoff } from "./Handoff"
 import { IngredientsPanel } from "./IngredientsPanel"
-import { stepChips } from "./ingredients"
+import { type StepTool, stepChips } from "./ingredients"
 import { Kbd } from "./Kbd"
 import { StepCard } from "./StepCard"
 import { TimerDock, type TimerDockProps } from "./TimerDock"
+import type { AskAt } from "./useCookAsk"
 
 const meta = { title: "Cook" } satisfies Meta
 export default meta
@@ -33,6 +36,15 @@ const cooking = (children: (recipe: CookRecipe) => React.ReactNode) => () => (
 const LONG =
 	"Turn the heat right down, lay the lid ajar and leave the sauce to bubble as slowly as it will go, stirring from the bottom every ten minutes and adding a splash of the pasta water whenever it looks dry, until the meat has fallen apart and the fat has gone clear at the edges."
 
+/** One, several with long names, and one whose picture is not there. */
+const TOOLS: StepTool[][] = [
+	[{ key: "springform-tin", name: "Springform tin", size: "23 cm" }],
+	[
+		{ key: "food-processor", name: "Food processor or blender" },
+		{ key: "baking-tin", name: "Baking tin", size: "2, each 23 × 33 cm" },
+		{ key: "no-picture-yet", name: "Tagine" },
+	],
+]
 /** On step 1: the rest wait in a quieter ink. Then the awkward ones: a long step, every ingredient. */
 export const StepCards: Story = {
 	render: cooking((recipe) => {
@@ -47,10 +59,15 @@ export const StepCards: Story = {
 				{steps.map((step, index) => (
 					<StepCard
 						key={step.text}
-						step={step}
+						step={{ ...step, tools: TOOLS[index] ?? [] }}
 						index={index}
+						place={placeOf(steps, index)}
 						current={index === 0 || index >= recipe.steps.length}
 						chips={stepChips({ ...recipe, steps }, index, "original", 1)}
+						part={index === 2 ? "On top" : undefined}
+						asked={index === recipe.steps.length}
+						onAsk={nothing}
+						onIngredient={nothing}
 						onSelect={nothing}
 						cardRef={nothing}
 					/>
@@ -89,6 +106,34 @@ export const IngredientsList: Story = {
 	)),
 }
 
+/** Beside the steps: what the step takes, then a question about the step or about one ingredient. */
+const beside = (at: AskAt | null, can = true) =>
+	cooking((recipe) => {
+		const reading = { recipe, lens: "original", scale: 1, servings: recipe.servings } as const
+		const ask = {
+			can,
+			at,
+			open: nothing,
+			close: nothing,
+			opened: 1,
+			onTalking: nothing,
+			talking: false,
+		}
+		return (
+			<div className="flex h-[720px] justify-end">
+				<CookRail
+					step={1}
+					panel={{ ...reading, lastNote: undefined }}
+					asking={{ ...reading, current: 1, ask }}
+				/>
+			</div>
+		)
+	})
+export const Beside: Story = { render: beside(null) }
+export const AskingAboutAStep: Story = { render: beside({ step: 1 }) }
+export const AnIngredient: Story = { render: beside({ step: 1, ingredient: 0 }) }
+export const AnIngredientWithoutBuna: Story = { render: beside({ step: 1, ingredient: 0 }, false) }
+
 const running = (id: string, label: string, seconds: number, left: number): CookTimer => ({
 	id,
 	label,
@@ -99,6 +144,7 @@ const running = (id: string, label: string, seconds: number, left: number): Cook
 const timersOf = (props: Partial<TimerDockProps>): TimerDockProps => ({
 	timers: [],
 	dishKey: "dish",
+	steps: [],
 	startable: [],
 	nameStartable: false,
 	desktop: false,
@@ -173,6 +219,7 @@ const stack = (props: Partial<CookStackProps>) => (
 			instant
 			onNext={nothing}
 			onBack={nothing}
+			onAsk={nothing}
 			onFinish={nothing}
 			{...props}
 		/>
@@ -194,6 +241,7 @@ export const Bottom: Story = {
 					}),
 				})}
 			</State>
+			<State name="The first step">{stack({ first: true, dock: undefined })}</State>
 			<State name="The last step">{stack({ last: true, dock: undefined })}</State>
 			<State name="A long dish, more to follow">
 				{stack({
@@ -231,6 +279,9 @@ export const Chrome: Story = {
 			<State name="One dish">
 				<Top />
 			</State>
+			<State name="A recipe in parts">
+				<Top steps={PARTS} step={4} />
+			</State>
 			<State name="The first of two">
 				<Top queue={queue} />
 			</State>
@@ -240,12 +291,20 @@ export const Chrome: Story = {
 		</Gallery>
 	),
 }
-const Top = (props: { queue?: MealQueue }) => (
+const STEPS = Array.from({ length: 5 }, (_, i) => ({ text: `Step ${i + 1}`, timers: [] }))
+const PARTS = ["Crust", "Crust", "Crust", "Filling", "Filling", "Blueberry sauce"].map(
+	(section) => ({
+		text: "Stir",
+		timers: [],
+		section,
+	}),
+)
+const Top = (props: { queue?: MealQueue; step?: number; steps?: CookRecipe["steps"] }) => (
 	<div className="relative h-32">
-		<PhoneTop
+		<CookTop
 			title="Coconut rice"
-			step={1}
-			count={5}
+			step={props.step ?? 1}
+			steps={props.steps ?? STEPS}
 			queue={props.queue}
 			onPutDown={nothing}
 			onMenu={nothing}

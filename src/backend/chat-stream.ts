@@ -1,10 +1,10 @@
-// The chat transport seam (ADR 0004; plan 1.9). A turn is one POST to `{site}/agent/chat/stream`
-// with the bearer token and `{ message, clientTurnId, attachmentSessionIds?, drafts }`; the answer is
-// the AI SDK UI message stream (server-sent events). `drafts` asks for the reply's words as they are
-// written (`data-draft`); the checked reply follows as text and replaces them. The parser turns parts into ChatEvents, skips part
-// types it does not know (forward compatible) and fails the turn after three malformed parts.
-// `clientTurnId` is the backend's idempotency key, so a turn whose stream stopped early is
-// `unknown` and safe to resend with the same id (the backend answers `duplicate`).
+// The chat transport seam (ADR 0004; plan 1.9). A turn is one POST to `{site}/agent/chat/stream` with the
+// bearer token and a ChatTurnRequest with `drafts`; the answer is the AI SDK UI message stream (server-sent
+// events). `drafts` asks for the reply's words as they are written (`data-draft`); the checked reply follows
+// as text and replaces them. The parser turns parts into ChatEvents, skips types it does not know and fails
+// the turn after three malformed parts. `clientTurnId` is the backend's idempotency key, so a turn whose
+// stream stopped early is `unknown` and safe to resend with the same id (the backend answers `duplicate`).
+import type { ChatAbout } from "./chat-about"
 import type { ChatPhotos } from "./chat-photos"
 import { ERROR_COPY } from "./errors"
 
@@ -172,16 +172,14 @@ export interface ChatTurnRequest {
 	message: string
 	clientTurnId: string
 	attachmentSessionIds?: string[]
+	about?: ChatAbout
 }
+
+type TurnOutcome = "not_sent" | "rejected" | "unknown"
 
 export type ChatTurnEnd =
 	| { status: "finished" }
-	| {
-			status: "failed"
-			code: string
-			message: string
-			outcome: "not_sent" | "rejected" | "unknown"
-	  }
+	| { status: "failed"; code: string; message: string; outcome: TurnOutcome }
 	| { status: "aborted"; sent: boolean }
 
 export interface ChatTransport {
@@ -196,8 +194,10 @@ export interface ChatTransport {
 const SIGNED_OUT = "Sign in again to keep chatting."
 const TOO_LONG = "Keep it under 2,000 characters."
 
-const failed = (code: string, message: string, outcome: "not_sent" | "rejected" | "unknown") =>
-	({ status: "failed", code, message, outcome }) as const
+function failed(code: string, message: string, outcome: TurnOutcome) {
+	if (message === ERROR_COPY.generic) globalThis.bunaTrouble?.("said", null, `chat-${code}`)
+	return { status: "failed", code, message, outcome } as const
+}
 
 /** Events only a running turn sends: its header, or its work (even after an unreadable header). */
 const RAN = new Set<ChatEvent["type"]>([

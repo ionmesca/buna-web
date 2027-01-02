@@ -3,9 +3,9 @@
  * large as it leaves room for. roll.ts moves them.
  */
 /* The page's own height, so that the ask stands in its middle: under the room's name and over the bar on a
-   phone, under the header in the page's card. */
+   phone, under the header in the page's card. On a short phone the dish gives way to what stands under it. */
 .plan-first {
-	min-height: calc(
+	--room: calc(
 		100svh -
 		7.75rem -
 		var(--chrome-height) -
@@ -14,14 +14,28 @@
 		env(safe-area-inset-top) -
 		env(safe-area-inset-bottom)
 	);
+	min-height: var(--room);
 }
 @media (width >= 700px) {
 	.plan-first {
-		min-height: calc(var(--page-height) - var(--header-height));
+		--room: calc(var(--page-height) - var(--header-height));
 	}
 }
 .dinner-wheel {
 	container-type: size;
+}
+.dinner-page {
+	height: clamp(12rem, var(--room, 100svh) - 18rem, 20.5rem);
+}
+/* Room for a name of two lines and its time, whatever the one in the middle needs: nothing on the page moves
+   from one dish to the next. */
+.dinner-named {
+	min-height: calc(
+		2 *
+		var(--text-section--line-height) +
+		var(--text-subtitle--line-height) +
+		0.125rem
+	);
 }
 .dinner {
 	--dish: min(100cqh - 26px, 68cqi, 300px);
@@ -34,7 +48,7 @@
 	pointer-events: none;
 }
 /* What stands on the table throws its shadow down, however far it has turned. */
-.dinner-plate::before {
+[data-wheel] > .dinner::before {
 	position: absolute;
 	inset: 8% 5% -5%;
 	border-radius: 50%;
@@ -46,8 +60,10 @@
 	content: "";
 	filter: blur(5px);
 }
-.dinner-plate > * {
+/* On a layer of its own it turns without being painted again. */
+[data-wheel] > .dinner > * {
 	position: relative;
+	will-change: rotate;
 }
 @media (prefers-reduced-motion: no-preference) {
 	/* The name comes from the side its dish comes from. */

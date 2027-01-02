@@ -253,6 +253,6 @@ export function foremostCook<T extends { timers: readonly CookTimer[] }>(
 	return due.sort((a, b) => a.endsAt - b.endsAt)[0]?.cook ?? cooks[0]
 }
 
-/** The step a running timer belongs to, from 1; none here when it is another dish's. */
+/** The step a running timer belongs to, from 0; none here when it is another dish's. */
 export const timerStep = (timer: CookTimer, dishKey: string) =>
-	timer.id.startsWith(`${dishKey}/`) ? timer.stepIndex + 1 : undefined
+	timer.id.startsWith(`${dishKey}/`) ? timer.stepIndex : undefined

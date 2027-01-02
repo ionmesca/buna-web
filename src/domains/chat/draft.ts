@@ -4,6 +4,7 @@
 // reload there (localStorage under that scope, best effort: a private window or blocked storage
 // simply keeps it in memory), and a sign-out or a household switch drops it.
 import { useSyncExternalStore } from "react"
+import type { ChatAbout } from "./about"
 import { type ChatScope, currentChatScope, DRAFT_KEY, followChatScope, scopedKey } from "./status"
 
 export interface ChatDraft {
@@ -88,6 +89,23 @@ export function sharedChatDraft(): ChatDraft {
 	return shared
 }
 
+const cooking = new Map<string, ChatDraft>()
+let cookFollows = false
+
+/** What is being typed at one place in Cook: that place's own, and only while the page is open. */
+export function cookDraft({ recipeId, step, ingredient }: ChatAbout): ChatDraft {
+	if (!cookFollows) {
+		cookFollows = true
+		followChatScope((next, carried) => {
+			for (const draft of cooking.values()) draft.rescope(next, carried)
+		})
+	}
+	const place = `${recipeId}/${ingredient === undefined ? step : `i${ingredient}`}`
+	const draft = cooking.get(place) ?? createChatDraft()
+	cooking.set(place, draft)
+	return draft
+}
+
 /**
  * Words a voice call heard but no request carried (native preserveDraft), so the person can finish
  * them by typing. They follow anything already typed rather than replacing it.
@@ -99,9 +117,8 @@ export function handBack(draft: ChatDraft, words: string): void {
 	draft.set(typed ? `${typed} ${spoken}` : spoken)
 }
 
-/** The shared draft and its setter, for a composer. */
-export function useChatDraft(): [string, (text: string) => void] {
-	const draft = sharedChatDraft()
+/** A draft's text and its setter, for a composer. */
+export function useChatDraft(draft: ChatDraft): [string, (text: string) => void] {
 	const text = useSyncExternalStore(draft.subscribe, draft.get, draft.get)
 	return [text, draft.set]
 }

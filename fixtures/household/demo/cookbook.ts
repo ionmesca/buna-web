@@ -2,6 +2,7 @@
 // ./weekends), and the cooks behind them. Times made, last made, the ratings, a recipe's History and
 // the Library's Activity all come from the one list of cooks below, so they agree everywhere.
 import type { FakeDb } from "../../../src/backend/fake"
+import { BAKING } from "./baking"
 import { type RecipeNote, recipeBody } from "./notation"
 import { dishCutout, dishDrawn, dishPhoto } from "./photos"
 import { WEEKENDS } from "./weekends"
@@ -9,7 +10,7 @@ import { WEEKNIGHTS } from "./weeknights"
 
 const DAY = 86_400_000
 
-export const COOKBOOK: Record<string, RecipeNote> = { ...WEEKNIGHTS, ...WEEKENDS }
+export const COOKBOOK: Record<string, RecipeNote> = { ...WEEKNIGHTS, ...WEEKENDS, ...BAKING }
 
 /** A recipe's id by title; the demo's seeds only name recipes that exist. */
 export function recipeCalled(db: FakeDb, title: string) {

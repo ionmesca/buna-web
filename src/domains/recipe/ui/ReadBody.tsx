@@ -24,6 +24,7 @@ import { useReadActions } from "./read-actions"
 import type { ReadPageProps } from "./read-page-props"
 import { useReadState } from "./read-state"
 import { GoodToKnow, Steps } from "./Steps"
+import { YoullNeed } from "./YoullNeed"
 
 type Props = Omit<ReadPageProps, "recipe"> & {
 	recipe: Recipe
@@ -192,6 +193,7 @@ export function ReadBody(props: Props) {
 				) : (
 					<MacroBar nutrition={recipe.nutrition} />
 				)}
+				<YoullNeed tools={recipe.tools} lens={lens} />
 				<Steps recipe={recipe} lens={lens} scale={state.scale} />
 				<GoodToKnow tips={recipe.tips} lens={lens} />
 				<Cooked

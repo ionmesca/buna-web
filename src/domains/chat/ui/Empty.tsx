@@ -1,15 +1,19 @@
-// The empty room (native AgentChatView's empty state) and the gates. Empty: the sparkle, "Ask
-// Buna", and ready-to-send prompts: today's nudges, then examples of what can be asked.
+// What Chat opens with (opening.ts), and the gates. Open: the next dinner, and three things to ask, each a tap.
 // Gates name the role, not a person (docs/decisions/2026-10-04-s8-gate-copy.md): the instance
 // owner gets the door to Settings, everyone else learns who can open it.
 
+import { useBackend } from "@/backend"
+import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { RoundDish } from "@/design-system/components/RoundDish"
 import { SkeletonBlock, SkeletonText } from "@/design-system/components/Skeleton"
-import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { useHousehold, useInstanceStatus } from "@/domains/household"
-import { type ChatGate, type ProactiveSignal, useProactiveSignals } from "../data"
+import type { ChatGate } from "../data"
+import { type Dish, useDishes } from "../dishes"
+import { openingOf } from "../opening"
 import { useOpenInApp } from "./ChatLink"
+import { Suggestions } from "./Suggestions"
 
 /** A slow first load: the thread's shape (a question, a reply, again), never an empty claim. */
 export function ThreadSkeleton() {
@@ -23,51 +27,51 @@ export function ThreadSkeleton() {
 	)
 }
 
-/** What can be asked here, in the words to ask it: one of them is no matter of planning. */
-const EXAMPLES = [
-	"What can you do?",
-	"What can I cook in 20 minutes?",
-	"My sauce is too salty, what now?",
-]
+const SHADOW = "drop-shadow-[0_8px_12px_rgb(0_0_0/.12)]"
 
-export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
-	const signals = useProactiveSignals(false)
-	const nudges: ProactiveSignal[] = signals.status === "ready" ? signals.data : []
-	// Native's idle hero: centred in the room, the title at the large-title size. Today's nudges come first, and
-	// examples fill up to three, so somebody new finds out what to ask (never the examples alone for a blink).
-	const asks = [
-		...nudges.map(({ id, message, suggestedPrompt }) => ({
-			id,
-			says: message,
-			asks: suggestedPrompt,
-		})),
-		...EXAMPLES.map((example) => ({ id: example, says: example, asks: example })),
-	].slice(0, Math.max(EXAMPLES.length, nudges.length))
+/** The dish Chat opens with; without one, the pan it could be cooked in. */
+function Hero({ dish }: { dish?: Dish }) {
+	const open = useOpenInApp()
+	const size = "size-[min(15rem,26dvh)] desktop:size-44"
+	if (!dish)
+		return <img src="/art/table/pan.webp" alt="" className={cn("object-contain", size, SHADOW)} />
+	const { large, ...picture } = dish.picture
+	const meal = dish.dishId ? `${dish.slotId}:${dish.dishId}` : dish.slotId
+	return (
+		<button
+			type="button"
+			aria-label={`Open ${dish.title}`}
+			onClick={() => open(`/plan?meal=${encodeURIComponent(meal)}`)}
+			className="press-scale rounded-full"
+		>
+			<RoundDish
+				picture={{ ...picture, cutoutUrl: large ?? picture.cutoutUrl }}
+				className={cn(size, SHADOW)}
+			/>
+		</button>
+	)
+}
+/** `asked`: this household has talked to Buna before. */
+export function EmptyRoom({ asked, onAsk }: { asked: boolean; onAsk(prompt: string): void }) {
+	const { clock } = useBackend()
+	const dishes = useDishes()
+	if (dishes.status === "loading") return null
+	const { title, dish, asks } = openingOf(
+		dishes.status === "ready" ? dishes.data : [],
+		clock.now(),
+		asked,
+	)
 	return (
 		<div data-chat-empty className="flex flex-1 flex-col items-center justify-center gap-xl py-xl">
-			<div className="flex flex-col items-center gap-sm px-xl text-center">
-				{/* Native draws the glyph at 32 pt: the icon's 1.3 em box on a 32 / 1.3 px font. */}
-				<span className="text-[calc(32px/1.3)] text-label-secondary">
-					<Icon name="sparkles" />
-				</span>
-				<h2 className="text-title text-label-primary">Ask Buna</h2>
+			<div className="flex flex-col items-center gap-lg px-xl text-center">
+				<Hero dish={dish} />
+				<h2 className="text-balance text-title text-label-primary">{title}</h2>
 			</div>
-			{signals.status === "loading" ? null : (
-				<ul aria-label="Suggestions" className="flex w-full max-w-md flex-col gap-sm px-lg">
-					{asks.map((ask) => (
-						<li key={ask.id}>
-							<button
-								type="button"
-								onClick={() => onAsk(ask.asks)}
-								className="card-surface press-scale hover-wash flex min-h-(--touch-target) w-full items-center gap-sm px-lg py-sm text-left text-subtitle text-label-primary"
-							>
-								<Icon name="sparkles" size="sm" className="shrink-0 text-label-secondary" />
-								<span className="flex-1">{ask.says}</span>
-							</button>
-						</li>
-					))}
-				</ul>
-			)}
+			<Suggestions
+				asks={asks.map(({ says, icon }) => ({ id: says, says, icon }))}
+				onPick={onAsk}
+				className="max-w-md px-lg"
+			/>
 		</div>
 	)
 }
@@ -118,9 +122,27 @@ const GATE_TARGET: Record<Exclude<ChatGate, "open">, string> = {
 	not_entitled: "/settings/plan",
 }
 
-export function Gate({ gate, owner }: { gate: Exclude<ChatGate, "open">; owner: boolean }) {
+interface GateProps {
+	gate: Exclude<ChatGate, "open">
+	owner: boolean
+	/** Under a conversation, where the field was: one line and its way out. */
+	brief?: boolean
+}
+
+export function Gate({ gate, owner, brief }: GateProps) {
 	const open = useOpenInApp()
 	const copy = GATES[gate]
+	if (brief)
+		return (
+			<div className="flex shrink-0 items-center justify-between gap-md px-xl pt-md pb-lg text-subtitle text-label-secondary">
+				{copy.title}
+				{owner ? (
+					<Button size="sm" onClick={() => open(GATE_TARGET[gate])}>
+						Open Settings
+					</Button>
+				) : null}
+			</div>
+		)
 	return (
 		<EmptyState
 			icon="sparkles"
