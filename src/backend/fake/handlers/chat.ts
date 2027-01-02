@@ -115,7 +115,7 @@ export type FakeTurn = {
 }
 
 /** The place as the backend saves it on the user row: with the recipe's title, and the step as Cook counts
- *  it, from 1 within its part. A recipe it cannot find leaves the question without one. */
+ *  it, from 1 within its part, or in the whole recipe where it has none. A recipe it cannot find leaves the question without one. */
 function savedPlace(ctx: FakeContext, about: ChatAbout | undefined) {
 	const recipe = about && ctx.db.get(about.recipeId)
 	if (!recipe) return {}
@@ -124,7 +124,7 @@ function savedPlace(ctx: FakeContext, about: ChatAbout | undefined) {
 	if (step === undefined) return { about: { ...about, title: recipe.title } }
 	let first = step
 	while (first > 0 && parts[first - 1] === parts[step]) first -= 1
-	const place = `${parts[step] ? `${parts[step]}, ` : ""}step ${step - first + 1}`
+	const place = parts[step] ? `${parts[step]}, step ${step - first + 1}` : `step ${step + 1}`
 	return { about: { ...about, title: recipe.title, place } }
 }
 

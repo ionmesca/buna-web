@@ -4,9 +4,10 @@
 // accrete, changes and results arrive as cards, a refusal before admission changed nothing, and a
 // failure after admission may have changed things (the durable rows will say). A draft shows the reply
 // while it is written; the checked text takes its place.
-import type { ChatAbout } from "./about"
+
 import type { TurnPhoto } from "./photo"
 import { type ChatChange, type ChatResult, changeFromWire, resultFromWire } from "./rules"
+import type { AskedFrom } from "./timeline"
 
 type Raw = Record<string, unknown>
 
@@ -49,7 +50,7 @@ export interface LiveTurn {
 	/** The photo sent with the words, shown from this page until the saved row names its own. */
 	photo?: TurnPhoto
 	/** Where in Cook it was asked. */
-	about?: ChatAbout
+	about?: AskedFrom
 	sentAt: number
 	runId?: string
 	phase: TurnPhase
