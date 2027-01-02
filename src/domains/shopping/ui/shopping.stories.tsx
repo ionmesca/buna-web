@@ -52,7 +52,7 @@ function Row({ item, amount, aside }: { item: Grocery; amount?: string; aside?: 
 	const [checked, setChecked] = useState(item.checked)
 	return (
 		<GroceryRow
-			row={{ key: item.id, line: { ...item, checked } }}
+			row={{ key: item.id, line: { ...item, checked }, amounts: [] }}
 			amount={amount}
 			aside={aside}
 			desktop={useDesktopFrame()}
@@ -74,6 +74,15 @@ export const Lines: Story = {
 			</State>
 			<State name="No picture, no amount">
 				<Row item={line(list, "Basil")} />
+			</State>
+			<State name="Two units with no total">
+				<Row item={line(list, "Limes")} amount="120 g + 60 ml" />
+			</State>
+			<State name="A long name and two units">
+				<Row
+					item={{ ...line(list, "Olive oil"), name: "Extra virgin olive oil from Crete" }}
+					amount="120 ml + 3 tbsp"
+				/>
 			</State>
 			<State name="Another dish is looked for">
 				<Row item={line(list, "Eggs")} amount="12" aside />
