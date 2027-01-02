@@ -76,6 +76,24 @@ test("a lowercase stored name is raised, the hydrated visual name wins, and its 
 	})
 })
 
+test("parts without a total arrive as the line's amounts", () => {
+	const parsed = activeListSchema.parse({
+		list: { _id: "l" },
+		items: [
+			{
+				_id: "i",
+				_creationTime: 1,
+				name: "garlic",
+				amounts: [{ amount: 3, unit: "cloves" }, { amount: 2 }],
+			},
+		],
+	})
+	expect(toGroceryList(parsed).lines[0]?.amounts).toEqual([
+		{ value: 3, unit: "cloves" },
+		{ value: 2, unit: undefined },
+	])
+})
+
 test("the shared list reads through its token, and an unknown token leads nowhere", async () => {
 	const { fake } = await seededList()
 	const shared = sharedListSchema.parse(

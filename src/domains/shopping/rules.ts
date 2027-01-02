@@ -29,6 +29,8 @@ export interface Grocery {
 	name: string
 	amount?: number
 	unit?: string
+	/** What has no common total, part by part: 3 cloves and 20 g. */
+	amounts?: Amount[]
 	aisle: Aisle
 	/** Legacy provenance: the meals behind it, for households without the ledger. */
 	meals: string[]
@@ -84,17 +86,9 @@ export function displayName(row: {
 const amountOf = (value: number | undefined, unit?: string): Amount[] =>
 	value === undefined ? [] : [{ value, unit }]
 
-/** How much of a line to buy. A cup by hand and 230 g for a recipe have no total the backend can
- *  name, so the line arrives without one: then it is what its sources say, one amount per unit. With
- *  any source's share unknown it stays empty: part of the amount would read as all of it. */
-export function amountsOf(line: Pick<Grocery, "amount" | "unit" | "sources">): Amount[] {
-	if (line.amount !== undefined) return amountOf(line.amount, line.unit)
-	const byUnit = new Map<string | undefined, number>()
-	for (const { amount, unit } of line.sources ?? []) {
-		if (amount === undefined) return []
-		byUnit.set(unit, (byUnit.get(unit) ?? 0) + amount)
-	}
-	return [...byUnit].map(([unit, value]) => ({ value, unit }))
+/** How much of a line to buy: the total, or the parts the backend found no total for. */
+export function amountsOf(line: Pick<Grocery, "amount" | "unit" | "amounts">): Amount[] {
+	return line.amount === undefined ? (line.amounts ?? []) : amountOf(line.amount, line.unit)
 }
 
 function toSection(
