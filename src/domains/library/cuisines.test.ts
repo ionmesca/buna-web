@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs"
 import { expect, test } from "vitest"
-import { cuisineName, DISHES, dishOf } from "./cuisines"
+import { cuisineName } from "./cuisine-name"
+import { DISHES, dishOf } from "./cuisines"
 import { FOODS } from "./foods"
 
 test("a cuisine has one name, however a recipe writes it", () => {
@@ -8,6 +9,7 @@ test("a cuisine has one name, however a recipe writes it", () => {
 	const ways = ["middle eastern", "Middle Eastern", "middle-eastern", "Middle  eastern"]
 	expect(ways.map(cuisineName)).toEqual(Array(4).fill("Middle Eastern"))
 	expect(cuisineName("österreichisch")).toBe("Österreichisch")
+	expect(cuisineName(" - ")).toBe("")
 })
 
 test.each([

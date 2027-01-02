@@ -1,7 +1,7 @@
 // What the Library's URL holds (the route validates it): the tab, the view, the search, the filters, an
 // open sheet, the import under review. Defaults (grid, no query, no filter) stay out of it.
 import type { LibraryFilter } from "../browse"
-import { cuisineName } from "../cuisines"
+import { cuisineName } from "../cuisine-name"
 import { FOODS } from "../foods"
 
 export interface LibrarySearch {

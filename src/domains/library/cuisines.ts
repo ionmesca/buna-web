@@ -1,12 +1,5 @@
-// The cuisines of the Library's filter. A recipe's cuisine is free text, so "italian" and "Italian" are one
-// cuisine, with one name; and it goes by one typical dish, found by a word in that name. Pure.
-
-/** The one name of a cuisine, however a recipe writes it: "middle-eastern" is Middle Eastern. */
-export const cuisineName = (written: string): string =>
-	written
-		.trim()
-		.replace(/[\s-]+/g, " ")
-		.replace(/(^|[ /])\p{Ll}/gu, (start) => start.toLocaleUpperCase())
+// The cuisines of the Library's filter: each goes by one typical dish, found by a word in its name (cuisine-name.ts).
+// Pure.
 
 const words = (list: string) => new RegExp(`\\b(${list})\\b`, "i")
 

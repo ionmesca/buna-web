@@ -10,7 +10,7 @@ import {
 	type LibraryRecipeRow,
 	recipePageSchema,
 } from "@/backend/schemas/library"
-import { cuisineName } from "./cuisines"
+import { cuisineName } from "./cuisine-name"
 import type { Collection, ImportFailureKind, ImportJob, LibraryRecipe } from "./types"
 
 const present = <T>(value: T | null | undefined): T | undefined => value ?? undefined
