@@ -1,0 +1,53 @@
+// A step that takes many: everything of it stays on a small phone.
+import "@/design-system/styles/app.css"
+import { expect, test } from "vitest"
+import { page } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import type { Chip } from "./ingredients"
+import { StepCard } from "./StepCard"
+
+const chip = (key: string, name: string, amount: string, notes?: string): Chip => ({
+	key,
+	name,
+	amount,
+	index: Number(key),
+	ingredient: { raw: name, name, ...(notes ? { notes } : {}) },
+})
+const chips: Chip[] = [
+	{ ...chip("0", "Butter", "113 g", "cold, cubed"), also: "1 stick" },
+	chip("1", "Butter", "30 g", "melted"),
+	chip("2", "Ginger", "1 thumb-sized piece", "grated"),
+	chip("3", "Worcestershire sauce", "about 1½ tablespoons"),
+	{ ...chip("4", "Dark brown sugar", "about 150 g"), also: "about ¾ cup", inAll: true },
+	chip("5", "Salt", "¾ teaspoon"),
+]
+
+test("many ingredients keep their amounts on a small phone, and two of one name their notes", async () => {
+	await page.viewport(320, 568)
+	const nothing = () => {}
+	await render(
+		<ol style={{ overflow: "hidden" }}>
+			<StepCard
+				step={{ text: "Mix.", timers: [] }}
+				index={0}
+				place={{ n: 1, of: 1 }}
+				current
+				chips={chips}
+				asked={false}
+				onSelect={nothing}
+				onIngredient={nothing}
+				cardRef={nothing}
+			/>
+		</ol>,
+	)
+	await expect
+		.element(page.getByRole("button", { name: /Butter cold, cubed\s+113 g\s+1 stick/ }))
+		.toBeVisible()
+	await expect.element(page.getByRole("button", { name: /Butter melted\s+30 g/ })).toBeVisible()
+	await expect
+		.element(page.getByRole("button", { name: /^Ginger\s+1 thumb-sized piece$/ }))
+		.toBeVisible()
+	await document.fonts.ready
+	for (const button of document.querySelectorAll("ul button"))
+		expect(button.scrollWidth, button.textContent ?? "").toBeLessThanOrEqual(button.clientWidth)
+})

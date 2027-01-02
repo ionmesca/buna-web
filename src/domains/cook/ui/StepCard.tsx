@@ -180,6 +180,7 @@ function StepIngredients({
 						<IngredientTile
 							{...look}
 							chip={chip}
+							isNamesake={chips.some(({ key, name }) => key !== chip.key && name === chip.name)}
 							className="-mx-sm w-[calc(100%+var(--spacing-sm)*2)] rounded-row px-sm"
 						/>
 					</li>

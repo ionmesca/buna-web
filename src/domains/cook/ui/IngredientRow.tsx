@@ -68,9 +68,16 @@ export function IngredientRow({
 	)
 }
 
-/** One of many in a step: two stand beside each other, each with its amount under its name. What else is
- *  known of it shows once it is opened. */
-export function IngredientTile({ chip, quiet, picture, onOpen, className }: IngredientProps) {
+/** One of many in a step: two stand beside each other, each with its amount under its name. Its note
+ *  shows once it is opened, or here where another has the same name ("cold", "melted"). */
+export function IngredientTile({
+	chip,
+	isNamesake,
+	quiet,
+	picture,
+	onOpen,
+	className,
+}: IngredientProps & { isNamesake: boolean }) {
 	const { ingredient } = chip
 	const under = underOf(chip)
 	return (
@@ -86,10 +93,15 @@ export function IngredientTile({ chip, quiet, picture, onOpen, className }: Ingr
 			) : null}
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="line-clamp-2 text-subtitle [overflow-wrap:anywhere]">{chip.name}</span>{" "}
+				{isNamesake && ingredient?.notes ? (
+					<span className={cn("line-clamp-2 text-footnote", quiet)}>{ingredient.notes}</span>
+				) : null}{" "}
 				{chip.amount ? (
-					<span className="tabular text-body">
-						<span className="whitespace-nowrap font-bold">{chip.amount}</span>{" "}
-						{under ? <span className={cn("text-footnote", quiet)}>{under}</span> : null}
+					<span className="tabular text-body [overflow-wrap:anywhere]">
+						<span className="font-bold">{chip.amount}</span>{" "}
+						{under ? (
+							<span className={cn("inline-block text-footnote", quiet)}>{under}</span>
+						) : null}
 					</span>
 				) : null}
 			</span>
