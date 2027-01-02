@@ -396,7 +396,11 @@ function PopoverParts({ children }: { children: ReactNode }) {
 			{header ? <div className={cn("shrink-0 pt-md", POPOVER_INSET)}>{header}</div> : null}
 			<div
 				data-slot="drawer-body"
-				className={cn(BODY, "gap-md rounded-b-panel py-md", POPOVER_INSET)}
+				className={cn(
+					BODY,
+					"gap-md rounded-b-panel pt-md pb-[var(--sheet-inset,var(--spacing-md))]",
+					POPOVER_INSET,
+				)}
 			>
 				{nodes}
 			</div>
