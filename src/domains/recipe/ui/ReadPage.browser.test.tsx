@@ -300,21 +300,28 @@ test("You'll need names only the tools a cook can't do without", async () => {
 	expect(plain.getByRole("heading", { name: "You'll need" }).elements()).toHaveLength(0)
 })
 
-test("on a phone many tools stay in one row that goes on past its edge", async () => {
+test.each([
+	[3, 320],
+	[3, 390],
+	[4, 390],
+])("on a phone %i tools stay in one row at %i px", async (count, width) => {
 	const { stew } = harness.recipes
-	const tools = ["cake-tin", "mixer", "food-processor", "piping-bag"]
+	const keys = ["cake-tin", "mixer", "food-processor", "piping-bag"].slice(0, count)
 	harness.fake.db.patch(stew, {
-		kitchenTools: tools.map((key) => ({ key, name: key, needed: true, steps: [0] })),
+		kitchenTools: keys.map((key) => ({ key, name: key, needed: true, steps: [0] })),
 	})
-	await page.viewport(PHONE.width, PHONE.height)
+	await page.viewport(width, PHONE.height)
 	const screen = await open(stew)
 	const items = screen.getByRole("region", { name: "You'll need" }).getByRole("listitem")
 	await expect.element(items.last()).toBeInTheDocument()
 	const boxes = items.elements().map((item) => item.getBoundingClientRect())
+	const last = boxes.at(-1) as DOMRect
+	expect(boxes).toHaveLength(count)
 	expect(new Set(boxes.map(({ top }) => Math.round(top))).size).toBe(1)
-	expect(boxes[3].left).toBeLessThan(PHONE.width - 24)
-	expect(boxes[3].right).toBeGreaterThan(PHONE.width)
-	expect(document.documentElement.scrollWidth).toBe(PHONE.width)
+	// Three fit; the fourth shows at the edge, so a cook sees that the row goes on.
+	expect(last.left).toBeLessThan(width - 24)
+	expect(last.right > width).toBe(count > 3)
+	expect(document.documentElement.scrollWidth).toBe(width)
 })
 
 test("the phone's Cook button has the same room on every side", async () => {

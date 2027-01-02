@@ -12,9 +12,13 @@ import { HEADING } from "./look"
 const WRAPS =
 	"grid grid-cols-[repeat(auto-fill,minmax(calc(var(--type-unit)*6),1fr))] gap-x-sm gap-y-md"
 
-/** More than a phone is wide stay in one row that goes on past its edge, with the next one showing. */
+/** From three on, a phone keeps them in one row: three share its width, more go on past its edge with the next one showing. */
 const ONE_ROW =
-	"max-desktop:no-scrollbar max-desktop:-mx-xl max-desktop:snap-x max-desktop:scroll-px-xl max-desktop:grid-flow-col max-desktop:auto-cols-[clamp(calc(var(--type-unit)*5),29%,calc(var(--type-unit)*6.5))] max-desktop:grid-cols-none max-desktop:overflow-x-auto max-desktop:px-xl"
+	"no-scrollbar max-desktop:-mx-xl max-desktop:snap-x max-desktop:scroll-px-xl max-desktop:grid-flow-col max-desktop:grid-cols-none max-desktop:overflow-x-auto max-desktop:px-xl"
+const THREE =
+	"max-desktop:auto-cols-[clamp(calc(var(--type-unit)*5),calc((100%-2*var(--spacing-sm))/3),calc(var(--type-unit)*6.5))]"
+const MORE =
+	"max-desktop:auto-cols-[clamp(calc(var(--type-unit)*5),29%,calc(var(--type-unit)*6.5))]"
 
 export function YoullNeed({ tools, lens }: { tools: Recipe["tools"]; lens: UnitsLens }) {
 	const needed = tools.filter((tool) => tool.needed)
@@ -24,7 +28,7 @@ export function YoullNeed({ tools, lens }: { tools: Recipe["tools"]; lens: Units
 			<h2 id="read-tools" className={HEADING}>
 				You'll need
 			</h2>
-			<ul className={cn(WRAPS, needed.length > 3 && ONE_ROW)}>
+			<ul className={cn(WRAPS, needed.length > 2 && [ONE_ROW, needed.length > 3 ? MORE : THREE])}>
 				{needed.map((tool) => {
 					const size = toolSizeText(tool, lens)
 					return (
