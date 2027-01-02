@@ -39,11 +39,12 @@ export interface Grocery {
 	version: number
 }
 
-/** A line as one section shows it, with that section's amount (or none, when unknown). */
+/** A line as one section shows it, with that section's amounts: one as a rule, none when unknown,
+ *  several when they have no common total (`amountsOf`). */
 export interface Row {
 	key: string
 	line: Grocery
-	amount?: Amount
+	amounts: Amount[]
 }
 
 export interface Section {
@@ -80,8 +81,21 @@ export function displayName(row: {
 	return row.name.charAt(0).toUpperCase() + row.name.slice(1)
 }
 
-const amountOf = (value: number | undefined, unit?: string): Amount | undefined =>
-	value === undefined ? undefined : { value, unit }
+const amountOf = (value: number | undefined, unit?: string): Amount[] =>
+	value === undefined ? [] : [{ value, unit }]
+
+/** How much of a line to buy. A cup by hand and 230 g for a recipe have no total the backend can
+ *  name, so the line arrives without one: then it is what its sources say, one amount per unit. With
+ *  any source's share unknown it stays empty: part of the amount would read as all of it. */
+export function amountsOf(line: Pick<Grocery, "amount" | "unit" | "sources">): Amount[] {
+	if (line.amount !== undefined) return amountOf(line.amount, line.unit)
+	const byUnit = new Map<string | undefined, number>()
+	for (const { amount, unit } of line.sources ?? []) {
+		if (amount === undefined) return []
+		byUnit.set(unit, (byUnit.get(unit) ?? 0) + amount)
+	}
+	return [...byUnit].map(([unit, value]) => ({ value, unit }))
+}
 
 function toSection(
 	id: string,
@@ -117,7 +131,7 @@ function byAisle(lines: Grocery[]): Section[] {
 	return AISLES.flatMap(({ id, label }) => {
 		const rows = lines
 			.filter((line) => line.aisle === id)
-			.map((line) => ({ key: `${id}#${line.id}`, line, amount: amountOf(line.amount, line.unit) }))
+			.map((line) => ({ key: `${id}#${line.id}`, line, amounts: amountsOf(line) }))
 		return rows.length ? [toSection(id, label, "aisle", rows, new Set())] : []
 	})
 }
@@ -137,25 +151,25 @@ function recipeBuckets(lines: Grocery[]): Array<[string, Bucket]> {
 		buckets.set(key, bucket)
 	}
 	for (const line of lines) {
-		const own = amountOf(line.amount, line.unit)
+		const own = amountsOf(line)
 		if (!ledger) {
 			const meal = line.meals[0]
 			put(meal ?? ADDED_BY_YOU, meal ?? ADDED_BY_YOU, {
 				key: `${meal}#${line.id}`,
 				line,
-				amount: own,
+				amounts: own,
 			})
 			continue
 		}
 		if (!line.sources?.length) {
-			put(ADDED_BY_YOU, ADDED_BY_YOU, { key: `you#${line.id}`, line, amount: own })
+			put(ADDED_BY_YOU, ADDED_BY_YOU, { key: `you#${line.id}`, line, amounts: own })
 			continue
 		}
 		line.sources.forEach((source, index) => {
 			const key = source.origin.kind === "recipe" ? source.origin.id : ADDED_BY_YOU
 			const title = source.origin.kind === "recipe" ? source.origin.title : ADDED_BY_YOU
-			const amount = amountOf(source.amount, source.unit)
-			put(key, title, { key: `${key}#${line.id}#${source.itemId ?? `at${index}`}`, line, amount })
+			const amounts = amountOf(source.amount, source.unit)
+			put(key, title, { key: `${key}#${line.id}#${source.itemId ?? `at${index}`}`, line, amounts })
 		})
 	}
 	const entries = [...buckets.entries()]
