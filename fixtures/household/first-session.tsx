@@ -110,6 +110,16 @@ export async function mount({
 		connectAgent({ db: fake.db, now: Date.now }, CLAUDE)
 		fake.refresh()
 	}
+	/** Claude gets its connection, and has said nothing yet. */
+	const connects = () =>
+		void fake.db.insert("bearerTokens", {
+			userId: fake.db.all("users").find((user) => user.email === HOUSEHOLD.members[0].email)?._id,
+			householdId: fake.db.all("households")[0]?._id,
+			label: "Claude",
+			tokenClass: "full",
+			createdAt: Date.now(),
+			provenHost: "claude.ai",
+		})
 	const dinners = () =>
 		fake.db
 			.all("mealSlots")
@@ -132,7 +142,7 @@ export async function mount({
 	}
 	return {
 		...{ fake, ctx, screen, store, steps, exits, button, titled },
-		...{ agentSetsUp, meanwhile, dinners, safety, kitchen, told },
+		...{ agentSetsUp, connects, meanwhile, dinners, safety, kitchen, told },
 		visit: (to: OnboardingStep) => visit(to),
 		/** The Undo in the last of those lines. */
 		undo: () => runner.run("undo_run", undoable, { source: "test" }),

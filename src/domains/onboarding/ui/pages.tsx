@@ -6,7 +6,7 @@ import { freeAnimal } from "@/design-system/art/people"
 import { type AgentKey, agentOf } from "../agents"
 import { inParts, openQuestions, type Question } from "../assumed"
 import { chosenOf, ticked, turnedDown } from "../chosen"
-import { type Kitchen, useBoard } from "../data"
+import { type Kitchen, useBoard, useConnectedAs } from "../data"
 import { inFull } from "../people-changes"
 import { EVERYONE, sharedFoods } from "../rules"
 import type { OnboardingStep } from "../status"
@@ -65,20 +65,34 @@ function Who({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	)
 }
 
+/** What comes after the agent is in. Who eats here and what they can't is asked by Buna, unless the agent
+ *  has said it. */
+const NEXT = { empty: "table", started: "food", ready: "choose" } as const
+
+/** The page before this one: Buna's question, where Buna asked it. */
+function backTo(
+	question: OnboardingStep,
+	agent: AgentKey | null,
+	{ by }: Kitchen,
+): OnboardingStep | null {
+	return agent && (agent === "buna" || !by ? question : "connect")
+}
+
 function Connect({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const [draft, update] = useDraft()
 	const skip = useLeave(onNavigate)
+	const agent = agentOf(draft.agent ?? "claude")
 	return (
 		<ConnectStep
-			agent={agentOf(draft.agent ?? "claude")}
+			agent={agent}
+			connected={useConnectedAs(agent)}
 			address={agentAddress()}
 			kitchen={kitchen}
 			before={draft.before}
 			sent={draft.sent}
 			onSent={() => update({ sent: true })}
 			onBack={() => go("who")}
-			// It hasn't asked about allergies: Buna does.
-			onNext={() => go(kitchen.state === "started" ? "food" : "choose")}
+			onNext={() => go(NEXT[kitchen.state])}
 			onSkip={skip.run}
 			skipping={skip.pending}
 			error={inFull(unsaved, skip.error)}
@@ -112,7 +126,7 @@ function Names({ kitchen, unsaved, go, onNavigate }: StepProps) {
 			onRemove={people.remove}
 			onNext={join.run}
 			saving={join.pending}
-			onBack={() => go("who")}
+			onBack={() => go(draft.agent === "buna" ? "who" : "connect")}
 			onSkip={skip.run}
 			skipping={skip.pending}
 			error={inFull(unsaved, join.error ?? skip.error)}
@@ -126,7 +140,7 @@ function Food({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const asked = useAsked(kitchen, () => go("choose"))
 	const skip = useLeave(onNavigate)
 	const seats = seatsOf(kitchen)
-	const back: OnboardingStep | null = draft.agent === "buna" ? "table" : draft.agent && "connect"
+	const back = backTo("table", draft.agent, kitchen)
 	const foodsOf = (who: string) =>
 		who === EVERYONE ? sharedFoods(seats) : (personOf(seats, who)?.cantEat ?? [])
 	const say = (who: string, foods: string[]) => {
@@ -174,7 +188,7 @@ function Choose({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const dishes = board.status === "ready" ? board.data.dishes : []
 	const chosen = chosenOf(draft, dishes)
 	const leaveOut = turnedDown(draft, dishes)
-	const back: OnboardingStep | null = draft.agent === "buna" ? "food" : draft.agent && "connect"
+	const back = backTo("food", draft.agent, kitchen)
 	const plan = (choice: Parameters<typeof choose.run>[0]) =>
 		tastes.afterTyping(async () => {
 			// These dishes were chosen without what is saved only now: they are to be looked at again.

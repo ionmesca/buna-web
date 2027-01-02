@@ -12,7 +12,9 @@ without having to know what a server or a connector is.
   once. Skipping costs nothing.
 - **One message connects any of them.** The person pastes it; the agent adds Buna, or says which click comes next, then
   sets the kitchen up from what it knows and asks only what it must. The clicks from Settings, Agents are one
-  press away. The page never moves on by itself: it shows the people arriving.
+  press away. The page never moves on by itself: it shows the people arriving. An agent may be connected without the
+  tool that sets a kitchen up (the host decides who has it), so the page goes by the connection: it says that the agent
+  is in, and Buna asks its own two questions.
 - **Buna's own asks two questions:** who eats here, and what somebody can't eat. An allergy is always asked or said,
   never guessed, and typed words count without a press on Add. An agent that set the kitchen up without asking about
   allergies leaves that question to Buna. One it only assumed is asked by name ("Can Leo eat shellfish?"), and nobody
