@@ -4,6 +4,7 @@
 // reload there (localStorage under that scope, best effort: a private window or blocked storage
 // simply keeps it in memory), and a sign-out or a household switch drops it.
 import { useSyncExternalStore } from "react"
+import type { ChatAbout } from "./about"
 import { type ChatScope, currentChatScope, DRAFT_KEY, followChatScope, scopedKey } from "./status"
 
 export interface ChatDraft {
@@ -88,15 +89,21 @@ export function sharedChatDraft(): ChatDraft {
 	return shared
 }
 
-let cooking: ChatDraft | undefined
+const cooking = new Map<string, ChatDraft>()
+let cookFollows = false
 
-/** What is being typed in Cook: its own, and only for as long as the page is open. */
-export function cookDraft(): ChatDraft {
-	if (!cooking) {
-		cooking = createChatDraft()
-		followChatScope(cooking.rescope)
+/** What is being typed at one place in Cook: that place's own, and only while the page is open. */
+export function cookDraft({ recipeId, step, ingredient }: ChatAbout): ChatDraft {
+	if (!cookFollows) {
+		cookFollows = true
+		followChatScope((next, carried) => {
+			for (const draft of cooking.values()) draft.rescope(next, carried)
+		})
 	}
-	return cooking
+	const place = `${recipeId}/${ingredient === undefined ? step : `i${ingredient}`}`
+	const draft = cooking.get(place) ?? createChatDraft()
+	cooking.set(place, draft)
+	return draft
 }
 
 /**

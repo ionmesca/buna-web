@@ -73,6 +73,7 @@ export function useCookController(props: CookViewProps) {
 				{
 					state,
 					dishKey,
+					steps: recipe.steps,
 					startable,
 					nameStartable: offered.length > 1,
 					desktop,
@@ -148,6 +149,8 @@ function useCookMoves(
 			planned = result.ok
 		}
 		if (!planned) beginSitting(recipe._id, undefined)
+		// A question left open would stand behind the next dish and take its first Esc.
+		ask.close()
 		send({ type: "finish", hasNext: !!queue?.next })
 		if (queue?.next) return
 		session.end()
@@ -238,7 +241,10 @@ async function writeCook(runner: Runner, recipe: CookRecipe, meal: MealAddress) 
 }
 
 function dockFor(
-	view: Pick<TimerDockProps, "dishKey" | "startable" | "nameStartable" | "desktop" | "pulse"> & {
+	view: Pick<
+		TimerDockProps,
+		"dishKey" | "steps" | "startable" | "nameStartable" | "desktop" | "pulse"
+	> & {
 		state: CookState
 		byKey: boolean
 	},
@@ -253,6 +259,7 @@ function dockFor(
 	return {
 		timers: view.state.timers,
 		dishKey: view.dishKey,
+		steps: view.steps,
 		startable: view.startable,
 		nameStartable: view.nameStartable,
 		desktop: view.desktop,

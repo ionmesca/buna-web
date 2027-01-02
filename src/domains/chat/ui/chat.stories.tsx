@@ -242,6 +242,9 @@ export const Gates: Story = {
 			<State name="Out of messages">
 				<Gate gate="quota" owner />
 			</State>
+			<State name="Out of messages, under an answer in Cook">
+				<Gate gate="quota" owner brief />
+			</State>
 			<State name="Not in the plan, for a member">
 				<Gate gate="not_entitled" owner={false} />
 			</State>

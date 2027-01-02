@@ -153,7 +153,7 @@ export function CookTop(props: ChromeProps & { chromeRef?: Ref<HTMLDivElement> }
 					{name}
 				</h1>
 				<p aria-live="polite" className="sr-only">
-					Step {n} of {of}
+					{recipe ? `${name}, step` : "Step"} {n} of {of}
 				</p>
 				<Button
 					variant="quiet"

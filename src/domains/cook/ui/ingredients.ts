@@ -60,16 +60,18 @@ function otherMeasure(amount: Amount | undefined, lens: UnitsLens, scale: number
 	return other && other !== formatAmount(amount, { lens, scale }) ? other : undefined
 }
 
+// Buna's estimate, not the source's (docs/decisions/2026-11-20-import-estimated-amounts.md).
+const estimated = (ing: CookIngredient, text: string | undefined) =>
+	text && ing.amountEstimated && !text.startsWith("about ") ? `about ${text}` : text
+
 /** The whole line's amount in the other measure. */
 export const alsoText = (ing: CookIngredient, lens: UnitsLens, scale: number) =>
-	otherMeasure(amountOf(ing), lens, scale)
+	estimated(ing, otherMeasure(amountOf(ing), lens, scale))
 
 export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) {
 	const amount = amountOf(ing)
 	if (!amount) return undefined
-	const text = formatAmount(amount, { lens, scale }) || undefined
-	// Buna's estimate, not the source's (docs/decisions/2026-11-20-import-estimated-amounts.md).
-	return text && ing.amountEstimated && !text.startsWith("about ") ? `about ${text}` : text
+	return estimated(ing, formatAmount(amount, { lens, scale }) || undefined)
 }
 
 /** A step as it is read in this cook. */
@@ -222,31 +224,41 @@ export interface FoodUse {
 }
 
 /**
- * The same food in the recipe's other parts ("Crust 25 g, Filling 250 g"), or the steps that share its
- * one line. Empty when it is used once.
+ * The same food on the recipe's other lines ("Crust 25 g, Filling 250 g"), or the steps that share its one
+ * line. Empty when it is used once.
  */
 export function foodUses(
 	recipe: CookRecipe,
-	at: { index: number; step: number },
+	at: { index: number; step: number; use?: string },
 	lens: UnitsLens,
 	scale: number,
 ): FoodUse[] {
 	const asked = recipe.ingredients[at.index]
 	if (!asked) return []
 	const food = fold(ingredientName(asked))
-	const lines = recipe.ingredients.flatMap((ing, i) =>
-		ing.section?.trim() && fold(ingredientName(ing)) === food
-			? [{ where: ing.section.trim(), amount: amountText(ing, lens, scale), here: i === at.index }]
-			: [],
-	)
-	if (lines.length > 1) return lines
-	const steps = recipe.steps.flatMap((_, step) => {
-		const chip = stepChips(recipe, step, lens, scale).find((each) => each.index === at.index)
-		if (!chip) return []
-		const amount = chip.inAll ? undefined : chip.amount
-		return [{ where: placeName(placeOf(recipe.steps, step)), amount, here: step === at.step }]
+	const lines = recipe.ingredients.flatMap((ing, i) => {
+		const where = fold(ingredientName(ing)) === food && whereLine(recipe, i)
+		return where ? [{ where, amount: amountText(ing, lens, scale), here: i === at.index }] : []
 	})
+	if (lines.length > 1) return lines
+	const steps = recipe.steps.flatMap((_, step) =>
+		stepChips(recipe, step, lens, scale)
+			.filter((chip) => chip.index === at.index)
+			.map((chip, n) => ({
+				where: placeName(placeOf(recipe.steps, step)),
+				amount: chip.inAll ? undefined : chip.amount,
+				here: step === at.step && (at.use ? chip.key === at.use : n === 0),
+			})),
+	)
 	return steps.length > 1 ? steps : []
+}
+
+/** A line's part, or the first step that takes it. */
+function whereLine(recipe: CookRecipe, index: number) {
+	const part = recipe.ingredients[index]?.section?.trim()
+	if (part) return part
+	const step = recipe.steps.findIndex((_, i) => ingredientsOf(recipe, i).includes(index))
+	return step < 0 ? undefined : placeName(placeOf(recipe.steps, step))
 }
 
 const LENS_LINE: Record<UnitsLens, string> = {

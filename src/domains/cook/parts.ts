@@ -31,12 +31,16 @@ export interface StepPlace {
 
 export function placeOf(steps: Parted, step: number): StepPlace {
 	const run = stepRuns(steps).findLast((each) => each.first <= step)
-	const { part, first, count } = run ?? { first: 0, count: steps.length }
-	return { ...(part ? { part } : {}), n: step - first + 1, of: count }
+	// A stretch without a name has nothing to count within, so it keeps the recipe's own number.
+	if (!run?.part) return { n: step + 1, of: steps.length }
+	return { part: run.part, n: step - run.first + 1, of: run.count }
 }
 
 /** "Crust, step 2", or "Step 2" in a recipe without parts. */
 export const placeName = ({ part, n }: StepPlace) => (part ? `${part}, step ${n}` : `Step ${n}`)
+
+/** The same inside a sentence: "Rest timer, step 2". */
+export const placeInWords = (place: StepPlace) => placeName(place).replace(/^Step/, "step")
 
 /** What a step takes, by the ingredient's place in the list. */
 export const ingredientsOf = (recipe: CookRecipe, step: number): number[] =>

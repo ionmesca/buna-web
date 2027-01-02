@@ -8,12 +8,15 @@ import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { TipNote } from "@/design-system/components/TipNote"
 import { Icon } from "@/design-system/icons/Icon"
+import { placeInWords, placeName, type StepPlace } from "../parts"
 import { IngredientRow } from "./IngredientRow"
 import type { Chip, ReadStep } from "./ingredients"
 
 export interface StepCardProps {
 	step: ReadStep
 	index: number
+	/** Where it is in the recipe ("Crust, step 2"). */
+	place: StepPlace
 	current: boolean
 	chips: Chip[]
 	/** The part that starts with this step, over its words. */
@@ -25,7 +28,7 @@ export interface StepCardProps {
 	onSelect: (index: number) => void
 	/** The step's words were tapped: a question about it. Absent where Buna can't be asked. */
 	onAsk?: (index: number) => void
-	onIngredient: (step: number, ingredient: number) => void
+	onIngredient: (step: number, ingredient: number, use: string) => void
 	/** The wheel measures its cards. Stable, so a card is drawn again only when it changes. */
 	cardRef: (index: number, el: HTMLElement | null) => void
 }
@@ -48,8 +51,8 @@ const LONG = 200
 const PICTURE = "opacity-45 contrast-more:opacity-80 group-data-current/step:opacity-100"
 
 export const StepCard = memo(function StepCard(props: StepCardProps) {
-	const { step, index, current, chips, part, asked, warning, onSelect, onAsk, cardRef } = props
-	const n = index + 1
+	const { step, index, place, current, chips, part, asked, warning, onSelect, onAsk, cardRef } =
+		props
 	const ref = useMemo(() => (el: HTMLElement | null) => cardRef(index, el), [cardRef, index])
 	return (
 		<li
@@ -57,7 +60,9 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 			data-step={index}
 			data-current={current ? "" : undefined}
 			aria-current={current ? "step" : undefined}
-			aria-label={current ? `Current step ${n}` : undefined}
+			aria-label={
+				current ? `Current ${place.part ? "step, " : ""}${placeInWords(place)}` : undefined
+			}
 			className="group/step relative rounded-panel p-sm outline-offset-2 desktop:p-md group-focus-visible/wheel:data-current:outline-2 group-focus-visible/wheel:data-current:outline-focus-ring"
 		>
 			{/* A step to come is one button with its words as the name; the current one is read in full. */}
@@ -70,7 +75,7 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 					asked={asked}
 					onAsk={current && onAsk ? () => onAsk(index) : undefined}
 				/>
-				<StepIngredients chips={chips} onOpen={(ing) => props.onIngredient(index, ing)} />
+				<StepIngredients chips={chips} onOpen={(ing, use) => props.onIngredient(index, ing, use)} />
 				{step.stillFor ? (
 					<p className={cn("text-subtitle", QUIET)}>
 						Other numbers in this step are still for {step.stillFor}.
@@ -94,7 +99,7 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 				<button
 					type="button"
 					tabIndex={-1}
-					aria-label={`Step ${n}. ${step.text}`}
+					aria-label={`${placeName(place)}. ${step.text}`}
 					onClick={() => onSelect(index)}
 					className="hover-wash absolute inset-0 cursor-pointer rounded-[inherit]"
 				/>
@@ -154,7 +159,13 @@ function StepPhoto({ src }: { src: string }) {
 const A_FEW = 4
 
 /** What the step takes, one under another: the food, its name and how much (decision 2027-01-02-cook-asks-here). */
-function StepIngredients({ chips, onOpen }: { chips: Chip[]; onOpen: (index: number) => void }) {
+function StepIngredients({
+	chips,
+	onOpen,
+}: {
+	chips: Chip[]
+	onOpen: (index: number, use: string) => void
+}) {
 	if (!chips.length) return null
 	return (
 		<ul aria-label="Ingredients for this step" className="flex flex-col">

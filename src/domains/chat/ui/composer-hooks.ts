@@ -62,16 +62,16 @@ export function useSlotFocus(field: RefObject<HTMLTextAreaElement | null>, kind:
 /** A finger's screen: focus there raises the keyboard, so the field waits to be asked. */
 const touchFirst = () => window.matchMedia("(pointer: coarse)").matches
 
-/** Focus that never moves the page: when the keyboard comes up, and on mount where that is wanted (not
+/** Focus that never moves the page: when the keyboard comes up, and where that is wanted, on mount and when it is asked for again (not
  *  the autoFocus attribute: its focus() once lifted the whole desktop frame). */
 export function useFocusInPlace(
 	field: RefObject<HTMLTextAreaElement | null>,
-	{ inBar, onMount }: { inBar: boolean; onMount: boolean | undefined },
+	{ inBar, wanted }: { inBar: boolean; wanted: boolean | number | undefined },
 ) {
 	useKeyboardInPlace(field, inBar)
 	useLayoutEffect(() => {
-		if (onMount && !touchFirst()) focusInPlace(field.current)
-	}, [field, onMount])
+		if (wanted && !touchFirst()) focusInPlace(field.current)
+	}, [field, wanted])
 }
 
 /** Whether the Tab key brought the focus: it lets go inside the field it went to. */

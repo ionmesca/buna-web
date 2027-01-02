@@ -291,4 +291,42 @@ describe("a recipe in parts, measured in sticks and cups", () => {
 			{ where: "Step 2", amount: undefined, here: false },
 		])
 	})
+
+	test("a food used twice in one step keeps both uses, and a line without a part says its step", () => {
+		const eggs = recipe(fresh)
+		const twice = {
+			...eggs,
+			preparation: eggs.preparation && {
+				...eggs.preparation,
+				ingredientUses: [
+					{ id: "y", ingredientIndex: 1, stepIndex: 0, amount: 4, form: "yolks" },
+					{ id: "w", ingredientIndex: 1, stepIndex: 0, amount: 2, form: "whites" },
+				],
+			},
+		}
+		const uses = foodUses(twice, { index: 1, step: 0, use: "use-w" }, "original", 1)
+		expect(uses.map(({ amount, here }) => [amount, here])).toEqual([
+			["4", false],
+			["2", true],
+		])
+		const sugared = {
+			...cake,
+			ingredients: [
+				...cake.ingredients,
+				{ name: "Sugar", amount: 50, unit: "g" },
+				{ name: "Sugar", amount: 5, unit: "g" }, // no step takes it, so there is nowhere to name
+			],
+			steps: [...cake.steps, { text: "Dust.", timers: [], ingredientIndices: [4] }],
+		}
+		expect(foodUses(sugared, { index: 4, step: 2 }, "original", 1)).toEqual([
+			{ where: "Crust", amount: "2 tbsp", here: false },
+			{ where: "Filling", amount: "1 cup", here: false },
+			{ where: "Step 3", amount: "50 g", here: true },
+		])
+	})
+
+	test("an estimate is one in both measures", () => {
+		const butter = { ...cake.ingredients[0], amountEstimated: true }
+		expect(alsoText(butter, "metric", 1)).toBe("about 1 stick")
+	})
 })

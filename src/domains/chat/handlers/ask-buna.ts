@@ -1,8 +1,8 @@
 // ask_buna: sends the words as one chat turn. The operation id is the turn's clientTurnId, the
 // backend's idempotency key, so a retried send never asks twice. With `photo`, the staged photo
-// goes up first and the turn carries it (photo-send.ts). `about` names the step in Cook it is asked from. Resolves once the backend took the
-// turn (running, queued behind another, or recognised as a repeat); the reply streams into the
-// page's chat store and then lands in agent/chat:listMessages.
+// goes up first and the turn carries it (photo-send.ts). `about` names the step in Cook it is asked
+// from. Resolves once the backend took the turn (running, queued behind another, or recognised as a
+// repeat); the reply streams into the page's chat store and then lands in agent/chat:listMessages.
 import type { z } from "zod"
 import type { ActionHandler } from "@/actions"
 import type { askBunaInput } from "../actions/inputs"

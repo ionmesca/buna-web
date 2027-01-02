@@ -1,8 +1,7 @@
 // Cook's keys, on the Cook surface only (brief 8.6; never a window listener): → ↓ Space J next,
-// ← ↑ K back, T starts the current step's first timer, I opens the ingredients, A asks about the
-// step, Esc peels
-// one layer. Space belongs to Next even on a focused button (its keyup is eaten too, or the button
-// would fire). Other single letters are swallowed, so a room shortcut cannot pull the cook away.
+// ← ↑ K back, T starts the current step's first timer, I opens the ingredients, A asks about the step,
+// Esc peels one layer. Space belongs to Next even on a focused button (its keyup is eaten too, or the
+// button would fire). Other single letters are swallowed, so a room shortcut cannot pull the cook away.
 // A handled key goes no further than the surface. Between dishes there are no steps to move through,
 // so there every key but Esc is the focused button's own.
 import { type KeyboardEvent, type RefObject, useCallback } from "react"

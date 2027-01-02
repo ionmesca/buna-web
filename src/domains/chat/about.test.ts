@@ -1,7 +1,7 @@
 // A question from Cook: Cook shows what was asked at the step the person stands at, in this sitting,
 // without the household's other chat; Chat shows everything and says where each came from.
 import { expect, test } from "vitest"
-import type { ChatAbout } from "./about"
+import { type ChatAbout, samePlace } from "./about"
 import { applyEvent, endTurn, startTurn } from "./machine"
 import { type ThreadMessage, type ThreadPage, threadRows } from "./rows"
 
@@ -80,4 +80,22 @@ test("a question on its way shows where it was asked only, and Retry keeps the p
 		retry: "How?",
 		about: STEP,
 	})
+})
+
+test("a turn that ran on this page goes with its sitting, never under a newer question", () => {
+	const old = startTurn({ message: "Done?", clientTurnId: "ct_r0", about: STEP }, NOW - 9)
+	const saved = pageOf([
+		...exchange("r0", "Done?", STEP, "s1"),
+		...exchange("r1", "And now?", STEP),
+	])
+	expect(words({ page: saved, live: [old], at: STEP })).toEqual(["And now?", "Answer to And now?"])
+})
+
+test("the same words are the same request only from the same place", () => {
+	expect(samePlace(undefined, undefined)).toBe(true)
+	expect(samePlace(STEP, { ...STEP, servings: 8 })).toBe(true)
+	expect(samePlace(STEP, { ...STEP, step: 4 })).toBe(false)
+	expect(samePlace(SUGAR, { ...SUGAR, step: 4 })).toBe(false)
+	expect(samePlace(STEP, undefined)).toBe(false)
+	expect(samePlace(undefined, STEP)).toBe(false)
 })

@@ -18,13 +18,14 @@ export function IngredientDetail({
 	lens: UnitsLens
 	scale: number
 }) {
-	const { step, ingredient: index } = at
+	const { step, ingredient: index, use } = at
 	const ing = recipe.ingredients[index]
 	if (!ing) return null
-	const chip = stepChips(recipe, step, lens, scale).find((each) => each.index === index)
+	const mine = stepChips(recipe, step, lens, scale).filter((each) => each.index === index)
+	const chip = mine.find((each) => each.key === use) ?? mine[0]
 	const amount = chip ? chip.amount : amountText(ing, lens, scale)
 	const also = [chip ? chip.also : alsoText(ing, lens, scale), chip?.inAll ? "in all" : undefined]
-	const uses = foodUses(recipe, { index, step }, lens, scale)
+	const uses = foodUses(recipe, { index, step, use: chip?.key }, lens, scale)
 	return (
 		<div className="flex flex-col items-center text-center">
 			<IngredientThumb bare size={128} category={ing.category} imageUrl={ing.imageUrl} />

@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest"
 import { cookRecipeSchema } from "@/backend/schemas/cook"
-import { partIngredients, placeName, placeOf, stepRuns, usedUp } from "./parts"
+import { partIngredients, placeInWords, placeName, placeOf, stepRuns, usedUp } from "./parts"
 
 const cake = cookRecipeSchema.parse({
 	_id: "cake",
@@ -45,6 +45,13 @@ describe("where a step is", () => {
 			"Filling, step 1",
 			"Crust, step 1",
 		])
+	})
+
+	test("steps without a part among parts keep the recipe's own numbers", () => {
+		const loose = [{ section: "Crust" }, { section: "Crust" }, { section: " " }, {}]
+		expect(placeOf(loose, 3)).toEqual({ n: 4, of: 4 })
+		expect(placeInWords(placeOf(loose, 2))).toBe("step 3")
+		expect(placeInWords(placeOf(loose, 1))).toBe("Crust, step 2")
 	})
 
 	test("without parts it is one run, and no steps at all is not a fault", () => {

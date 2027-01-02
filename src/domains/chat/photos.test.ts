@@ -4,7 +4,7 @@
 // its way, and lets it go when Chat moves to someone else.
 import { expect, test } from "vitest"
 import { createRegistry, createRunner } from "@/actions"
-import { api, type ChatTransport } from "@/backend"
+import { api, type ChatAbout, type ChatTransport } from "@/backend"
 import { createFakeBackend, createFakePhotos, createScriptedChat, FAKE_NOW } from "@/backend/fake"
 import { chatPageSchema } from "@/backend/schemas/chat"
 import { createScreenContext } from "@/context/screen-context"
@@ -65,10 +65,10 @@ async function setup(options: { refuseFirst?: boolean } = {}) {
 	}
 	await fake.settle()
 	const tray = sharedPhotoTray()
-	const ask = (message: string, photoId?: string, operationId?: string) =>
+	const ask = (message: string, photoId?: string, operationId?: string, about?: ChatAbout) =>
 		runner.run(
 			"ask_buna",
-			{ message, ...(photoId ? { photo: photoId } : {}) },
+			{ message, ...(photoId ? { photo: photoId } : {}), ...(about ? { about } : {}) },
 			{ source: "pointer", ...(operationId ? { operationId } : {}) },
 		)
 	return { fake, photos, store, thread, settle, tray, ask }
@@ -148,6 +148,18 @@ test("a turn refused after its photo went up resends the same slot, but changed 
 	expect(store.read().turns.length).toBe(before)
 	expect(tray.read().note).toBe("That photo is no longer ready. Remove it, then choose it again.")
 	expect(photos.reserved).toBe(1)
+})
+
+test("the same question at the next step in Cook is a new one: the slot of the last is never its own", async () => {
+	const { photos, ask, tray, store } = await setup({ refuseFirst: true })
+	tray.stage(photo())
+	const at = (step: number) => ({ recipeId: "cake", step })
+	await ask("Is it done?", "photo_1", "ct_one", at(0))
+	expect(tray.read().envelope).toMatchObject({ clientTurnId: "ct_one", about: at(0) })
+	expect(await ask("Is it done?", "photo_1", "ct_one", at(1))).toMatchObject({ ok: false })
+	expect(photos.reserved).toBe(1)
+	// What was asked at the first step is still there, as it was.
+	expect(store.read().turns.map((turn) => turn.about)).toEqual([at(0)])
 })
 
 test("Retry on a refused photo turn sends the same request with the same slot", async () => {

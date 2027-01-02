@@ -35,14 +35,31 @@ const STEPS = [
 	{ text: "Beat the eggs with the rest.", section: "Filling", ingredientIndices: [2, 3] },
 ]
 
-async function mount(extra: { step?: number; servings?: number } = {}) {
+let cooks = 0
+
+async function mount({
+	lastOfTheMonth,
+	...extra
+}: {
+	step?: number
+	servings?: number
+	lastOfTheMonth?: boolean
+} = {}) {
 	const asked: Array<[string, boolean, ChatAbout | undefined]> = []
 	const app = cookTestApp({
 		reply: (message, withPhoto, about) => {
 			asked.push([message, withPhoto, about])
+			if (lastOfTheMonth)
+				app.fake.db.insert("chatStatus", {
+					enabled: true,
+					entitlement: { allowed: false, reason: "quota_exceeded" },
+				})
 			return { reply: `About step ${about?.step}: like a hazelnut.` }
 		},
 	})
+	// Another recipe each time: what is typed in Cook waits at its place for as long as the page is open.
+	cooks += 1
+	for (let i = 0; i < cooks; i++) app.fake.db.insert("earlier", {})
 	const recipeId = app.fake.db.insert("recipes", {
 		householdId: app.fake.db.get(app.cook.recipes.pancakes)?.householdId,
 		title: "Cheesecake",
@@ -66,6 +83,7 @@ async function mount(extra: { step?: number; servings?: number } = {}) {
 	return { app, asked, recipeId, onClose }
 }
 
+const ask = () => page.getByRole("textbox", { name: /^Ask about/ })
 const button = (name: string | RegExp) => page.getByRole("button", { name })
 const current = () => page.getByRole("listitem", { name: /Current step/ })
 const conversation = () => page.getByRole("list", { name: "Conversation" })
@@ -151,12 +169,18 @@ describe("asking over the step", () => {
 		await expect.element(field).toHaveFocus()
 		await userEvent.keyboard("How brown?{Enter}")
 		await expect.element(answer(0)).toBeVisible()
-		// Talked about, it stays while the hands go on, under its own step's name.
+		// Asked for again, it goes on: the field has the keyboard, and Space stays in it.
+		await userEvent.click(current().getByText(/^Melt the butter/))
+		await expect.element(field).toHaveFocus()
+		await userEvent.keyboard("is it done")
+		await expect.element(field).toHaveValue("is it done")
+		// Talked about, it stays while the hands go on, under its own step's name, in the field too.
 		await userEvent.click(button("Next step"))
 		await expect.element(page.getByRole("region", { name: "Crust, step 1" })).toBeVisible()
-		await field.click()
+		await expect.element(ask()).toHaveAccessibleName("Ask about Crust, step 1")
+		await ask().click()
 		await userEvent.keyboard("{Escape}")
-		await expect.element(field).not.toBeInTheDocument()
+		await expect.element(ask()).not.toBeInTheDocument()
 		await expect.element(page.getByRole("complementary", { name: "Ingredients" })).toBeVisible()
 		expect(onClose).not.toHaveBeenCalled()
 		// The keys belong to the steps again, and nothing was asked here yet.
@@ -170,9 +194,45 @@ describe("asking over the step", () => {
 		await page.viewport(1440, 900)
 		await mount()
 		await userEvent.click(current().getByRole("button", { name: /^Butter/ }))
-		await expect.element(page.getByRole("region", { name: "Butter" })).toBeVisible()
-		await userEvent.keyboard("{ArrowRight}")
+		// The keyboard goes there with it, and back to the steps with Next.
+		await expect.element(page.getByRole("region", { name: "Butter" })).toHaveFocus()
+		await userEvent.click(button("Next step"))
 		await expect.element(page.getByRole("region", { name: "Butter" })).not.toBeInTheDocument()
 		await expect.element(page.getByRole("complementary", { name: "Ingredients" })).toBeVisible()
+	})
+
+	test("phone: an ingredient from the list takes the keyboard with it into its own sheet", async () => {
+		await mount()
+		await userEvent.click(button("Step 1 of 2, steps and ingredients"))
+		const list = page.getByRole("dialog", { name: /^Steps and ingredients, / })
+		await userEvent.click(list.getByRole("tab", { name: "Ingredients" }))
+		await userEvent.click(list.getByRole("button", { name: /^Eggs/ }))
+		const eggs = page.getByRole("dialog", { name: "Eggs" })
+		await expect.element(eggs).toBeVisible()
+		await expect.element(list).not.toBeInTheDocument()
+		await expect.poll(() => eggs.element().contains(document.activeElement)).toBe(true)
+	})
+
+	test("words left at one step are not waiting at the next", async () => {
+		await page.viewport(1440, 900)
+		await mount()
+		await userEvent.keyboard("a")
+		await expect.element(ask()).toHaveFocus()
+		await userEvent.keyboard("How bro")
+		await userEvent.click(button("Next step"))
+		await userEvent.keyboard("a")
+		await expect.element(ask()).toHaveValue("")
+		await userEvent.click(button("Back"))
+		await userEvent.keyboard("a")
+		await expect.element(ask()).toHaveValue("How bro")
+	})
+
+	test("the last answer of the month stays in sight, with the way on where the field was", async () => {
+		await mount({ lastOfTheMonth: true })
+		await userEvent.click(button("Ask about this step"))
+		await userEvent.click(button("How do I do this?"))
+		await expect.element(answer(0)).toBeVisible()
+		await expect.element(ask()).not.toBeInTheDocument()
+		await expect.element(answer(0)).toBeVisible()
 	})
 })

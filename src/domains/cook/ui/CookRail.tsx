@@ -24,7 +24,7 @@ export function CookRail({
 			only={partIngredients(recipe, at)}
 			linked={linkedIndices(recipe, at)}
 			used={usedUp(recipe, at)}
-			onOpen={(ingredient) => ask.open(step, ingredient)}
+			onOpen={(ingredient) => ask.open(at, ingredient)}
 		/>
 	)
 	return (

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { type ActionResult, type Runner, useRunner } from "@/actions"
 import { useBackend } from "@/backend"
-import { type ChatAbout, sameSpot, spotOf } from "../about"
+import { type ChatAbout, samePlace, sameSpot, spotOf } from "../about"
 import { useChatPage } from "../data"
 import { type ChatDraft, sharedChatDraft } from "../draft"
 import { isStreaming } from "../machine"
@@ -188,10 +188,11 @@ export function useChatActs(store: ChatStore, from?: AskingFrom): ChatActs {
 			send: async (message, photoId) => {
 				const asked: Asked = { message, ...(about ? { about } : {}) }
 				if (!photoId) return reached(store, await run("ask_buna", asked))
-				// The same words with the same photo are the same request: same turn id, same slot.
+				// The same words with the same photo, asked from the same place, are the same request: same turn id, same slot.
 				const held = sharedPhotoTray().read().envelope
-				const again =
-					held?.photoId === photoId && held.message === message ? held.clientTurnId : undefined
+				const same =
+					held?.photoId === photoId && held.message === message && samePlace(held.about, about)
+				const again = same ? held.clientTurnId : undefined
 				return reached(store, await run("ask_buna", { ...asked, photo: photoId }, again))
 			},
 			stop: () => void run("stop_reply", {}),

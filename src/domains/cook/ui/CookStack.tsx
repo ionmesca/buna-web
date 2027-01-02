@@ -41,7 +41,7 @@ export interface CookStackProps {
 }
 
 export function CookStack(props: CookStackProps) {
-	const { stackRef, dock, voice, desktop, first, onBack, onAsk } = props
+	const { stackRef, dock, voice, desktop, first, last, onBack, onAsk } = props
 	return (
 		<div ref={stackRef} className={PLACE}>
 			{desktop ? voice : null}
@@ -57,7 +57,9 @@ export function CookStack(props: CookStackProps) {
 						onClick={onAsk}
 					>
 						<Icon name="chatDots" size="md" />
-						{voice && !desktop ? null : "Ask"}
+						{voice && !desktop ? null : (
+							<span className={last ? "max-[359px]:hidden" : undefined}>Ask</span>
+						)}
 					</Button>
 				) : null}
 				{first ? null : (

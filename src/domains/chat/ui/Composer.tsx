@@ -46,8 +46,9 @@ export interface ComposerProps {
 	onStop(): void
 	/** After Talk to Buna starts a call (the "+" sheet closes itself). */
 	onTalk?(): void
-	/** Focus the field on mount (a desktop's room and Ask panel), except on a finger's screen. */
-	autoFocus?: boolean
+	/** Focus the field on mount (a desktop's room and Ask panel), except on a finger's screen; another
+	 *  number asks for it again. */
+	autoFocus?: boolean | number
 	disabled?: boolean
 	/** The phone's Chat room: the capsule stands in the tab bar's row, which is too short for the
 	 *  longer words about a photo. */
@@ -94,7 +95,7 @@ export function Composer({
 	const kind = slotKind(streaming, canSend, voice !== undefined)
 	const slotFocus = useSlotFocus(field, kind)
 	useAutoGrow(field, draft)
-	useFocusInPlace(field, { inBar, onMount: autoFocus })
+	useFocusInPlace(field, { inBar, wanted: autoFocus })
 	const [tabbed, tabKey] = useTabbed()
 	const ask = here?.ask ?? "Ask Buna"
 

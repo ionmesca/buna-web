@@ -124,8 +124,7 @@ function sendTurn(
 	const { message, clientTurnId, signal, photoId, about } = request
 	// Cancelled before it left (Chat moved on while the action loaded): nothing is sent.
 	if (signal?.aborted) return Promise.resolve(NOT_SENT)
-	const withPhoto =
-		photoId === undefined ? undefined : beginPhoto(live.tray, photoId, message, clientTurnId)
+	const withPhoto = photoId === undefined ? undefined : beginPhoto(live.tray, photoId, request)
 	if (withPhoto && "refused" in withPhoto)
 		return Promise.resolve({ admitted: false, ...withPhoto.refused, outcome: "not_sent" })
 	const controller = new AbortController()

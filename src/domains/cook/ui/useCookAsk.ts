@@ -9,14 +9,21 @@ export interface AskAt {
 	step: number
 	/** By its place in the recipe's list. */
 	ingredient?: number
+	/** Which of the step's rows it was, where it takes the same food twice (yolks, then whites). */
+	use?: string
 }
+
+const same = (a: AskAt | null, b: AskAt) =>
+	a?.step === b.step && a.ingredient === b.ingredient && a.use === b.use
 
 export interface CookAsk {
 	/** Buna can be asked here; without it an ingredient still opens, with nothing to ask under it. */
 	can: boolean
 	at: AskAt | null
 	/** About a step, or about one ingredient of it. */
-	open: (step: number, ingredient?: number) => void
+	open: (step: number, ingredient?: number, use?: string) => void
+	/** How often something was opened: the field takes the focus each time. */
+	opened: number
 	close: () => void
 	onTalking: (talking: boolean) => void
 	/** Something was asked here: the question and its answer have the room. */
@@ -30,9 +37,16 @@ export function useCookAsk(step: number): CookAsk {
 	const can = def !== undefined && (!def.available || def.available({ screen }))
 	const [at, setAt] = useState<AskAt | null>(null)
 	const [talking, onTalking] = useState(false)
-	const open = useCallback((step: number, ingredient?: number) => {
+	const [opened, setOpened] = useState(0)
+	const now = useRef(at)
+	now.current = at
+	const open = useCallback((step: number, ingredient?: number, use?: string) => {
+		const next = { step, ingredient, use }
+		setOpened((times) => times + 1)
+		// Asked for again while it is open: the conversation goes on.
+		if (same(now.current, next)) return
 		onTalking(false)
-		setAt(ingredient === undefined ? { step } : { step, ingredient })
+		setAt(next)
 	}, [])
 	const close = useCallback(() => setAt(null), [])
 	const held = useRef(talking)
@@ -42,7 +56,7 @@ export function useCookAsk(step: number): CookAsk {
 		if (!held.current) close()
 	}, [step])
 	return useMemo(
-		() => ({ can, at, open, close, onTalking, talking: at !== null && talking }),
-		[can, at, open, close, talking],
+		() => ({ can, at, open, opened, close, onTalking, talking: at !== null && talking }),
+		[can, at, open, opened, close, talking],
 	)
 }

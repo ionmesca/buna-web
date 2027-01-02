@@ -32,6 +32,8 @@ recipe and which step, and find the way back.
 - **Cook's field has a camera and no call.** A call would not know the step. A call that is already up keeps its face
   in Next's row, and Ask shrinks to its icon.
 
-**Consequences.** The words typed in Cook are their own draft, apart from Chat's. Where Buna can't be asked (a Buna
-without an assistant), ingredients still open and nothing offers to ask. An older backend ignores the place and answers
+**Consequences.** The words typed in Cook are that place's own draft, apart from Chat's. A stretch of
+steps without a part keeps the recipe's own step numbers. A Buna without an assistant still
+opens an ingredient and offers no question; where the month's messages are used up, asking says so, under what was
+already answered. An older backend ignores the place and answers
 the words alone. I opens the ingredients on any width, in the same sheet as the steps.

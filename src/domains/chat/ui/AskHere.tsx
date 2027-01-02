@@ -24,8 +24,8 @@ export interface AskPlace {
 	asks: readonly (Suggestion & { photo?: boolean })[]
 	/** What stands over the questions until one is asked. */
 	intro?: ReactNode
-	/** Opened to type, so the field takes the focus (never on a finger's screen). */
-	focus?: boolean
+	/** Opened to type, so the field takes the focus (never on a finger's screen): another number each time. */
+	focus?: number
 	/** Something has been asked here, so the intro made room for it. */
 	onTalking?(talking: boolean): void
 }
@@ -54,11 +54,13 @@ export function AskHere({ place }: { place: AskPlace }) {
 	const { about, asks, intro, onTalking } = place
 	const status = useChatStatus()
 	const thread = useChatThread(about)
-	const acts = useChatActs(thread.store, { draft: cookDraft(), about })
+	const draft = cookDraft(about)
+	const acts = useChatActs(thread.store, { draft, about })
 	const gate = status.status === "ready" ? gateOf(status.data) : "open"
 	const owner = useGateOwner(gate)
 	const [askWithPhoto, photoField] = useAskWithPhoto(acts.send)
-	const talking = gate === "open" && thread.rows.length > 0
+	// The answer stays in sight also when it was the last one of the month.
+	const talking = thread.rows.length > 0
 	const wasQuiet = useRef(false)
 	useEffect(() => {
 		if (!talking && !thread.loading) wasQuiet.current = true
@@ -68,7 +70,7 @@ export function AskHere({ place }: { place: AskPlace }) {
 		const ask = asks.find((each) => each.id === id)
 		if (!ask) return
 		if (ask.photo) askWithPhoto(ask.says)
-		else void acts.send(ask.says)
+		else void acts.send(ask.says, sharedPhotoTray().read().photo?.id)
 	}
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
@@ -110,9 +112,11 @@ export function AskHere({ place }: { place: AskPlace }) {
 						onSend={acts.send}
 						onStop={acts.stop}
 						autoFocus={place.focus}
-						here={{ ask: place.ask, draft: cookDraft() }}
+						here={{ ask: place.ask, draft }}
 					/>
 				</div>
+			) : talking ? (
+				<Gate gate={gate} owner={owner} brief />
 			) : null}
 		</div>
 	)

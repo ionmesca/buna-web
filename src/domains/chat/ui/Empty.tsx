@@ -110,9 +110,27 @@ const GATE_TARGET: Record<Exclude<ChatGate, "open">, string> = {
 	not_entitled: "/settings/plan",
 }
 
-export function Gate({ gate, owner }: { gate: Exclude<ChatGate, "open">; owner: boolean }) {
+interface GateProps {
+	gate: Exclude<ChatGate, "open">
+	owner: boolean
+	/** Under a conversation, where the field was: one line and its way out. */
+	brief?: boolean
+}
+
+export function Gate({ gate, owner, brief }: GateProps) {
 	const open = useOpenInApp()
 	const copy = GATES[gate]
+	if (brief)
+		return (
+			<div className="flex shrink-0 items-center justify-between gap-md px-xl pt-md pb-lg text-subtitle text-label-secondary">
+				{copy.title}
+				{owner ? (
+					<Button size="sm" onClick={() => open(GATE_TARGET[gate])}>
+						Open Settings
+					</Button>
+				) : null}
+			</div>
+		)
 	return (
 		<EmptyState
 			icon="sparkles"

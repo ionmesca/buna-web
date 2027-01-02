@@ -15,6 +15,10 @@ export function sameSpot(a: ChatAbout, b: ChatAbout | undefined): boolean {
 	return a.ingredient !== undefined || a.step === b.step
 }
 
+/** The same question is only the same request where it was asked: in Chat, or at one place in Cook. */
+export const samePlace = (a: ChatAbout | undefined, b: ChatAbout | undefined): boolean =>
+	a ? sameSpot(a, b) && a.step === b?.step : b === undefined
+
 /** What was asked and answered at `spot` in this sitting: last week's cook is not this one. */
 function pageAt(page: ThreadPage, spot: ChatAbout, now: number): ThreadPage {
 	const { currentSessionId, sessionExpiresAt } = page.sessionContext
@@ -30,15 +34,27 @@ function pageAt(page: ThreadPage, spot: ChatAbout, now: number): ThreadPage {
 
 /** The thread's input with only what belongs to `spot`. */
 export const askedAt = <
-	T extends { page: ThreadPage | null; live: readonly { about?: ChatAbout }[]; now: number },
+	T extends {
+		page: ThreadPage | null
+		live: readonly { clientTurnId: string; about?: ChatAbout }[]
+		now: number
+	},
 >(
 	input: T,
 	spot: ChatAbout,
-): T => ({
-	...input,
-	page: input.page && pageAt(input.page, spot, input.now),
-	live: input.live.filter((turn) => sameSpot(spot, turn.about)),
-})
+): T => {
+	const page = input.page && pageAt(input.page, spot, input.now)
+	// A turn that streamed on this page and is saved in an earlier sitting went with that sitting.
+	const kept = new Set(page?.messages.map((m) => m.clientTurnId))
+	const filed = new Set(
+		input.page?.messages.map((m) => m.clientTurnId).filter((id) => !kept.has(id)),
+	)
+	return {
+		...input,
+		page,
+		live: input.live.filter((turn) => sameSpot(spot, turn.about) && !filed.has(turn.clientTurnId)),
+	}
+}
 
 /** What a question sent again carries: the place, without the names a saved row adds to it. */
 export const spotOf = ({ title: _title, place: _place, ...spot }: AskedAt): ChatAbout => spot

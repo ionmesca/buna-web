@@ -1,7 +1,8 @@
 // A short way to write a recipe down, so the demo cookbook reads like one. An ingredient is a line
 // ("250 g Red lentils, rinsed"; a leading "~" marks an amount Buna estimated), a line that
-// starts with "# " names the part the next ones belong to (among the steps, too), a step names the ingredients it uses. `recipeBody` turns that into the row the backend stores: amounts and units
-// apart, the ingredient's aisle and picture, and each step pointing at its ingredients by index.
+// starts with "# " names the part the next ones belong to (among the steps, too), a step names the
+// ingredients it uses. `recipeBody` turns that into the row the backend stores: amounts and units apart,
+// the ingredient's aisle and picture, and each step pointing at its ingredients by index.
 import { larder } from "./larder"
 
 const UNITS: Record<string, { kind: string; system?: string }> = {

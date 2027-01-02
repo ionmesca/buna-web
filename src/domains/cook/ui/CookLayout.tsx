@@ -54,7 +54,7 @@ export function CookLayout(props: CookLayoutProps) {
 	const panel = { ...reading, lastNote }
 	const parts: Parts = {
 		panel,
-		asking: { ...reading, ask },
+		asking: { ...reading, current: state.step, ask },
 		top: (chromeRef) => (
 			<CookTop
 				chromeRef={chromeRef}
@@ -114,10 +114,7 @@ export function CookLayout(props: CookLayoutProps) {
 				step={state.step}
 				onSelect={onSelect}
 				linked={linkedIndices(recipe, state.step)}
-				onOpen={(ingredient) => {
-					onSheet(null)
-					ask.open(state.step, ingredient)
-				}}
+				onOpen={(ingredient) => ask.open(state.step, ingredient)}
 			/>
 		</>
 	)

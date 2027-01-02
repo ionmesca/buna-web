@@ -283,9 +283,9 @@ function never(): never {
 }
 
 describe("the step a running timer belongs to", () => {
-	test("is counted from one, and none here when it is another dish's", () => {
+	test("is its place in the list, and none here when it is another dish's", () => {
 		const cod = { id: "d1/0:t", stepIndex: 0, label: "Poach the cod", seconds: 60, endsAt: T0 }
 		expect(timerStep(cod, "d2")).toBeUndefined()
-		expect(timerStep(cod, "d1")).toBe(1)
+		expect(timerStep(cod, "d1")).toBe(0)
 	})
 })

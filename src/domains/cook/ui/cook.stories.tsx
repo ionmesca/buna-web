@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { DemoParts, Gallery, Ready, State } from "../../../../fixtures/household/demo-world"
 import { type CookRecipe, useCookRecipe } from "../data"
 import type { CookTimer } from "../machine"
+import { placeOf } from "../parts"
 import { type MealQueue, stepTimers } from "../rules"
 import { CookTop } from "./CookChrome"
 import { CookRail } from "./CookRail"
@@ -51,6 +52,7 @@ export const StepCards: Story = {
 						key={step.text}
 						step={step}
 						index={index}
+						place={placeOf(steps, index)}
 						current={index === 0 || index >= recipe.steps.length}
 						chips={stepChips({ ...recipe, steps }, index, "original", 1)}
 						part={index === 2 ? "On top" : undefined}
@@ -99,13 +101,21 @@ export const IngredientsList: Story = {
 const beside = (at: AskAt | null, can = true) =>
 	cooking((recipe) => {
 		const reading = { recipe, lens: "original", scale: 1, servings: recipe.servings } as const
-		const ask = { can, at, open: nothing, close: nothing, onTalking: nothing, talking: false }
+		const ask = {
+			can,
+			at,
+			open: nothing,
+			close: nothing,
+			opened: 1,
+			onTalking: nothing,
+			talking: false,
+		}
 		return (
 			<div className="flex h-[720px] justify-end">
 				<CookRail
 					step={1}
 					panel={{ ...reading, lastNote: undefined }}
-					asking={{ ...reading, ask }}
+					asking={{ ...reading, current: 1, ask }}
 				/>
 			</div>
 		)
@@ -125,6 +135,7 @@ const running = (id: string, label: string, seconds: number, left: number): Cook
 const timersOf = (props: Partial<TimerDockProps>): TimerDockProps => ({
 	timers: [],
 	dishKey: "dish",
+	steps: [],
 	startable: [],
 	nameStartable: false,
 	desktop: false,

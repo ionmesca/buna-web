@@ -6,7 +6,7 @@ import type { CookRecipe } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import type { UnitsLens } from "@/domains/measure"
-import { stepRuns } from "../parts"
+import { placeOf, stepRuns } from "../parts"
 import { IngredientRow } from "./IngredientRow"
 import {
 	alsoText,
@@ -28,7 +28,7 @@ export interface IngredientsPanelProps {
 	only?: readonly number[]
 	/** Done with: what no step needs any more. */
 	used?: ReadonlySet<number>
-	onOpen?: (index: number) => void
+	onOpen?: (index: number, use: string) => void
 }
 
 export function IngredientsPanel({
@@ -65,8 +65,8 @@ export function IngredientsPanel({
 										key={i}
 										aria-current={linked?.has(i) ? "true" : undefined}
 										className={cn(
-											"rounded-row transition-[background-color,opacity] duration-(--dur-color) ease-out",
-											linked?.has(i) ? "bg-muted" : used?.has(i) && "opacity-55",
+											"rounded-row transition-colors duration-(--dur-color) ease-out",
+											linked?.has(i) ? "bg-muted" : used?.has(i) && "text-label-secondary",
 										)}
 									>
 										<IngredientRow
@@ -79,6 +79,7 @@ export function IngredientsPanel({
 												index: i,
 												ingredient: ing,
 											}}
+											picture={used?.has(i) && !linked?.has(i) ? "opacity-45" : undefined}
 											onOpen={onOpen}
 											className="rounded-row px-md"
 										/>
@@ -122,7 +123,7 @@ export function StepsList({
 							<StepLine
 								// biome-ignore lint/suspicious/noArrayIndexKey: steps are addressed by position
 								key={n}
-								n={n + 1}
+								n={placeOf(recipe.steps, first + n).n}
 								text={s.text}
 								at={first + n === step ? "here" : first + n < step ? "done" : "ahead"}
 								onPress={() => onSelect(first + n)}

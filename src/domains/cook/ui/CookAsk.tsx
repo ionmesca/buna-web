@@ -2,7 +2,7 @@
 // Chat, over the step on a phone, in place of the ingredients beside the steps on a desktop. Asked about a
 // step or about one ingredient; the ingredient is first shown close up. What is asked carries where the
 // person is, so "can I swap this?" has an answer.
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import type { CookRecipe, CookStep } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -10,7 +10,7 @@ import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { AskContent, type AskContentProps } from "@/domains/chat"
 import type { UnitsLens } from "@/domains/measure"
-import { ingredientsOf, placeName, placeOf } from "../parts"
+import { ingredientsOf, placeInWords, placeName, placeOf } from "../parts"
 import { IngredientDetail } from "./IngredientDetail"
 import { ingredientName } from "./ingredients"
 import type { AskAt, CookAsk as Asking } from "./useCookAsk"
@@ -20,6 +20,8 @@ export interface CookAskProps {
 	lens: UnitsLens
 	scale: number
 	servings: number | undefined
+	/** The step on screen; a question that is talked about may stand at an earlier one. */
+	current: number
 	ask: Asking
 }
 
@@ -43,7 +45,7 @@ const lowered = (name: string) =>
 	/^\p{Lu}\p{Ll}/u.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name
 
 function usePlace(props: CookAskProps, at: AskAt, list: ReactNode): Place {
-	const { recipe, lens, scale, servings, ask } = props
+	const { recipe, lens, scale, servings, current, ask } = props
 	const { step, ingredient } = at
 	const about = useMemo(
 		() => ({
@@ -58,15 +60,19 @@ function usePlace(props: CookAskProps, at: AskAt, list: ReactNode): Place {
 	const ing = ingredient === undefined ? undefined : recipe.ingredients[ingredient]
 	return {
 		about,
-		ask: ing ? `Ask about ${lowered(ingredientName(ing))}` : "Ask about this step",
+		ask: ing
+			? `Ask about ${lowered(ingredientName(ing))}`
+			: step === current
+				? "Ask about this step"
+				: `Ask about ${placeInWords(placeOf(recipe.steps, step))}`,
 		asks: ing ? INGREDIENT_ASKS : stepAsks(recipe.steps[step]),
 		onTalking: ask.onTalking,
-		focus: !ing,
+		focus: ing ? undefined : ask.opened,
 		intro:
 			ingredient === undefined ? (
 				list
 			) : (
-				<IngredientDetail recipe={recipe} at={{ step, ingredient }} lens={lens} scale={scale} />
+				<IngredientDetail recipe={recipe} at={{ ...at, ingredient }} lens={lens} scale={scale} />
 			),
 	}
 }
@@ -78,7 +84,7 @@ function useAbout({ recipe, ask }: CookAskProps, at: AskAt) {
 	const title = ing ? ingredientName(ing) : placeName(placeOf(recipe.steps, at.step))
 	// Close up, the ingredient is its own heading.
 	const plain = ing !== undefined && !ask.talking
-	return { title, plain, foods: plain ? [] : foods.slice(0, 3) }
+	return { title, plain, foods: plain ? [] : [...new Set(foods)].slice(0, 3) }
 }
 
 const Foods = ({ recipe, foods }: { recipe: CookRecipe; foods: readonly number[] }) =>
@@ -120,7 +126,7 @@ function SheetInside(props: CookAskProps & { at: AskAt }) {
 	return (
 		<DrawerContent
 			data-ask=""
-			className={cn(SHEET, tall ? "h-[78dvh] desktop:h-[60dvh]" : "h-[61dvh] desktop:h-auto")}
+			className={cn(SHEET, tall ? "h-[78dvh] desktop:h-[60dvh]" : "min-h-[17rem]")}
 		>
 			<DrawerHeader className="pr-lg pl-xl">
 				<DrawerTitle className={plain ? "sr-only" : "flex items-center gap-sm"}>
@@ -136,8 +142,23 @@ function SheetInside(props: CookAskProps & { at: AskAt }) {
 /** Beside the steps, in the ingredients' place; `list` is what stood there, still in sight until asked. */
 export function AskPanel(props: CookAskProps & { at: AskAt; list: ReactNode }) {
 	const { title, plain, foods } = useAbout(props, props.at)
+	const section = useRef<HTMLElement>(null)
+	// What opened it is in the steps, or gone with the list. The field takes the focus itself once it is
+	// there (the chat may still be loading); until then, and close up, it is the panel's, or the next
+	// letter typed would move the steps.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: each time it is opened
+	useEffect(() => {
+		const el = section.current
+		if (!el?.contains(document.activeElement)) el?.focus({ preventScroll: true })
+	}, [props.ask.opened])
 	return (
-		<section aria-label={title} data-ask="" className="flex min-h-0 flex-1 flex-col pb-md">
+		<section
+			ref={section}
+			tabIndex={-1}
+			aria-label={title}
+			data-ask=""
+			className="flex min-h-0 flex-1 flex-col pb-md outline-none"
+		>
 			<div className="flex min-h-(--header-height) shrink-0 items-center gap-sm pr-md pl-lg">
 				<Foods recipe={props.recipe} foods={foods} />
 				<h2

@@ -38,7 +38,7 @@ export function IngredientRow({
 	quiet?: string
 	/** Classes for the food's picture. */
 	picture?: string
-	onOpen?: (index: number) => void
+	onOpen?: (index: number, use: string) => void
 	className?: string
 }) {
 	const look = SIZE[size]
@@ -74,7 +74,7 @@ export function IngredientRow({
 	return (
 		<button
 			type="button"
-			onClick={() => onOpen(index)}
+			onClick={() => onOpen(index, chip.key)}
 			className={cn(row, "press-row cursor-pointer")}
 		>
 			{inside}

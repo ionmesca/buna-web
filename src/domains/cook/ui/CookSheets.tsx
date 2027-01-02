@@ -17,7 +17,10 @@ export function StepsSheet(
 		onSelect: (step: number) => void
 	},
 ) {
-	const { sheet, onTab, onClose, step, onSelect, ...panel } = props
+	const { sheet, onTab, onClose, step, onSelect, onOpen, ...panel } = props
+	// An ingredient takes the focus with it into its own sheet.
+	const [opens, setOpens] = useState(false)
+	if (sheet && opens) setOpens(false)
 	// It keeps its tab on its way out.
 	const [tab, setTab] = useState<SheetTab>("steps")
 	if (sheet && sheet !== tab) setTab(sheet)
@@ -26,6 +29,7 @@ export function StepsSheet(
 			{/* Native's medium height at least, so the tabs stay put when the other list is shorter. */}
 			<DrawerContent
 				className="min-h-[50dvh]"
+				finalFocus={opens ? "none" : undefined}
 				onKeyDown={(event) => {
 					if (!/^i$/i.test(event.key) || event.metaKey || event.ctrlKey) return
 					event.preventDefault()
@@ -60,7 +64,17 @@ export function StepsSheet(
 						/>
 					</SegmentedTabsPanel>
 					<SegmentedTabsPanel value="ingredients" className="pt-md">
-						<IngredientsPanel {...panel} />
+						<IngredientsPanel
+							{...panel}
+							onOpen={
+								onOpen &&
+								((ingredient, use) => {
+									setOpens(true)
+									onClose()
+									onOpen(ingredient, use)
+								})
+							}
+						/>
 					</SegmentedTabsPanel>
 				</SegmentedTabs>
 			</DrawerContent>

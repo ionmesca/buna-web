@@ -6,7 +6,7 @@ import { useLayoutEffect, useMemo } from "react"
 import type { CookRecipe } from "@/backend/schemas/cook"
 import type { UnitsLens } from "@/domains/measure"
 import { MealAllergy } from "@/domains/plan"
-import { stepRuns } from "../parts"
+import { placeOf, stepRuns } from "../parts"
 import type { MealAddress } from "../rules"
 import { stepChips, stepsRead } from "./ingredients"
 import { StepCard } from "./StepCard"
@@ -19,7 +19,7 @@ export interface CookWheelProps extends Omit<WheelOptions, "count"> {
 	/** A step to come was tapped: the wheel brings it to the reading line. */
 	onSelect: (step: number) => void
 	onAsk?: (step: number) => void
-	onIngredient: (step: number, ingredient: number) => void
+	onIngredient: (step: number, ingredient: number, use: string) => void
 	/** The step whose question is open. */
 	asked: number | undefined
 	lens: UnitsLens
@@ -49,6 +49,7 @@ export function CookWheel(props: CookWheelProps) {
 		props
 	const count = recipe.steps.length
 	const parts = useMemo(() => partsAhead(recipe), [recipe])
+	const places = useMemo(() => recipe.steps.map((_, i) => placeOf(recipe.steps, i)), [recipe])
 	const wheel = useWheel({ ...props, count })
 	const { wheelRef, columnRef, cardRef, geometry, onScroll, grab } = wheel
 	useStackClear(geometry.clear)
@@ -83,6 +84,7 @@ export function CookWheel(props: CookWheelProps) {
 							key={i}
 							step={s}
 							index={i}
+							place={places[i] ?? placeOf(recipe.steps, i)}
 							current={i === step}
 							chips={chips[i] ?? []}
 							part={parts.get(i)}
