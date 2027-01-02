@@ -34,7 +34,7 @@ data, deployment names or secrets here. What crosses is the generated contract i
 - `VITE_FAKE_BACKEND=1 bun run dev`: the app on the demo household; `?demo=new|door|tonight|imports|empty|errors|slow|offline|many|free|plus`
   switches its scene for the tab
 
-CI runs `check`, `check-dist` and `check:ds` on every pull request.
+CI runs `check`, `check-dist` (with the live site's settings, from `vercel.json`) and `check:ds` on every pull request.
 
 Installing someone's own Buna (their own Convex backend, `self-host/`): follow `self-host/INSTALL.md`.
 

@@ -42,7 +42,9 @@ jobs:
           BUNA_DENYLIST_EXPECTED: ${{ github.repository == 'ionmesca/buna-web' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
       - run: bun run check
       # The build the live site gets, settings included: a few bytes decide whether the first load fits.
-      - run: sh -c "$(node -p 'require("./vercel.json").buildCommand')"
+      - run: |
+          build="$(node -p 'require("./vercel.json").buildCommand')"
+          sh -c "$build"
 
   design-system:
     name: check:ds (stories and browser tests)
