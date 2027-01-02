@@ -2,9 +2,9 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "84e9520d532cd212cdabb84df0440c7c6a676b40"
+    "commit": "fd0a45493a824304a57bfd3ff3efb68aeeaed132"
   },
-  "sha256": "b929b83e9db9e36b1bafca2ff7db9c01391890acf3363410de3e18049b37ea7c",
+  "sha256": "ce558e90ce746c529642bfab8797efb641759a78995770ab3ec600eefdc9a378",
   "functions": [
     {
       "identifier": "activityEvents.js:list",
@@ -11230,6 +11230,15 @@
                   },
                   "optional": true
                 },
+                "ingredientSections": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": true
+                },
                 "ingredients": {
                   "fieldType": {
                     "type": "array",
@@ -11504,6 +11513,15 @@
                               },
                               "optional": true
                             },
+                            "ingredientIndices": {
+                              "fieldType": {
+                                "type": "array",
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "optional": true
+                            },
                             "ingredientUses": {
                               "fieldType": {
                                 "type": "array",
@@ -11530,6 +11548,12 @@
                                     }
                                   }
                                 }
+                              },
+                              "optional": true
+                            },
+                            "section": {
+                              "fieldType": {
+                                "type": "string"
                               },
                               "optional": true
                             },
@@ -12893,6 +12917,12 @@
               "type": "string"
             },
             "optional": false
+          },
+          "oneEvening": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": true
           },
           "requestId": {
             "fieldType": {
@@ -23506,6 +23536,12 @@
                     },
                     "optional": true
                   },
+                  "section": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  },
                   "text": {
                     "fieldType": {
                       "type": "string"
@@ -27704,6 +27740,12 @@
                     },
                     "optional": true
                   },
+                  "section": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  },
                   "text": {
                     "fieldType": {
                       "type": "string"
@@ -30236,6 +30278,12 @@
                       "value": {
                         "type": "number"
                       }
+                    },
+                    "optional": true
+                  },
+                  "section": {
+                    "fieldType": {
+                      "type": "string"
                     },
                     "optional": true
                   },
@@ -35864,24 +35912,6 @@
         "value": {}
       },
       "returns": null
-    },
-    {
-      "identifier": "waitlist.js:join",
-      "functionType": "Mutation",
-      "args": {
-        "type": "object",
-        "value": {
-          "email": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          }
-        }
-      },
-      "returns": {
-        "type": "null"
-      }
     }
   ]
 }

@@ -255,7 +255,7 @@ export const kitchenHandlers: FakeHandlers = {
 	"kitchenDinners:prepareBoard": prepareBoard,
 	"kitchenDinners:choose": (
 		ctx: FakeContext,
-		args: { dishKeys: string[]; fromDate: string; requestId?: string },
+		args: { dishKeys: string[]; fromDate: string; oneEvening?: boolean; requestId?: string },
 	) => once(ctx, args.requestId, (runId) => choose(ctx, runId, args)),
 	"kitchenDinners:letAgentChoose": (
 		ctx: FakeContext,

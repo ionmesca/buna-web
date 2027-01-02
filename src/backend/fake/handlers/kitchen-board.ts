@@ -185,9 +185,11 @@ const checkDate = (date: string) => {
 export function choose(
 	ctx: FakeContext,
 	runId: string,
-	args: { dishKeys: string[]; fromDate: string },
+	args: { dishKeys: string[]; fromDate: string; oneEvening?: boolean },
 ) {
 	checkDate(args.fromDate)
+	// For one evening a dish never moves on to the next: what somebody decided there stays.
+	if (args.oneEvening && dinnerDays(ctx).has(args.fromDate)) return { ok: true, runId, planned: [] }
 	const all = onOffer(ctx)
 	const dishes = [...new Set(args.dishKeys)].flatMap(
 		(key) => all.find((dish) => keyOf(dish) === key) ?? [],

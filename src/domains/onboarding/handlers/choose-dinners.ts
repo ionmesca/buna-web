@@ -8,7 +8,7 @@ import type { chooseDinnersInput } from "../actions/inputs"
 import { localDate } from "../rules"
 
 const handler: ActionHandler<z.output<typeof chooseDinnersInput>> = {
-	async run(ctx, { dishKeys, leaveOut, fromDate = localDate(new Date()) }) {
+	async run(ctx, { dishKeys, leaveOut, oneEvening, fromDate = localDate(new Date()) }) {
 		const requestId = ctx.operationId
 		if (!dishKeys) {
 			const raw = await ctx.backend.action(api.kitchenDinners.letAgentChoose, {
@@ -22,9 +22,13 @@ const handler: ActionHandler<z.output<typeof chooseDinnersInput>> = {
 			dishKeys,
 			fromDate,
 			requestId,
+			...(oneEvening ? { oneEvening } : {}),
 		})
 		const [only, ...more] = raw.planned
-		// It says where a single one went: somebody else may have taken the evening meanwhile.
+		// Somebody else may have taken the evening meanwhile: theirs stays the only one.
+		if (oneEvening && !only)
+			return { ok: false, code: "version_conflict", message: "That meal is already planned." }
+		// It says where a single one went.
 		const where = only && !more.length ? relativeDay(only.date, localDate(new Date())) : null
 		return fromWrite(raw, where ? `Added to ${where} · Dinner` : "Dinners planned")
 	},
