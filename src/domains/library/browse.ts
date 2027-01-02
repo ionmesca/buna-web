@@ -4,7 +4,7 @@
 // PlatePlaceholder.swift DishKind(commonestIn:) (b8cabf95).
 
 import { formatDuration } from "@/lib/duration"
-import { FOODS, type Food, isMadeOf } from "./foods"
+import { FOODS, type Food, isFoodName, isMadeOf } from "./foods"
 import type { Collection, LibraryRecipe } from "./types"
 
 /** Native: case-insensitive substring over title, cuisine or any tag, active recipes only. */
@@ -105,7 +105,7 @@ export function filterFacets(recipes: LibraryRecipe[]): Facets {
 		evening: finds({ evening: true }),
 		foods: FOODS.filter(({ id }) => finds({ foods: [id] })),
 		cuisines: sorted(live.flatMap((recipe) => recipe.cuisine ?? [])),
-		tags: sorted(live.flatMap((recipe) => recipe.tags)),
+		tags: sorted(live.flatMap((recipe) => recipe.tags)).filter((tag) => !isFoodName(tag)),
 	}
 }
 
