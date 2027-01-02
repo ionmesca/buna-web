@@ -22,6 +22,7 @@ import type * as agents from "../agents.js";
 import type * as auth from "../auth.js";
 import type * as bearerAuth from "../bearerAuth.js";
 import type * as billing from "../billing.js";
+import type * as billing_withdrawals from "../billing/withdrawals.js";
 import type * as catalog from "../catalog.js";
 import type * as changeLog from "../changeLog.js";
 import type * as collections from "../collections.js";
@@ -96,6 +97,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   bearerAuth: typeof bearerAuth;
   billing: typeof billing;
+  "billing/withdrawals": typeof billing_withdrawals;
   catalog: typeof catalog;
   changeLog: typeof changeLog;
   collections: typeof collections;

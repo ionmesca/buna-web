@@ -37,8 +37,11 @@ stops when the computer does, and phones on your network can't reach it.
 In one terminal, start the backend and leave it running (it stops when this command stops):
 
 ```sh
-npx convex dev                 # makes a local backend; in a terminal, pick "Start without an account"
+npx convex dev
 ```
+
+Pick "Start without an account", then say yes to "Continue?". Without a terminal, as when an agent runs
+it, it asks nothing. Wait until it says `Convex functions ready!`.
 
 In a second terminal:
 
@@ -46,7 +49,8 @@ In a second terminal:
 bun run self-host:setup        # builds the app, puts it on that backend, prints your claim link
 ```
 
-Open the claim link, enter your name, email and a password, and you own this Buna.
+Open the claim link, enter your name, email and a password, and you own this Buna. It is at the address
+setup printed, usually http://127.0.0.1:3211. To use it again later, run `npx convex dev` in this folder.
 
 ## Route B: Convex cloud (free plan, for your household)
 
@@ -125,7 +129,7 @@ under +, adds your own.
 
 ## Connect your own agent
 
-In the app: Settings › Agents, press **Connect an agent**, pick yours, **Create key**, and paste what it copies where it
+In the app: Settings › Agents, pick yours under **Connect an agent**, **Create key**, and paste what it copies where it
 says. The person does this themselves, or pastes it to you: the key opens their household. Then **Plan
 ahead** in the app has the words to send. What an agent can do: [AGENTS-RECIPES.md](AGENTS-RECIPES.md).
 

@@ -17,6 +17,7 @@ import { join } from "node:path"
 import { deploymentVerdict, openDenylist, PREVIEW_DEPLOYMENT } from "./lib/denylist.ts"
 import { readDotenv } from "./lib/dotenv-peek.ts"
 import { repoRoot } from "./lib/repo.ts"
+import { answers, runsHere } from "./lib/self-host.ts"
 
 const args = process.argv.slice(2)
 const prod = args.includes("--prod")
@@ -92,6 +93,14 @@ function quietly(command: string[], failure: string, env: Record<string, string>
 const asked = askedSite()
 refuseBunasOwn()
 
+const dotenv = readDotenv(join(repoRoot, ".env.local"))
+const here = !prod && runsHere(process.env.CONVEX_DEPLOYMENT ?? dotenv.CONVEX_DEPLOYMENT)
+// The CLI starts a stopped one for a moment for each command, but the upload needs it to stay.
+if (here && !(await answers(dotenv.VITE_CONVEX_URL)))
+	die(
+		"the backend on this computer isn't running. Start it with `npx convex dev` in another terminal, leave it running, and run this again",
+	)
+
 console.log("1/4 Settings")
 const before = convex(["env", "get", "SITE_URL"])
 if (!before.ok)
@@ -107,12 +116,16 @@ if (!secret.out) {
 }
 
 console.log("2/4 Functions")
-const pushed = Bun.spawnSync(["npx", "convex", ...(prod ? ["deploy", "-y"] : ["dev", "--once"])], {
-	cwd: repoRoot,
-	stdout: "inherit",
-	stderr: "inherit",
-})
-if (pushed.exitCode !== 0) die("the push failed; the lines above say why")
+if (here) console.log("   `npx convex dev` keeps them up to date")
+else {
+	const push = prod ? ["deploy", "-y"] : ["dev", "--once"]
+	const pushed = Bun.spawnSync(["npx", "convex", ...push], {
+		cwd: repoRoot,
+		stdout: "inherit",
+		stderr: "inherit",
+	})
+	if (pushed.exitCode !== 0) die("the push failed; the lines above say why")
+}
 
 console.log("3/4 Web app (building and sending it takes a minute or two)")
 const status = JSON.parse(convex(["run", "admin:status"]).out || "null") as {
@@ -120,7 +133,12 @@ const status = JSON.parse(convex(["run", "admin:status"]).out || "null") as {
 	webConfig: { convexUrl: string | null; convexSiteUrl: string | null }
 } | null
 const own = status?.webConfig.convexSiteUrl?.replace(/\/$/, "")
-if (!status || !own) die("the functions are pushed but admin:status did not answer")
+if (!status || !own)
+	die(
+		here
+			? "the functions aren't there yet. Wait until `npx convex dev` says they are ready, and run this again"
+			: "the functions are pushed but admin:status did not answer",
+	)
 /** An address another host serves; localhost is `bun run dev`, and Convex's are this kind of setup. */
 const elsewhere = (url: string) =>
 	url !== own && !/^http:|\/\/(localhost|127\.0\.0\.1)(:|$)|\.convex\.site$/.test(url)
