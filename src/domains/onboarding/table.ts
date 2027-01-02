@@ -2,7 +2,7 @@
 // backend). Everybody is their card: names only matter where somebody types one.
 import { asRule } from "@/lib/food-lines"
 import type { Kitchen, KitchenPerson } from "./data"
-import { readPeople } from "./people"
+import { readPeople, shortened } from "./people"
 import { type Change, isTheirs, type PersonChange, YOU } from "./people-changes"
 import { seatKey, sharedFoods } from "./rules"
 
@@ -22,11 +22,13 @@ const namesInRules = (rules: readonly string[]) =>
 /** As long as a name can be. */
 const NAME = 30
 
-/** As many whole words of a name as there is room for. */
-const fitting = (name: string) =>
-	(name.length <= NAME ? name : name.slice(0, NAME + 1).replace(/\s+\S*$/, ""))
-		.slice(0, NAME)
-		.trim()
+/** Each as long as a name can be, and two that are not the same stay two where they can. */
+const fitting = (names: readonly string[]) => {
+	const short = names.map((name) => shortened(name, NAME))
+	return short.map((name, index) =>
+		short.indexOf(name) < index ? String(names[index]).slice(0, NAME).trim() : name,
+	)
+}
 
 /** Those the sentence names who don't sit here yet, in its order. */
 export function joining(
@@ -34,12 +36,11 @@ export function joining(
 	{ people, householdRules }: Pick<Kitchen, "people" | "householdRules">,
 ): string[] {
 	const me = people.find((person) => person.you)?.name
-	const known = once([...people.map(({ name }) => name), ...namesInRules(householdRules)])
-	return once(
-		readPeople(text, me, known)
-			.filter(({ you }) => !you)
-			.map(({ name }) => fitting(name)),
-	).filter((name) => !namedSo(people, "", name))
+	const sitting = people.map(({ name }) => name)
+	const named = readPeople(text, me, sitting, namesInRules(householdRules))
+	return once(fitting(named.filter(({ you }) => !you).map(({ name }) => name))).filter(
+		(name) => !namedSo(people, "", name),
+	)
 }
 
 /** The one with this key. The signed-in person is still the one meant once they are written down. */

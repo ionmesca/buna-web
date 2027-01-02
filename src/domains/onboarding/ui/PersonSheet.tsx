@@ -8,7 +8,7 @@ import { Avatar } from "@/design-system/components/Avatar"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import type { KitchenPerson } from "../data"
 import type { PersonChange } from "../people-changes"
-import { toggled } from "../rules"
+import { seatKey, toggled } from "../rules"
 import { foodChange } from "../table"
 import { FoodChips, RuleChips } from "./FoodChips"
 import { Failure } from "./Frame"
@@ -111,6 +111,9 @@ export function PersonSheet({
 					label="Can't eat"
 					foods={person.cantEat}
 					onFoods={(after) => {
+						// Typed once more, a rule holds.
+						const again = after.map(seatKey)
+						setGone(gone.filter((rule) => !again.includes(seatKey(rule))))
 						const change = foodChange(person.cantEat, after)
 						if (change) onSave(change)
 					}}

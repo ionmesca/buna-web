@@ -27,6 +27,7 @@ export function formatDurationRange(from: number | undefined, to: number): strin
 	const end = formatDuration(to)
 	if (from === undefined || from <= 0 || from >= to) return end
 	const start = formatDuration(from)
+	if (start === end) return end
 	const [amount, unit, ...more] = start.split(" ")
 	return more.length === 0 && end.split(" ").length === 2 && end.endsWith(` ${unit}`)
 		? `${amount}–${end}`

@@ -74,9 +74,9 @@ function Food({ kitchen, unsaved, go, onNavigate }: StepProps) {
 		who === EVERYONE ? sharedFoods(seats) : (personOf(seats, who)?.cantEat ?? [])
 	const own = useRulesOff(seats, draft.given)
 	const say = (who: string, foods: string[]) => {
-		own.typed(who, foods)
+		const stand = own.typed(who, foods)
 		if (who === EVERYONE) {
-			const all = forEveryone(seats, draft.given, foods)
+			const all = forEveryone(stand, draft.given, foods)
 			update({ given: all.given })
 			for (const { key, now } of all.changes) if (now) changes.changePerson(key, now)
 			return

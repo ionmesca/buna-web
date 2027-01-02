@@ -1,7 +1,7 @@
 // One sentence in, everyone out: names in any case, people only called what they are, and those the
 // kitchen knows already.
 import { describe, expect, test } from "vitest"
-import { readPeople } from "./people"
+import { readPeople, shortened } from "./people"
 
 const others = (text: string, me?: string, known?: string[]) =>
 	readPeople(text, me, known)
@@ -65,9 +65,31 @@ describe("readPeople", () => {
 		expect(others(text)).toEqual(people)
 	})
 
-	test("somebody here stays one person when their last name is typed too", () => {
-		expect(others("Ana Kowalska and Tom Smith", "Ana", ["Tom"])).toEqual(["Tom"])
-		expect(others("Rosa Ana and Tom", "Ana", ["Tom"])).toEqual(["Rosa Ana", "Tom"])
+	test.each([
+		// You, by your whole name; with "me" beside her she is somebody else, and so is a second Ana.
+		["Ana Popescu and Tom", ["Tom"]],
+		["Ana Popescu. Ana Popescu eats no meat.", []],
+		["Me and Ana Popescu", ["Ana Popescu"]],
+		["Ana Popescu and Ana Ionescu", ["Ana Ionescu"]],
+		["Ana-Maria and Tom", ["Ana-Maria", "Tom"]],
+		// No commas: a list, as soon as it holds a name that is known.
+		["Ana Tom Leo", ["Tom", "Leo"]],
+		["Ben Mia", ["Ben", "Mia"]],
+		["our two kids Noah Ida", ["Noah", "Ida"]],
+		["my parents Jan Smith and Ada Smith", ["Jan Smith", "Ada Smith"]],
+		// Mia sits here: another one is seen. A note is about Leo: he keeps the name it has.
+		["Mia Brown", ["Mia Brown"]],
+		["Leo Brown and Leo Smith", ["Leo", "Leo Smith"]],
+		["Tom Leo", ["Tom", "Leo"]],
+	])("nobody is lost to a name that is known: %s", (text, people) => {
+		const all = readPeople(text, "Ana", ["Ana", "Mia"], ["Leo"]).slice(1)
+		expect(all.map(({ name }) => name)).toEqual(people)
+	})
+
+	test("a long name is cut after a whole word", () => {
+		expect(shortened("Aleksandra Wiśniewska-Kowalczyk", 30)).toBe("Aleksandra Wiśniewska")
+		expect(shortened("Maximiliana Konstantina van der Berg", 30)).toBe("Maximiliana Konstantina")
+		expect(shortened("Ana", 30)).toBe("Ana")
 	})
 
 	test("nobody, or no words at all, is just you", () => {

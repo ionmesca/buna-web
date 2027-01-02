@@ -9,7 +9,9 @@ a first and a last name became two people.
 **Decision.**
 
 - **A name stays as it was typed, on up to two lines.** Not the first name only: "Đặng Thị Ngọc" starts with the family
-  name, and allergies stand under it. Words side by side with a capital are one person. Fewer faces share a row when names
+  name, and allergies stand under it. Words side by side with a capital are one person, unless one of them is a
+  name that is known: then it is a list without commas. Where it can be read two ways, a face too many is better than
+  somebody nobody asks about. Fewer faces share a row when names
   are long (`longestWord`), so no word breaks in the middle. One over 30 characters keeps the whole words that fit.
 - **A web address in a step or a tip is a link by the site's name**, in a new tab, and a press on it is for nothing it stands
   in. One that could pass for another site stays text (`src/lib/links.ts`).

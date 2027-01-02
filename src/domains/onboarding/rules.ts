@@ -24,9 +24,9 @@ const AROUND =
 
 /** Said along with a food, and none: "kiwi, please". */
 const POLITE = /^(?:please|thanks|thank you|ever|at all)$/
-const ALONG = /(?: (?:please|thanks|thank you|at all|ever))+$/
+const ALONG = /(?: (?:please|thanks|thank you|at all))+$/
 /** "Anything with lactose" is lactose; where more follows, all of it counts. */
-const ANYTHING = /^any(?:thing)? (?:with|containing) (?=[\p{L}-]+$)/u
+const ANYTHING = /^any(?:thing)? (?:with|containing) (?!traces$)(?=[\p{L}-]+$)/u
 
 /** A food without them. Where more is said than a food, every word counts: "no allergies other than nuts". */
 const bare = (part: string) => {

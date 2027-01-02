@@ -66,6 +66,14 @@ describe("whom the sentence adds", () => {
 		expect(joining("Ana and Tom", kitchen({ people }))).toEqual(["Ana"])
 	})
 
+	test("two long names that differ stay two people", () => {
+		const names = "Aleksandra Wiśniewska-Kowalczyk and Aleksandra Wiśniewska-Jabłońska"
+		expect(joining(names, kitchen())).toEqual([
+			"Aleksandra Wiśniewska",
+			"Aleksandra Wiśniewska-Jabłońsk",
+		])
+	})
+
 	test("no name is longer than a name can be, and two that end up the same are one", () => {
 		const long = "Maximiliana-Alexandra-Theodora-"
 		expect(joining(`${long}Ida, ${long}Eva and Tom`, kitchen())).toEqual([

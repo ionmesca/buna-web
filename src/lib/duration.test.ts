@@ -21,6 +21,7 @@ test("from two days on it reads in days, and minutes no longer count", () => {
 		"21 days",
 	])
 	expect(formatDurationRange(2880, 4320)).toBe("2–3 days")
+	expect(formatDurationRange(2885, 2895)).toBe("2 days")
 })
 
 test("a timer reads to the second", () => {

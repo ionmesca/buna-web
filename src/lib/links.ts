@@ -2,16 +2,18 @@
 // it. Only http and https. One that could pass for another site (letters that only look like Latin ones, a
 // name before an @) stays the text it is.
 
-/** An address ends before a space, a bracket, or the punctuation of the sentence it stands in. */
-export const WEB_ADDRESS = /\bhttps?:\/\/[^\s<>()[\]]+[^\s<>()[\].,;:!?'"]/gi
+/** An address ends before a space, a bracket it didn't open, or the punctuation of the sentence it stands in. */
+export const WEB_ADDRESS =
+	/\bhttps?:\/\/(?:[^\s<>()[\]“”‘’…]|\([^\s<>()[\]“”‘’…]*\))*(?:[^\s<>()[\]“”‘’….,;:!?'"]|\([^\s<>()[\]“”‘’…]*\))/gi
 
 export type TextPart = { text: string } | { href: string; site: string }
 
 function linkOf(address: string): TextPart {
 	if (!URL.canParse(address)) return { text: address }
-	const { href, hostname, username, password } = new URL(address)
+	const { href, host, hostname, username, password } = new URL(address)
 	if (username || password || /(?:^|\.)xn--/.test(hostname)) return { text: address }
-	return { href, site: hostname.replace(/^www\./, "") }
+	const site = host.replace(/^www\./, "")
+	return site ? { href, site } : { text: address }
 }
 
 /** The words and the links in them, in order. */

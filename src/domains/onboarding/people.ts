@@ -81,15 +81,14 @@ const matches = (text: string, pattern: RegExp): Found[] =>
 
 const overlaps = (a: Found, b: Found) => a.at < b.end && b.at < a.end
 
-/** Names that are known already, as they are written, two words or not. */
+/** Names that are known already, as they are written, two words or not. "Ana-Maria" is not Ana. */
 const knownNames = (text: string, known: readonly string[]): Found[] =>
 	[...known]
 		.sort((a, b) => b.length - a.length)
 		.flatMap((name) =>
-			matches(text, word(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).map((found) => ({
-				...found,
-				name,
-			})),
+			matches(text, word(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+				.filter(({ end }) => !/^-\p{L}/u.test(text.slice(end)))
+				.map((found) => ({ ...found, name })),
 		)
 
 const isRole = (name: string) => ROLES.has(name.toLowerCase().replace(/-in-law$/, ""))
@@ -98,31 +97,76 @@ const isRole = (name: string) => ROLES.has(name.toLowerCase().replace(/-in-law$/
 const isNoName = (said: string) =>
 	STOP.has(said.toLowerCase()) || isRole(said) || Object.hasOwn(SEVERAL, said.toLowerCase())
 
+const PARTICLE = "van|von|der|den|de|da|di|du|del|della|dos|la|le|bin|ibn|al|el|ter|ten|zu"
+
 /** What stands between two words of one name: a space, and a "van der" or an initial. */
-const WITHIN_NAME =
-	/^[ \t]+(?:(?:van|von|der|den|de|da|di|du|del|della|dos|la|le|bin|ibn|al|el|ter|ten|zu|\p{Lu}\.?)[ \t]+){0,3}$/u
+const WITHIN_NAME = new RegExp(`^[ \\t]+(?:(?:${PARTICLE}|\\p{Lu}\\.?)[ \\t]+){0,3}$`, "u")
 
-/** "Me Anna Tom": a list by somebody who leaves the commas out, and no long name. */
-const isBareList = (text: string, at: number) =>
-	/(?<![\p{L}'’-])(?:me|i)[ \t]+$/iu.test(text.slice(0, at))
+/** As much of a long name as `length` has room for, in whole words, and no "van der" at the end. */
+export const shortened = (name: string, length: number) =>
+	name.length <= length
+		? name
+		: name
+				.slice(0, length + 1)
+				.replace(/[\s-]+[^\s-]*$/, "")
+				.replace(new RegExp(`(?:\\s(?:${PARTICLE}))+$`), "")
+				.slice(0, length)
+				.trim()
 
-/** Words with a capital, accents, hyphens and "O'Brien" included. Those side by side are one person's
- *  ("Ana Maria Popescu"), up to a word that is no name ("Grandma Elena"). */
-function capitalisedNames(text: string): Found[] {
+/** Words with a capital ("Élodie", "Anna-Lena", "O'Brien"), those side by side together. */
+function runsOfNames(text: string): Found[][] {
 	const one = "(?:\\p{L}['’])?\\p{Lu}[\\p{Ll}\\p{M}]+(?:\\p{Lu}[\\p{Ll}\\p{M}]+)?"
 	const words = matches(text, word(`${one}(?:-\\p{L}[\\p{Ll}\\p{M}]+)*`, "gu"))
-	const names: Found[] = []
-	let bareList = false
+	const runs: Found[][] = []
 	for (const next of words.filter(({ name }) => !isNoName(name))) {
-		const last = names.at(-1)
+		const last = runs.at(-1)?.at(-1)
 		const goesOn = last && WITHIN_NAME.test(text.slice(last.at + last.name.length, next.at))
-		if (!goesOn) bareList = isBareList(text, next.at)
-		if (last && goesOn && !bareList) {
-			last.name = text.slice(last.at, next.at + next.name.length)
-			last.end = next.end
-		} else names.push({ ...next })
+		if (goesOn) runs.at(-1)?.push(next)
+		else runs.push([next])
 	}
-	return names.map((found) => ({ ...found, name: found.name.replace(/\s+/g, " ") }))
+	return runs
+}
+
+const PLURALS = Object.keys(SEVERAL).filter((said) => said === "children" || said.endsWith("s"))
+
+/** "Me Anna Tom", "two kids Noah Ida": a list by somebody who leaves the commas out, and no long name. */
+const isBareList = (text: string, run: readonly Found[]) => {
+	const before = text.slice(0, run[0]?.at)
+	if (/(?<![\p{L}'’-])(?:me|i)[ \t]+$/iu.test(before)) return true
+	const areSeveral = new RegExp(`(?<![\\p{L}'’-])(?:${PLURALS.join("|")})[ \\t:(]+$`, "iu")
+	return areSeveral.test(before) && !/^\s*(?:,|and\b|&|\+)/i.test(text.slice(run.at(-1)?.end))
+}
+
+const joinedUp = (text: string, words: readonly Found[]): Found[] => {
+	const [first, last] = [words[0], words.at(-1)]
+	if (!first || !last) return []
+	const name = text.slice(first.at, last.at + last.name.length).replace(/\s+/g, " ")
+	return [{ name, at: first.at, end: last.end }]
+}
+
+interface Here {
+	/** Those found by a name that is known. */
+	found: readonly Found[]
+	/** Somebody's last name after a name that is known: whether it is still them. */
+	isThem: (known: Found, full: string) => boolean
+}
+
+/** The people in words that stand side by side. They are one ("Ana Maria Popescu"), unless one of them is a
+ *  name that is known: then it is a list ("Ana Tom Leo"), where only the very last can be a last name. Rather
+ *  a face too many, which everyone sees, than somebody nobody asks about. */
+function namesInRun(text: string, run: readonly Found[], { found, isThem }: Here): Found[] {
+	const knownAs = (one: Found) => found.find((known) => overlaps(known, one))
+	if (!run.some(knownAs)) return isBareList(text, run) ? [...run] : joinedUp(text, run)
+	const [before, last] = [run.at(-2), run.at(-1)]
+	const known = before && knownAs(before)
+	const hasLastName = known && last && !knownAs(last)
+	const alone = (hasLastName ? run.slice(0, -2) : run).map((one) => knownAs(one) ?? one)
+	if (!hasLastName) return alone
+	const full = joinedUp(text, [{ ...before, at: known.at }, last])
+	return [
+		...alone,
+		...full.map((one) => (isThem(known, one.name) ? { ...one, name: known.name } : one)),
+	]
 }
 
 /** "me, sam and mia": the single words of the first sentence's list, whatever their case. */
@@ -191,21 +235,38 @@ function unnamed(text: string, names: readonly Found[]): Found[] {
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
+/** "Ana Popescu" is you, if you are Ana and no "me" stands beside her. Whoever the kitchen has a note about
+ *  ("Leo: no shellfish") is called as they are there, so that it still counts for them. Each once: a second
+ *  Ana or Leo is somebody else, and so is a Tom who sits here already. */
+function whoIsThem(text: string, me: string, noted: readonly string[]): Here["isThem"] {
+	const saysMe = /(?<![\p{L}'’-])(?:me|myself)(?![\p{L}'’-])/iu.test(text)
+	const claimed = new Map<string, string>()
+	return ({ name }, full) => {
+		if (same(name, me) ? saysMe : !noted.some((one) => same(one, name))) return false
+		if (!claimed.has(name)) claimed.set(name, full)
+		return same(claimed.get(name) ?? "", full)
+	}
+}
+
 /**
  * One sentence in, everyone out: you first, then those it names, in their order. Your own name (`me`)
- * is you; `known` are the people already here, as they are written.
+ * is you; `known` are the people already here, as they are written, and `noted` those the kitchen's notes name.
  */
-export function readPeople(text: string, me = "", known: readonly string[] = []): Person[] {
-	const capitalised = capitalisedNames(text)
-	// "Ana Popescu" is the Ana who is here; "Rosa Ana" is not.
-	const here = knownNames(text, me ? [me, ...known] : known).filter(
-		(found) => !capitalised.some((name) => overlaps(name, found) && name.at < found.at),
-	)
+export function readPeople(
+	text: string,
+	me = "",
+	known: readonly string[] = [],
+	noted: readonly string[] = [],
+): Person[] {
+	const found = knownNames(text, [...(me ? [me] : []), ...known, ...noted])
+	const isThem = whoIsThem(text, me, noted)
+	const capitalised = runsOfNames(text).flatMap((run) => namesInRun(text, run, { found, isThem }))
 	const names: Found[] = []
-	for (const found of [...here, ...capitalised, ...listedNames(text)]) {
-		if (names.some((name) => overlaps(name, found))) continue
-		if (isNoName(found.name) && !here.includes(found)) continue
-		names.push(found)
+	// With the last name somebody has here: what is known alone is part of it.
+	for (const one of [...capitalised, ...found, ...listedNames(text)]) {
+		if (names.some((name) => overlaps(name, one))) continue
+		if (isNoName(one.name) && !found.some(({ name }) => name === one.name)) continue
+		names.push(one)
 	}
 	names.sort((a, b) => a.at - b.at)
 	const others = [

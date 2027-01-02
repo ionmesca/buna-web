@@ -682,6 +682,53 @@ describe("what they can't eat", () => {
 		expect(safety()).toBe(`- Leo: ${rule}`)
 	})
 
+	test.each(["Next", "the browser's Back"])(
+		"tapped off and typed again, it holds for everyone, also when the field is left by %s",
+		async (way) => {
+			const rule = "Raw onion or coriander"
+			const all = ["Ana", "Leo", "Mia"].map((name) => `- ${name}: ${rule}`).join("\n")
+			const { button, titled, type, safety, visit } = await open({
+				seed: (fake) => {
+					sits("Leo", "Mia")(fake)
+					const doc = fake.db.all("contextDocs").find(({ kind }) => kind === "safety")
+					fake.db.patch(String(doc?._id), { content: all })
+				},
+				step: "food",
+			})
+			await button(rule).click()
+			await type(rule)
+			if (way === "Next") {
+				// A phone's press leaves the focus in the field.
+				;(button("Next").element() as HTMLElement).click()
+				await titled("What would you all eat?")
+			} else await visit("table")
+			await expect.poll(() => String(safety()).split("\n").sort().join("\n")).toBe(all)
+			await new Promise((done) => setTimeout(done, 300))
+			expect(String(safety()).split("\n").sort().join("\n")).toBe(all)
+		},
+	)
+
+	test("on somebody's sheet, a rule tapped off and typed again holds", async () => {
+		const rule = "Raw onion or coriander"
+		const { button, type, tapped, name, safety } = await open({
+			seed: (fake) => {
+				sits("Leo")(fake)
+				const doc = fake.db.all("contextDocs").find(({ kind }) => kind === "safety")
+				fake.db.patch(String(doc?._id), { content: `- Leo: ${rule}` })
+			},
+			step: "kitchen",
+		})
+		await tapped(/^Leo/)
+		await button(rule).click()
+		await type(rule)
+		await userEvent.keyboard("{Enter}")
+		await expect.element(button(rule)).toHaveAttribute("aria-pressed", "true")
+		await userEvent.keyboard("{Escape}")
+		await expect.element(name).not.toBeInTheDocument()
+		await new Promise((done) => setTimeout(done, 300))
+		expect(safety()).toBe(`- Leo: ${rule}`)
+	})
+
 	test("off for everyone goes from whoever joined, by their card, and from nobody who said it", async () => {
 		const { button, sentence, tapped, told, safety } = await open({
 			seed: sits("Leo", "Chris"),
