@@ -19,14 +19,17 @@ export interface LibrarySearch {
 	review?: string
 }
 
+const once = (values: string[] = []) => [...new Set(values)]
+
 /** The filter the URL describes. */
 export const filterOf = (search: LibrarySearch): LibraryFilter => ({
-	tags: search.tags ?? [],
-	cuisines: search.cuisines ?? [],
-	maxMinutes: search.time ?? [],
+	tags: once(search.tags),
+	cuisines: once(search.cuisines),
+	// One time at a time: a long evening leaves out the short ones.
+	maxMinutes: (!search.evening && search.time) || [],
 	evening: search.evening,
 	// A food an old or a mistyped link names and nobody knows narrows nothing.
-	foods: (search.food ?? []).filter((id) => FOODS.some((food) => food.id === id)),
+	foods: once(search.food).filter((id) => FOODS.some((food) => food.id === id)),
 })
 
 /** The URL fields for a filter (an empty list is no field at all). */

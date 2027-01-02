@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
+import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { FIELD } from "@/design-system/primitives/input"
 import type { Facets, LibraryFilter } from "../browse"
@@ -12,6 +13,8 @@ import { LibraryFilters } from "./LibraryFilters"
 import { SurpriseMe, type SurpriseMeProps } from "./SurpriseMe"
 
 export type LibraryView = "grid" | "list"
+
+const PLACE = "size-(--touch-target) shrink-0 rounded-full desktop:size-8"
 
 export interface LibrarySearchFieldProps {
 	query: string
@@ -21,6 +24,8 @@ export interface LibrarySearchFieldProps {
 	onFilter(filter: LibraryFilter): void
 	/** Once there are enough recipes to pick from. */
 	cookie?: SurpriseMeProps
+	/** The recipes are on their way: the funnel and the cookie have their places already. */
+	loading?: boolean
 }
 
 export interface LibraryToolbarProps extends LibrarySearchFieldProps {
@@ -53,7 +58,7 @@ function useTyped(query: string, onQuery: (query: string) => void) {
 
 /** The search field, the door to the filters, and the cookie that picks from what they leave. */
 export function LibrarySearchField(props: LibrarySearchFieldProps & { className?: string }) {
-	const { facets, filter, onFilter, cookie, className } = props
+	const { facets, filter, onFilter, cookie, loading, className } = props
 	const [query, onQuery] = useTyped(props.query, props.onQuery)
 	return (
 		<>
@@ -88,7 +93,14 @@ export function LibrarySearchField(props: LibrarySearchFieldProps & { className?
 					/>
 				) : null}
 			</div>
-			<LibraryFilters facets={facets} filter={filter} onFilter={onFilter} />
+			{loading ? (
+				<>
+					<SkeletonBlock className={PLACE} />
+					<SkeletonBlock className={PLACE} />
+				</>
+			) : (
+				<LibraryFilters facets={facets} filter={filter} onFilter={onFilter} />
+			)}
 			{cookie ? <SurpriseMe {...cookie} /> : null}
 		</>
 	)
