@@ -25,6 +25,7 @@ export function YoullNeed({ tools, lens }: { tools: Recipe["tools"]; lens: Units
 								icon="equipment"
 								size={76}
 								imageUrl={`/art/kitchen/${tool.key}.webp`}
+								className="rounded-none"
 							/>
 							<span className="pt-xs text-subtitle text-balance text-label-primary">
 								{tool.name}

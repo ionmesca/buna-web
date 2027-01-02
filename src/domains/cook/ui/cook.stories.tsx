@@ -1,4 +1,4 @@
-// Cook's parts: the steps (current, to come, with a tip, equipment, many ingredients), the
+// Cook's parts: the steps (current, to come, with a tip, tools, many ingredients), the
 // ingredients panel and the questions beside the steps, the timer dock with its timers running, ending and done, the hand-off to the
 // next dish and each state without a recipe. Done's feedback is Plan's (Plan / Feedback).
 import type { Meta, StoryObj } from "@storybook/react-vite"

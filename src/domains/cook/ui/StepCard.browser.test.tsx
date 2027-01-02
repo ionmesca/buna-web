@@ -75,12 +75,30 @@ test("a step says what it is made in, and its words stay on a small phone", asyn
 	const { rerender } = await render(card([tin]))
 	const tools = page.getByRole("list", { name: "Tools for this step" })
 	await expect.element(tools.getByRole("listitem")).toHaveTextContent("Springform tin 23 cm")
-	await rerender(
-		card([tin, pulse, { key: "baking-tin", name: "Baking tin", size: "2 × 23 × 33 cm" }]),
-	)
+	const big = { key: "baking-tin", name: "Baking tin", size: "2, each 23 × 33 cm" }
+	const either = { ...tin, name: "Springform tin or cake tin", size: big.size }
 	await document.fonts.ready
-	for (const item of tools.element().querySelectorAll("li, span"))
-		expect(item.scrollWidth, item.textContent ?? "").toBeLessThanOrEqual(item.clientWidth || 999)
+	// Nothing is cut off or runs out, and no word breaks: each line holds the longest word.
+	for (const shown of [[either], [big], [pulse], [tin, pulse, big], [pulse, either]]) {
+		await rerender(card(shown))
+		const last = tools.getByRole("listitem").nth(shown.length - 1)
+		const { name, size }: StepTool = shown.at(-1) ?? tin
+		await expect.element(last).toHaveTextContent(size ? `${name} ${size}` : name)
+		for (const words of tools
+			.element()
+			.querySelectorAll<HTMLElement>("li, li > span:last-child, li > span:last-child > span")) {
+			expect(words.scrollWidth, words.textContent ?? "").toBeLessThanOrEqual(
+				words.clientWidth || 999,
+			)
+			expect(words.scrollHeight, words.textContent ?? "").toBeLessThanOrEqual(
+				words.clientHeight || 999,
+			)
+			words.style.overflowWrap = "normal"
+			expect(words.scrollWidth, `${words.textContent} unbroken`).toBeLessThanOrEqual(
+				words.clientWidth || 999,
+			)
+		}
+	}
 	await rerender(card([]))
 	await expect.element(tools).not.toBeInTheDocument()
 })

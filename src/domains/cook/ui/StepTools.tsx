@@ -27,7 +27,7 @@ const Picture = ({
 		icon="equipment"
 		size={size}
 		imageUrl={`/art/kitchen/${tool.key}.webp`}
-		className={className}
+		className={cn("rounded-none", className)}
 	/>
 )
 
@@ -43,22 +43,23 @@ export function StepTools({ tools, quiet, picture }: StepToolsProps) {
 				isOne ? (
 					<li key={tool.key} className="flex min-h-20 items-center gap-lg py-sm">
 						<Picture tool={tool} size={60} className={picture} />
-						<span className="min-w-0 flex-1 text-[calc(var(--type-unit)*1.1875)] leading-[calc(var(--type-unit)*1.5)] [overflow-wrap:anywhere]">
-							{tool.name}
-						</span>{" "}
-						{tool.size ? (
-							<span className="tabular shrink-0 whitespace-nowrap text-right text-[calc(var(--type-unit)*1.3125)] leading-[calc(var(--type-unit)*1.5625)] font-bold">
-								{tool.size}
-							</span>
-						) : null}
+						{/* Too long for one line, the size goes under the name: neither ever breaks inside a word. */}
+						<span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-lg">
+							<span className="max-w-full text-[calc(var(--type-unit)*1.1875)] leading-[calc(var(--type-unit)*1.5)] break-words">
+								{tool.name}
+							</span>{" "}
+							{tool.size ? (
+								<span className="tabular max-w-full text-[calc(var(--type-unit)*1.3125)] leading-[calc(var(--type-unit)*1.5625)] font-bold">
+									{tool.size}
+								</span>
+							) : null}
+						</span>
 					</li>
 				) : (
 					<li key={tool.key} className="flex min-h-14 items-center gap-sm py-1.5">
 						<Picture tool={tool} size={40} className={picture} />
 						<span className="flex min-w-0 flex-1 flex-col">
-							<span className="line-clamp-2 text-subtitle [overflow-wrap:anywhere]">
-								{tool.name}
-							</span>{" "}
+							<span className="text-subtitle break-words">{tool.name}</span>{" "}
 							{tool.size ? (
 								<span className={cn("tabular text-footnote", quiet)}>{tool.size}</span>
 							) : null}
