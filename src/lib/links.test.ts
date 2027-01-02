@@ -32,6 +32,7 @@ describe("links in plain text", () => {
 		"ftp://example.com/a",
 		"https://",
 		"https://www./a",
+		"https://(x)",
 		"https://good.example@bad.example/a",
 		"https://xn--pple-43d.com/a",
 	])("%s is no link", (text) => {

@@ -24,7 +24,7 @@ const AROUND =
 
 /** Said along with a food, and none: "kiwi, please". */
 const POLITE = /^(?:please|thanks|thank you|ever|at all)$/
-const ALONG = /(?: (?:please|thanks|thank you|at all))+$/
+const ALONG = /(?: (?:please|thanks|thank you|at all)|(?<!not|hardly) ever)+$/
 /** "Anything with lactose" is lactose; where more follows, all of it counts. */
 const ANYTHING = /^any(?:thing)? (?:with|containing) (?!traces$)(?=[\p{L}-]+$)/u
 

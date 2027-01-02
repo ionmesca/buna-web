@@ -66,23 +66,26 @@ describe("readPeople", () => {
 	})
 
 	test.each([
-		// You, by your whole name; with "me" beside her she is somebody else, and so is a second Ana.
-		["Ana Popescu and Tom", ["Tom"]],
-		["Ana Popescu. Ana Popescu eats no meat.", []],
-		["Me and Ana Popescu", ["Ana Popescu"]],
-		["Ana Popescu and Ana Ionescu", ["Ana Ionescu"]],
+		// A last name after yours or after Mia's, who sits here: that is seen.
+		["Ana Popescu and Tom", ["Ana Popescu", "Tom"]],
+		["Ana Popescu. Ana Popescu eats no meat.", ["Ana Popescu"]],
+		["Ana Popescu and Ana Ionescu", ["Ana Popescu", "Ana Ionescu"]],
+		["Ana, Tom and Ana Smith", ["Tom", "Ana Smith"]],
+		["Ana Tom and Ben", ["Ana Tom", "Ben"]],
+		["Mia Brown", ["Mia Brown"]],
 		["Ana-Maria and Tom", ["Ana-Maria", "Tom"]],
 		// No commas: a list, as soon as it holds a name that is known.
 		["Ana Tom Leo", ["Tom", "Leo"]],
 		["Ben Mia", ["Ben", "Mia"]],
+		["Jo Smith Tom", ["Jo Smith", "Tom"]],
 		["our two kids Noah Ida", ["Noah", "Ida"]],
 		["my parents Jan Smith and Ada Smith", ["Jan Smith", "Ada Smith"]],
-		// Mia sits here: another one is seen. A note is about Leo: he keeps the name it has.
-		["Mia Brown", ["Mia Brown"]],
-		["Leo Brown and Leo Smith", ["Leo", "Leo Smith"]],
+		// The kitchen's notes are about Leo and Ada Rose: they keep the names they have there.
+		["Leo Brown and Leo Smith", ["Leo", "Brown", "Smith"]],
+		["Ada Rose Tom", ["Ada Rose", "Tom"]],
 		["Tom Leo", ["Tom", "Leo"]],
 	])("nobody is lost to a name that is known: %s", (text, people) => {
-		const all = readPeople(text, "Ana", ["Ana", "Mia"], ["Leo"]).slice(1)
+		const all = readPeople(text, "Ana", ["Ana", "Mia", "Jo Smith"], ["Leo", "Ada Rose"]).slice(1)
 		expect(all.map(({ name }) => name)).toEqual(people)
 	})
 

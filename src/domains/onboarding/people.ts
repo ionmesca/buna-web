@@ -144,29 +144,29 @@ const joinedUp = (text: string, words: readonly Found[]): Found[] => {
 	return [{ name, at: first.at, end: last.end }]
 }
 
-interface Here {
-	/** Those found by a name that is known. */
-	found: readonly Found[]
-	/** Somebody's last name after a name that is known: whether it is still them. */
-	isThem: (known: Found, full: string) => boolean
-}
-
 /** The people in words that stand side by side. They are one ("Ana Maria Popescu"), unless one of them is a
- *  name that is known: then it is a list ("Ana Tom Leo"), where only the very last can be a last name. Rather
- *  a face too many, which everyone sees, than somebody nobody asks about. */
-function namesInRun(text: string, run: readonly Found[], { found, isThem }: Here): Found[] {
+ *  name that is known: then it is a list ("Ana Tom Leo"). Only the very last word can be a last name then: a
+ *  "Tom Brown" where a Tom sits is one more face. Whoever the kitchen has a note about ("Leo: no shellfish")
+ *  keeps the name they have there, so that it still counts. Rather a face too many, which everyone sees,
+ *  than somebody nobody asks about. */
+function namesInRun(
+	text: string,
+	run: readonly Found[],
+	found: readonly Found[],
+	noted: readonly string[],
+): Found[] {
 	const knownAs = (one: Found) => found.find((known) => overlaps(known, one))
 	if (!run.some(knownAs)) return isBareList(text, run) ? [...run] : joinedUp(text, run)
 	const [before, last] = [run.at(-2), run.at(-1)]
 	const known = before && knownAs(before)
-	const hasLastName = known && last && !knownAs(last)
+	const hasLastName =
+		known &&
+		last &&
+		!knownAs(last) &&
+		run.filter((one) => overlaps(known, one)).length === 1 &&
+		!noted.some((name) => same(name, known.name))
 	const alone = (hasLastName ? run.slice(0, -2) : run).map((one) => knownAs(one) ?? one)
-	if (!hasLastName) return alone
-	const full = joinedUp(text, [{ ...before, at: known.at }, last])
-	return [
-		...alone,
-		...full.map((one) => (isThem(known, one.name) ? { ...one, name: known.name } : one)),
-	]
+	return [...alone, ...(hasLastName ? joinedUp(text, [before, last]) : [])]
 }
 
 /** "me, sam and mia": the single words of the first sentence's list, whatever their case. */
@@ -235,19 +235,6 @@ function unnamed(text: string, names: readonly Found[]): Found[] {
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-/** "Ana Popescu" is you, if you are Ana and no "me" stands beside her. Whoever the kitchen has a note about
- *  ("Leo: no shellfish") is called as they are there, so that it still counts for them. Each once: a second
- *  Ana or Leo is somebody else, and so is a Tom who sits here already. */
-function whoIsThem(text: string, me: string, noted: readonly string[]): Here["isThem"] {
-	const saysMe = /(?<![\p{L}'’-])(?:me|myself)(?![\p{L}'’-])/iu.test(text)
-	const claimed = new Map<string, string>()
-	return ({ name }, full) => {
-		if (same(name, me) ? saysMe : !noted.some((one) => same(one, name))) return false
-		if (!claimed.has(name)) claimed.set(name, full)
-		return same(claimed.get(name) ?? "", full)
-	}
-}
-
 /**
  * One sentence in, everyone out: you first, then those it names, in their order. Your own name (`me`)
  * is you; `known` are the people already here, as they are written, and `noted` those the kitchen's notes name.
@@ -259,8 +246,7 @@ export function readPeople(
 	noted: readonly string[] = [],
 ): Person[] {
 	const found = knownNames(text, [...(me ? [me] : []), ...known, ...noted])
-	const isThem = whoIsThem(text, me, noted)
-	const capitalised = runsOfNames(text).flatMap((run) => namesInRun(text, run, { found, isThem }))
+	const capitalised = runsOfNames(text).flatMap((run) => namesInRun(text, run, found, noted))
 	const names: Found[] = []
 	// With the last name somebody has here: what is known alone is part of it.
 	for (const one of [...capitalised, ...found, ...listedNames(text)]) {

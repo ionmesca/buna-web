@@ -13,7 +13,7 @@ function linkOf(address: string): TextPart {
 	const { href, host, hostname, username, password } = new URL(address)
 	if (username || password || /(?:^|\.)xn--/.test(hostname)) return { text: address }
 	const site = host.replace(/^www\./, "")
-	return site ? { href, site } : { text: address }
+	return /^[\p{L}\p{N}]/u.test(site) ? { href, site } : { text: address }
 }
 
 /** The words and the links in them, in order. */

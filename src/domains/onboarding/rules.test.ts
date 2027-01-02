@@ -49,7 +49,7 @@ describe("foods", () => {
 	})
 
 	test("what is said along with a food is not one", () => {
-		expect(typedFoods("kiwi please, thank you, ever")).toEqual(["Kiwi"])
+		expect(typedFoods("kiwi please, thank you, ever, no eggs ever")).toEqual(["Kiwi", "Eggs"])
 		expect(typedFoods("anything with lactose, at all")).toEqual(["Lactose"])
 		expect(typedFoods("anything with nuts in it, passion fruit")).toEqual([
 			"Anything with nuts in it",
