@@ -63,9 +63,11 @@ export function EmptyRoom({ asked, onAsk }: { asked: boolean; onAsk(prompt: stri
 	)
 	return (
 		<div data-chat-empty className="flex flex-1 flex-col items-center justify-center gap-xl py-xl">
-			<div className="flex flex-col items-center gap-lg px-xl text-center">
+			<div className="flex max-w-full flex-col items-center gap-lg px-xl text-center">
 				<Hero dish={dish} />
-				<h2 className="text-balance text-title text-label-primary">{title}</h2>
+				<h2 className="max-w-full text-balance text-title text-label-primary [overflow-wrap:anywhere]">
+					{title}
+				</h2>
 			</div>
 			<Suggestions
 				asks={asks.map(({ says, icon }) => ({ id: says, says, icon }))}

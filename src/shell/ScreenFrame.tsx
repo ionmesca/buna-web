@@ -194,7 +194,8 @@ function DesktopBar({ title, tabs, actions, back }: BarProps) {
 					<span className="truncate">{title}</span>
 				</h1>
 			</div>
-			{tabs ? <div className="flex min-w-0 flex-1 items-center gap-xs">{tabs}</div> : null}
+			{/* Never narrower than the tabs: in a narrow card the search beside them gives way. */}
+			{tabs ? <div className="flex flex-1 items-center gap-xs">{tabs}</div> : null}
 			{actions ? (
 				<div data-end="actions" className="flex min-w-0 items-center gap-sm">
 					{actions}

@@ -233,6 +233,64 @@ describe("timers", () => {
 		await expect.poll(() => root.scrollWidth - root.clientWidth).toBeLessThanOrEqual(0)
 	})
 
+	test("phone: three timers stand two by two, and no button covers a length", async () => {
+		await page.viewport(360, 740)
+		await mount((app) => {
+			const { pancakes } = app.cook.recipes
+			const steps = app.fake.db.get(pancakes)?.steps as Array<Record<string, unknown>>
+			const timers = [
+				{ id: "a", label: "Potatoes", durationMinutes: 45 },
+				{ id: "b", label: "Chicken", durationMinutes: 15, durationMinMinutes: 12 },
+				{ id: "c", label: "Green beans", durationMinutes: 90 },
+			]
+			app.fake.db.patch(pancakes, { steps: [{ ...steps[0], timers }, ...steps.slice(1)] })
+			return { recipeId: pancakes }
+		})
+		const clear = () => {
+			for (const chip of page.getByRole("button", { name: /^Start / }).elements()) {
+				const start = chip.lastElementChild as Element
+				const words = document.createRange()
+				words.selectNodeContents(start.previousElementSibling as Element)
+				expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(
+					start.getBoundingClientRect().left,
+				)
+			}
+		}
+		await expect.poll(() => page.getByRole("button", { name: /^Start / }).elements().length).toBe(3)
+		clear()
+		await userEvent.click(page.getByRole("button", { name: /^Start Potatoes/ }))
+		await expect.poll(() => page.getByRole("button", { name: /^Start / }).elements().length).toBe(2)
+		clear()
+	})
+
+	test.each([30, 90, 120, 200])(
+		"a second tap on Start after %i ms does nothing more; a later press does",
+		async (gap) => {
+			await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
+			const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+			// The chips come in from where the test before left them, and its last press has to be over.
+			await wait(700)
+			const start = page.getByRole("button", { name: /^Start Second side/ })
+			const { right, top, height } = start.element().getBoundingClientRect()
+			const at = { clientX: right - 32, clientY: top + height / 2 }
+			const tap = () =>
+				document
+					.elementFromPoint(at.clientX, at.clientY)
+					?.dispatchEvent(new MouseEvent("click", { ...at, detail: 1, bubbles: true }))
+			tap()
+			await wait(gap)
+			tap()
+			await wait(600)
+			await expect.element(page.getByRole("button", { name: /^Pause Second side/ })).toBeVisible()
+			const other = page.getByRole("button", { name: /^Start First side/ })
+			await expect.element(other).toBeVisible()
+			await expect.element(counter()).toHaveTextContent("Step 4 of 5")
+			// The other one has moved under the finger, and a press of its own starts it.
+			tap()
+			await expect.element(page.getByRole("button", { name: /^Pause First side/ })).toBeVisible()
+		},
+	)
+
 	test("with reduced motion, two timers started back to back rest in their places at once", async () => {
 		await page.viewport(1440, 900)
 		await cdp().send("Emulation.setEmulatedMedia", {
@@ -490,7 +548,7 @@ describe("layers open from their controls", () => {
 		await userEvent.keyboard("{Escape}")
 		await expect.element(sheet).not.toBeInTheDocument()
 
-		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
+		await userEvent.keyboard("t")
 		await userEvent.click(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
 		const options = page.getByRole("dialog", { name: "Rest the batter" })
 		await userEvent.click(options.getByRole("button", { name: "Add 1 minute" }))
@@ -524,7 +582,7 @@ describe("layers open from their controls", () => {
 	test("desktop: a running timer's menu stops it; ✕ puts the cook down, timers and all", async () => {
 		await page.viewport(1440, 900)
 		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
-		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
+		await userEvent.keyboard("t")
 		await userEvent.click(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
 		// Esc closes the options and leaves Cook where it is.
 		await userEvent.keyboard("{Escape}")

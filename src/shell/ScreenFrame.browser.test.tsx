@@ -10,6 +10,7 @@ import { type AuthPort, BackendProvider, type BackendRuntime, realClock } from "
 import { createFakeBackend } from "@/backend/fake"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext } from "@/context"
+import { DemoApp } from "../../fixtures/household/demo-world"
 import { shellActions } from "./actions"
 import { ScreenFrame, type ScreenFrameProps } from "./ScreenFrame"
 
@@ -87,3 +88,20 @@ test("a room that can do things opens them from its name", async () => {
 	const plain = await onPhone({ title: "Chat" })
 	await expect.element(plain.getByRole("button", { name: "Chat" })).not.toBeInTheDocument()
 })
+
+test.each([1180, 1280, 1366])(
+	"at %i px, with a recipe beside the Library, its search leaves the tabs uncovered",
+	async (width) => {
+		await page.viewport(width, 800)
+		const path = "/library?read=baked-lemon-cheesecake"
+		await render(<DemoApp path={path} />)
+		const tab = page.getByRole("tab", { name: "Collections" })
+		await expect.element(tab).toBeVisible()
+		const search = page.getByRole("searchbox", { name: /Search/ })
+		await expect.element(search).toBeVisible()
+		const right = () => tab.element().getBoundingClientRect().right
+		await expect
+			.poll(() => search.element().getBoundingClientRect().left - right())
+			.toBeGreaterThan(0)
+	},
+)

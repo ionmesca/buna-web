@@ -42,7 +42,15 @@ export function HistoryDialog({
 				<DialogHeader>
 					<DialogTitle>History</DialogTitle>
 				</DialogHeader>
-				{sessions.status === "ready" && past.length === 0 ? (
+				{sessions.status === "error" ? (
+					<EmptyState
+						art="toast"
+						title="Couldn't load your chats"
+						message={sessions.error.message}
+						action={<Button onClick={sessions.retry}>Retry</Button>}
+						className="pt-6 pb-xl"
+					/>
+				) : sessions.status === "ready" && past.length === 0 ? (
 					<EmptyState
 						art="fortuneCookie"
 						title="No past chats yet"

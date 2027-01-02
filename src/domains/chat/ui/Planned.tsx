@@ -57,7 +57,7 @@ function Plate({ change, runId, undone }: { change: ChatChange; runId: string; u
 			</span>
 			<span
 				className={cn(
-					"line-clamp-2 text-balance text-subtitle-strong",
+					"line-clamp-2 text-balance text-subtitle-strong [overflow-wrap:anywhere]",
 					gone ? "text-label-secondary line-through" : "text-label-primary",
 				)}
 			>
