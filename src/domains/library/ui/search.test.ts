@@ -7,7 +7,7 @@ describe("the filter an address describes", () => {
 		const odd = {
 			food: ["fish", "fish", "stones"],
 			tags: ["quick", "quick"],
-			cuisines: ["Thai", "Thai"],
+			cuisines: ["Thai", "thai"],
 		}
 		expect(filterOf(odd)).toEqual({
 			...NO_FILTER,

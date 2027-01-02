@@ -216,7 +216,7 @@ const FACETS: Facets = {
 	maxMinutes: [20, 30, 45],
 	evening: true,
 	foods: [...FOODS],
-	cuisines: ["Greek", "Italian"],
+	cuisines: ["Fusion", "Greek", "Italian"],
 	tags: ["batch cooking", "quick", "vegetarian"],
 }
 const NOTHING: Facets = { maxMinutes: [], evening: false, foods: [], cuisines: [], tags: [] }

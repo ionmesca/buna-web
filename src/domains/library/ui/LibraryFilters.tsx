@@ -3,6 +3,7 @@
 import { AppliedFilters } from "@/design-system/components/AppliedFilters"
 import { FilterDrawer, useOffered } from "@/design-system/components/FilterDrawer"
 import { type Facets, type LibraryFilter, NO_FILTER } from "../browse"
+import { markOf } from "./FilterMark"
 import { chosen, filterGroups, labelOf, toggled } from "./filter-groups"
 
 interface FilterProps {
@@ -12,7 +13,10 @@ interface FilterProps {
 
 export function LibraryFilters({ facets, filter, onFilter }: FilterProps & { facets: Facets }) {
 	const on = chosen(filter)
-	const groups = filterGroups(facets, useOffered(on))
+	const groups = filterGroups(facets, useOffered(on)).map((group) => ({
+		...group,
+		options: group.options.map((option) => ({ ...option, mark: markOf(option.id) })),
+	}))
 	if (groups.length === 0) return null
 	return (
 		<FilterDrawer

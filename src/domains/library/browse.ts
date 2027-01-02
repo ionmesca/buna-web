@@ -7,12 +7,13 @@ import { formatDuration } from "@/lib/duration"
 import { FOODS, type Food, isFoodName, isMadeOf } from "./foods"
 import type { Collection, LibraryRecipe } from "./types"
 
-/** Native: case-insensitive substring over title, cuisine or any tag, active recipes only. */
+/** Native: substring over title, cuisine or any tag, active recipes only. Capitals don't count, and a hyphen is a
+ *  space: "tex-mex" finds Tex Mex, "one pan" finds "One-pan pasta". */
 export function matchesSearch(recipe: LibraryRecipe, query: string): boolean {
-	const needle = query.trim().toLocaleLowerCase()
-	if (!needle) return true
+	const plain = (text: string) => text.toLocaleLowerCase().replaceAll("-", " ")
+	const needle = plain(query).trim()
 	const hay = [recipe.title, recipe.cuisine ?? "", ...recipe.tags]
-	return hay.some((text) => text.toLocaleLowerCase().includes(needle))
+	return hay.some((text) => plain(text).includes(needle))
 }
 
 /** What ⌘K finds in the Library: recipes and collections (the kept shelves too) by the words typed,
@@ -51,6 +52,7 @@ export interface LibraryFilter {
 	evening?: boolean
 	/** Ids of FOODS. */
 	foods: string[]
+	/** Names of cuisines (`cuisineName`). */
 	cuisines: string[]
 	tags: string[]
 }
