@@ -20,5 +20,5 @@ full, and anyone can run their own copy.
   given one is asked on the sign-in page, never inside the app.
 - **After the first load.** The code comes once the app has started, and its failure is nobody's problem.
 
-**Consequence.** People who said no, or were never asked, aren't counted, and neither is what an agent does
-over its own connection. A new action needs nothing here: the page's list names it.
+**Consequence.** People who said no, or were never asked, aren't counted, and neither is what an agent does,
+through the browser or over its own connection. A new action needs nothing here: the page's list names it.

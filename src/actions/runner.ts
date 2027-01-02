@@ -90,7 +90,7 @@ export interface RunOptions {
 export interface Runner {
 	readonly registry: Registry
 	run(name: string, input: unknown, options: RunOptions): Promise<ActionResult>
-	/** Told of every action that worked (src/app/visits.ts). */
+	/** Told of every action a person did that worked, and no agent's (src/app/visits.ts). */
 	onDone?: (name: string, input: unknown) => void
 }
 
@@ -275,7 +275,7 @@ export function createRunner(deps: RunnerDeps): Runner {
 			})
 			if (ack) deps.acks?.show(ack)
 			else if (pending) deps.acks?.dismiss?.(operationId)
-			if (result.ok) runner.onDone?.(name, raw)
+			if (result.ok && options.source !== "webmcp") runner.onDone?.(name, raw)
 			return result
 		},
 	}

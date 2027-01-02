@@ -113,6 +113,7 @@ export function countVisits({ page, router, runner, billing }: VisitsDeps): void
 		}
 	}
 	router.subscribe("onResolved", arrived)
-	if (router.state.status === "idle") arrived()
+	// Idle is also what it is before its first page.
+	if (router.state.resolvedLocation && router.state.status === "idle") arrived()
 	document.body.append(frame)
 }

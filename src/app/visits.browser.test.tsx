@@ -22,11 +22,11 @@ function counting(address: string) {
 	const at = (to: string) => {
 		const [path = "/", query] = to.split("?")
 		const matches = router.matchRoutes(path, {})
-		state = {
-			status: "idle",
-			matches,
-			location: { pathname: path, search: Object.fromEntries(new URLSearchParams(query)) },
+		const location = {
+			pathname: path,
+			search: Object.fromEntries(new URLSearchParams(query)),
 		}
+		state = { status: "idle", matches, location, resolvedLocation: location }
 		for (const run of arrivals) run()
 	}
 	let state: unknown

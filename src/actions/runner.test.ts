@@ -123,11 +123,13 @@ test("a write that lands returns its summary, its run id and the operation id, a
 	expect(checked(items.limes)).toBe(true)
 })
 
-test("whoever listens for finished actions hears of the ones that worked, and only those", async () => {
+test("whoever listens for finished actions hears of what a person did and worked, and only that", async () => {
 	const { runner, items } = setup([toggleDef()])
 	runner.onDone = vi.fn()
 	const input = { itemId: items.limes, checked: true }
 	await runner.run("check_item", { ...input, checked: "yes" }, { source: "pointer" })
+	expect(runner.onDone).not.toHaveBeenCalled()
+	await runner.run("check_item", input, { source: "webmcp" })
 	expect(runner.onDone).not.toHaveBeenCalled()
 	await runner.run("check_item", input, { source: "pointer" })
 	expect(runner.onDone).toHaveBeenCalledExactlyOnceWith("check_item", input)
