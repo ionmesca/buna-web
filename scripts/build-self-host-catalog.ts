@@ -52,6 +52,9 @@ if (!dir) {
 const defined = <T extends object>(value: T) =>
 	Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
 
+const rounded = (value: number | undefined, decimals: number) =>
+	value == null ? undefined : Number(value.toFixed(decimals))
+
 /** The checked name, amount and unit beside the line; "piece" is how the records say "just count them". */
 const ingredient = (item: CatalogRecord["ingredients"][number]) =>
 	defined({
@@ -102,7 +105,12 @@ const recipes = [...new Set([...published, ...added])]
 			source: defined({ url: record.source.url, label: record.source.name }),
 			imageUrl: `${PHOTOS}/${record.slug}.webp`,
 			nutrition: n
-				? defined({ calories: n.kcal, proteinG: n.proteinG, carbsG: n.carbsG, fatG: n.fatG })
+				? defined({
+						calories: rounded(n.kcal, 0),
+						proteinG: rounded(n.proteinG, 1),
+						carbsG: rounded(n.carbsG, 1),
+						fatG: rounded(n.fatG, 1),
+					})
 				: undefined,
 		})
 	})
