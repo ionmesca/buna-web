@@ -188,12 +188,12 @@ export function ReadBody(props: Props) {
 						) : undefined
 					}
 				/>
-				<YoullNeed tools={recipe.tools} lens={lens} />
 				{recipe.ingredients.length > 0 ? (
 					<Ingredients recipe={recipe} state={state} lens={lens} onPickLens={pickLens} />
 				) : (
 					<MacroBar nutrition={recipe.nutrition} />
 				)}
+				<YoullNeed tools={recipe.tools} lens={lens} />
 				<Steps recipe={recipe} lens={lens} scale={state.scale} />
 				<GoodToKnow tips={recipe.tips} lens={lens} />
 				<Cooked

@@ -1,5 +1,5 @@
-// "You'll need": only what can stop a cook, before they start. A tin or a machine the steps can't do
-// without, with its size; never a bowl, a knife, a pan or the oven (decision
+// "You'll need": only what can stop a cook, right before the steps. A tin or a machine they can't
+// do without, with its size; never a bowl, a knife, a pan or the oven (decision
 // 2027-01-02-tools-a-recipe-needs). Most recipes have nothing to say here, and say nothing.
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import type { UnitsLens } from "@/domains/measure"

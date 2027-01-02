@@ -286,6 +286,13 @@ test("You'll need names only the tools a cook can't do without", async () => {
 	await expect
 		.element(screen.getByRole("region", { name: "You'll need" }).getByRole("listitem"))
 		.toMatchTextContent(/^Cake tin 3 × (20 cm|8 inch)$/)
+	// Between the ingredients and the steps.
+	const headings = screen.getByRole("heading", { level: 2 }).elements()
+	expect(headings.map((each) => each.textContent).slice(0, 3)).toEqual([
+		"Ingredients",
+		"You'll need",
+		"Steps",
+	])
 	await screen.unmount()
 	harness.fake.db.patch(stew, { kitchenTools: [pan] })
 	const plain = await open(stew)
