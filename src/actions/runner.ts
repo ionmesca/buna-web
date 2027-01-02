@@ -90,6 +90,8 @@ export interface RunOptions {
 export interface Runner {
 	readonly registry: Registry
 	run(name: string, input: unknown, options: RunOptions): Promise<ActionResult>
+	/** Told of every action that worked (src/app/visits.ts). */
+	onDone?: (name: string, input: unknown) => void
 }
 
 type Ending = Done | { ok: false; code: string; message: string; outcome: Outcome }
@@ -236,7 +238,7 @@ async function execute(
 export function createRunner(deps: RunnerDeps): Runner {
 	const clock = deps.clock ?? realClock
 	const newOperationId = deps.newOperationId ?? (() => crypto.randomUUID())
-	return {
+	const runner: Runner = {
 		registry: deps.registry,
 		async run(name, raw, options) {
 			const operationId = options.operationId ?? newOperationId()
@@ -273,7 +275,9 @@ export function createRunner(deps: RunnerDeps): Runner {
 			})
 			if (ack) deps.acks?.show(ack)
 			else if (pending) deps.acks?.dismiss?.(operationId)
+			if (result.ok) runner.onDone?.(name, raw)
 			return result
 		},
 	}
+	return runner
 }
