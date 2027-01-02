@@ -10,12 +10,12 @@
   },
   "framework": "vite",
   "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "VITE_BUNA_AUTH=same-origin bun run check-dist",
+  "buildCommand": "VITE_BUNA_AUTH=same-origin VITE_BUNA_TROUBLE=on bun run check-dist",
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/auth/(.*)", "destination": "/api/auth" },
     {
-      "source": "/((?!api/|assets/|fonts/|art/|icons/|config\\.js|theme\\.js|last-screen\\.js|\\.well-known/|manifest\\.webmanifest).*)",
+      "source": "/((?!api/|assets/|fonts/|art/|icons/|config\\.js|theme\\.js|last-screen\\.js|trouble\\.js|\\.well-known/|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ],
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "source": "/(config|theme|last-screen).js",
+      "source": "/(config|theme|last-screen|trouble).js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {

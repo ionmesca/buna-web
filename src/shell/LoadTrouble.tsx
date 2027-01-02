@@ -34,6 +34,7 @@ function say(kind: keyof typeof LOAD_TROUBLE | null) {
 export function couldNotOpen(close: () => void) {
 	return (error: unknown) => {
 		close()
+		globalThis.bunaTrouble?.("said", error)
 		say(isChunkLoadError(error) && navigator.onLine ? "updated" : "other")
 	}
 }

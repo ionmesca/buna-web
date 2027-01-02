@@ -162,7 +162,10 @@ async function attempt(
 	} catch (error) {
 		if (error instanceof NotSentError) return CANCELLED
 		if (base.signal.aborted) return backend.dispatched ? UNKNOWN : CANCELLED
-		if (!backend.dispatched) return refusal("server_error", ERROR_COPY.generic, "not_sent")
+		if (!backend.dispatched) {
+			globalThis.bunaTrouble?.("said", error)
+			return refusal("server_error", ERROR_COPY.generic, "not_sent")
+		}
 		const { code, message, outcome, resource } = toUserFacingError(error)
 		return { ...refusal(code, message, outcome), ...(resource ? { resource } : {}) }
 	} finally {
@@ -213,6 +216,7 @@ async function execute(
 	if ("error" in loaded) {
 		const run = { def, input, source: base.source }
 		if (isChunkLoadError(loaded.error) && deps.updated?.(run)) return APP_UPDATED
+		globalThis.bunaTrouble?.("said", loaded.error)
 		return refusal("load_failed", ERROR_COPY.generic, "not_sent")
 	}
 	const handler = loaded.handler
