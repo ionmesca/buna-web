@@ -1,0 +1,2104 @@
+{
+  "apple-fritter-bread": {
+    "summary": "A soft vanilla loaf cake layered with cinnamon brown sugar apples, finished with a thin vanilla glaze. It tastes like an apple fritter you can slice.",
+    "meal": "desserts",
+    "minutes": 105,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "asparagus-linguine-lemon-mint": {
+    "summary": "A spring pasta for two: linguine and asparagus tossed in nutty brown butter infused with mint, finished with lemon, black pepper and Grana Padano. On the table in about 15 minutes.",
+    "meal": "dinner",
+    "minutes": 15,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": []
+  },
+  "baby-blueberry-muffins-blw": {
+    "summary": "Soft mini muffins of blended oats, banana, Greek yogurt and egg, scented with cardamom and lemon and studded with blueberries. No added sugar or salt, sized for little hands.",
+    "meal": "snacks",
+    "minutes": 40,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "baked-shrimp-cakes": {
+    "summary": "Small, soft prawn and tofu cakes with finely chopped vegetables, garlic and ginger, baked rather than fried. Made for babies and toddlers, and good for grown-ups too.",
+    "meal": "lunch",
+    "minutes": 30,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["crustaceans", "soya", "sesame", "egg"],
+    "mayContain": []
+  },
+  "baked-turkey-meatballs": {
+    "summary": "Small turkey meatballs with onion, garlic, basil and oregano, baked on a tray instead of fried. Toss them in marinara for pasta, or serve them as a starter.",
+    "meal": "dinner",
+    "minutes": 45,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg"],
+    "mayContain": ["soya", "milk", "sesame"]
+  },
+  "banana-bread": {
+    "summary": "A big, soft family banana loaf made with creamed butter and soured milk, with walnuts and chocolate chips if you like. A good way to use up very ripe bananas.",
+    "meal": "desserts",
+    "minutes": 115,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk", "nuts"],
+    "mayContain": ["soya", "sulphites"]
+  },
+  "beef-plov": {
+    "summary": "A one-pot beef and rice pilaf, the Ukrainian take on an Uzbek classic: seared chuck braised with onion, carrot and warm spices, then steamed under long-grain rice with a whole head of garlic. Feeds a crowd.",
+    "meal": "dinner",
+    "minutes": 105,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "beef-pork-patties-mushroom-gravy": {
+    "summary": "Salisbury-style patties of beef and pork mince with Parmesan and breadcrumbs, browned and then simmered in a gravy of slow-cooked onion and mushrooms. Good over mash.",
+    "meal": "dinner",
+    "minutes": 55,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "egg", "milk", "fish", "soya"],
+    "mayContain": ["celery"]
+  },
+  "beef-rendang": {
+    "summary": "Beef simmers with a fragrant chile, leaf and spice paste as coconut milk reduces into a deep, dark coating. This Padang-style version is cooked until the oil separates and the beef is tender.",
+    "meal": "dinner",
+    "minutes": 270,
+    "diets": ["gluten-free", "dairy-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "beef-stew": {
+    "summary": "Chunks of well-marbled chuck browned hard, then braised in the oven with red wine, broth and a little balsamic until they fall apart, with carrots and baby potatoes added for the last hour. Even better made a day ahead.",
+    "meal": "dinner",
+    "minutes": 240,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["gluten", "sulphites"],
+    "mayContain": ["celery"]
+  },
+  "beef-stroganoff": {
+    "summary": "Quick-seared strips of sirloin in a mushroom and onion sauce made silky with cream and sour cream, with a little Worcestershire and Dijon for depth. Ready in about half an hour.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["milk", "gluten", "mustard", "fish", "egg"],
+    "mayContain": ["celery", "sulphites"]
+  },
+  "blue-cheeseburger-shoestring-fries": {
+    "summary": "Juicy beef and pancetta burgers seared hard in a hot pan, topped with melting blue cheese and slow-cooked sweet onions, with a pile of thin garlic-salted fries on the side.",
+    "meal": "dinner",
+    "minutes": 60,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "milk", "egg", "mustard", "fish"],
+    "mayContain": ["sesame", "soya", "sulphites"]
+  },
+  "braised-cabbage-chicken-potatoes": {
+    "summary": "A Russian one-pot supper for when you cannot choose between braised cabbage and braised potatoes: both go in, with chicken, onion, carrot, tomato paste and a little smoked paprika.",
+    "meal": "dinner",
+    "minutes": 55,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "braised-red-cabbage-sausages-and-apples": {
+    "summary": "Browned sausages braise in one pan with apple wedges, onion and shredded red cabbage, sharpened with red wine vinegar and a little maple syrup. Ready in about 40 minutes.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["nut-free"],
+    "contains": [],
+    "mayContain": ["gluten", "celery", "mustard", "milk", "sulphites"]
+  },
+  "bubur-ayam": {
+    "summary": "Rice porridge with spiced chicken broth and fried shredded chicken, served with crunchy toppings and sauces.",
+    "meal": "breakfast",
+    "minutes": 75,
+    "diets": ["no pork or alcohol"],
+    "contains": ["gluten", "peanuts", "soya", "nuts", "crustaceans"],
+    "mayContain": ["egg", "milk", "celery"]
+  },
+  "cabbage-roll-casserole": {
+    "summary": "All the flavour of stuffed cabbage rolls with none of the rolling: soft cabbage layered with beef, rice and a paprika tomato sauce, then baked under melted mozzarella.",
+    "meal": "dinner",
+    "minutes": 60,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["celery"]
+  },
+  "caponata-siciliana": {
+    "summary": "A lighter Sicilian caponata: aubergine, onion and pepper pan-fried, not deep-fried, then simmered with celery, olives and tomato in a sweet and sour sauce, with basil and toasted pine nuts.",
+    "meal": "lunch",
+    "minutes": 35,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["celery", "gluten"],
+    "mayContain": ["sulphites", "nuts"]
+  },
+  "carbonara-recipetin": {
+    "summary": "Carbonara the Roman way, with no cream: crisp guanciale, eggs and Parmigiano stirred through hot spaghetti with a splash of pasta water until the sauce turns smooth. Ready in 20 minutes.",
+    "meal": "dinner",
+    "minutes": 20,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "carrot-cake-candied-pecans": {
+    "summary": "A four-layer carrot cake with pineapple and coconut in the crumb, stacked with cream cheese frosting, cinnamon-sugar candied pecans and a brown sugar butterscotch. A weekend project that keeps well for days.",
+    "meal": "desserts",
+    "minutes": 220,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk", "nuts"],
+    "mayContain": ["sulphites"]
+  },
+  "cheesy-mushroom-omelette": {
+    "summary": "A two-egg omelette folded over golden fried mushrooms, grated cheddar and parsley. Breakfast or a light supper for one, on the table in about 15 minutes.",
+    "meal": "breakfast",
+    "minutes": 15,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "milk"],
+    "mayContain": []
+  },
+  "chewy-dairy-free-chocolate-chip-cookies": {
+    "summary": "Big, chewy chocolate chip cookies made with olive oil instead of butter, sweetened with coconut sugar and built on oat and almond flour. Chill the dough for at least 2 hours before baking.",
+    "meal": "desserts",
+    "minutes": 150,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["egg", "nuts", "gluten"],
+    "mayContain": ["milk", "soya"]
+  },
+  "chewy-pumpkin-cookies": {
+    "summary": "Dense, chewy pumpkin cookies made with browned butter, honey and pumpkin pie spice, rolled in cinnamon sugar. Blotting the pumpkin dry is what keeps them chewy rather than cakey.",
+    "meal": "desserts",
+    "minutes": 80,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["milk", "egg", "gluten"],
+    "mayContain": []
+  },
+  "chicken-biryani": {
+    "summary": "Hyderabadi-style dum biryani: chicken thighs marinated in yoghurt and spice, layered with half-cooked basmati, golden onions and herbs, drizzled with saffron milk, then sealed and steamed. A weekend project for six.",
+    "meal": "dinner",
+    "minutesAtLeast": 300,
+    "diets": ["gluten-free", "no pork or alcohol"],
+    "contains": ["peanuts", "milk"],
+    "mayContain": []
+  },
+  "chicken-bone-broth-congee": {
+    "summary": "Jasmine rice simmered slowly in chicken bone broth with ginger and garlic until creamy, with poached chicken thigh shredded back in. Pile on eggs, spring onion and a drizzle of chilli or sesame oil.",
+    "meal": "dinner",
+    "minutes": 85,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "sesame"],
+    "mayContain": ["celery", "gluten", "soya"]
+  },
+  "chicken-congee": {
+    "summary": "Short grain rice pressure-cooked in chicken broth with ginger until thick and silky, then finished with tender marinated chicken, spring onion and a little sesame oil. Gentle, warming and good any time of day.",
+    "meal": "breakfast",
+    "minutes": 40,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "sesame"],
+    "mayContain": ["celery", "sulphites", "milk"]
+  },
+  "chicken-piccata": {
+    "summary": "Thin chicken cutlets dusted in flour and fried golden in butter and olive oil, then served in a quick pan sauce of broth, lemon and capers. Dinner in about 25 minutes.",
+    "meal": "dinner",
+    "minutes": 25,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["celery"]
+  },
+  "chicken-thighs-sweet-potato-mash": {
+    "summary": "Herb and paprika chicken thighs roasted on a bed of sweet potato, onion and garlic, which then becomes a silky mash with the pan juices. One tin, easy, a little bit fancy.",
+    "meal": "dinner",
+    "minutes": 55,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["celery", "gluten"]
+  },
+  "chickpea-spinach-coconut-curry": {
+    "summary": "Chickpeas and spinach simmered in coconut cream with a hand-pounded paste of ginger, shallot, garlic, chilli, coriander and lime peel. Serve it with rice and a spoon of yogurt.",
+    "meal": "dinner",
+    "minutes": 35,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "chickpea-spinach-tofu-curry": {
+    "summary": "A smoky chickpea and tomato curry with spinach, topped with crisp tamari tofu and a lemony cashew cream. Plant-based, filling and good for the week's lunches.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["soya", "nuts", "sesame"],
+    "mayContain": ["celery", "gluten"]
+  },
+  "chocolate-chickpea-truffles": {
+    "summary": "Fudgy truffles of chickpeas, dates, peanut butter and cocoa blitzed smooth, then dipped in dark chocolate with cacao nibs and a little salt. No baking, just a food processor and the fridge.",
+    "meal": "desserts",
+    "minutes": 60,
+    "diets": ["vegetarian", "gluten-free", "no pork or alcohol"],
+    "contains": ["peanuts"],
+    "mayContain": ["nuts", "milk", "soya", "sulphites"]
+  },
+  "chocolate-tahini-date-fudge-cake": {
+    "summary": "A light, fudgy chocolate cake made with dates, tahini and ground almonds and lifted with whisked eggs, with no flour. A tahini chocolate topping and sesame seeds finish it.",
+    "meal": "desserts",
+    "minutes": 110,
+    "diets": ["vegetarian", "gluten-free", "no pork or alcohol"],
+    "contains": ["soya", "sesame", "nuts", "egg"],
+    "mayContain": ["milk", "sulphites"]
+  },
+  "ciorba-radauteana": {
+    "summary": "A Romanian chicken soup from Bucovina, enriched with sour cream and egg yolks, soured with vinegar and finished with plenty of garlic and parsley. It tastes like tripe soup, made with chicken.",
+    "meal": "lunch",
+    "minutes": 75,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk", "egg", "celery"],
+    "mayContain": ["sulphites"]
+  },
+  "classic-chocolate-chip-cookies": {
+    "summary": "Melted-butter chocolate chip cookies with crisp edges and soft, chewy middles, deepened with vanilla bean paste and an optional pinch of espresso. No mixer needed.",
+    "meal": "desserts",
+    "minutes": 55,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": ["soya"]
+  },
+  "classic-french-crepes": {
+    "summary": "Thin, golden French crêpes from a smooth batter of flour, eggs, milk and melted butter, rested for an hour before cooking. Serve them with sugar and lemon, jam or chocolate spread.",
+    "meal": "desserts",
+    "minutes": 100,
+    "diets": ["vegetarian", "nut-free"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "coltunasi-cu-branza": {
+    "summary": "Moldovan homemade dumplings: little triangles of egg dough filled with fresh curd cheese, boiled until they float, then tossed with golden fried onion. Serve them warm with sour cream.",
+    "meal": "dinner",
+    "minutes": 80,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "coltunasi-cu-visine": {
+    "summary": "Moldovan sweet dumplings: soft half-moons of egg dough around a sugared sour cherry filling, boiled until they float. Eat them warm with a dusting of icing sugar.",
+    "meal": "desserts",
+    "minutes": 90,
+    "diets": ["vegetarian", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg"],
+    "mayContain": []
+  },
+  "copycat-cinnabon-cinnamon-rolls": {
+    "summary": "Big, soft cinnamon rolls in the style of the mall bakery: an enriched yeast dough rolled around butter, brown sugar and cinnamon, baked golden and spread with cream cheese frosting while warm.",
+    "meal": "breakfast",
+    "minutes": 150,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "cottage-cheese-bagels": {
+    "summary": "Quick bagels from blended cottage cheese and self-raising flour, rolled into rings, brushed with egg and baked under a coat of sesame seeds. No rising and no boiling, so they are ready in about 35 minutes.",
+    "meal": "breakfast",
+    "minutes": 35,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk", "egg", "sesame"],
+    "mayContain": []
+  },
+  "crab-and-egg-toast": {
+    "summary": "Shredded crab sticks, grated boiled egg and cherry tomatoes piled on pan-toasted bread spread with avocado. A quick lunch for one, ready in minutes once the eggs are boiled.",
+    "meal": "lunch",
+    "minutes": 5,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "fish", "egg", "milk"],
+    "mayContain": ["crustaceans", "sesame"]
+  },
+  "crispy-sardine-spaghetti": {
+    "summary": "Spaghetti tossed in golden garlic and chilli oil with parsley and Parmigiano, topped with tinned sardines baked until crisp and a little lemon zest. A store-cupboard supper for two.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["fish", "gluten", "milk"],
+    "mayContain": []
+  },
+  "date-caramel-mini-cakes": {
+    "summary": "No-bake mini cakes with a soft almond flour base, a thick date and almond butter caramel and a dark chocolate coat topped with pecans. Sweetened with dates and a little maple syrup.",
+    "meal": "desserts",
+    "minutes": 200,
+    "diets": ["vegetarian", "gluten-free", "no pork or alcohol"],
+    "contains": ["nuts"],
+    "mayContain": ["milk", "soya", "sulphites"]
+  },
+  "date-chocolate-cottage-cheese-scones": {
+    "summary": "Soft, quick scones made with cottage cheese and olive oil instead of butter, studded with chopped dates and dark chocolate. Mixed in one bowl and baked in under 20 minutes.",
+    "meal": "breakfast",
+    "minutes": 27,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["milk", "egg", "gluten"],
+    "mayContain": ["soya", "sulphites"]
+  },
+  "easy-beef-stir-fry": {
+    "summary": "Thin strips of flank steak seared fast with broccoli, onion and red pepper, then tossed in a glossy soy, honey and ginger sauce. Dinner in half an hour.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["soya", "gluten"],
+    "mayContain": ["sulphites"]
+  },
+  "easy-breakfast-frittata": {
+    "summary": "A creamy egg frittata with crisp bacon, soft onion, tomato, wilted spinach and cheddar, started on the hob and finished in the oven. One pan feeds eight.",
+    "meal": "breakfast",
+    "minutes": 35,
+    "diets": ["gluten-free", "nut-free"],
+    "contains": ["egg", "milk"],
+    "mayContain": []
+  },
+  "egg-fried-rice-edamame": {
+    "summary": "Leftover brown rice fried with egg, carrot, spring onion and bright green edamame, seasoned with a little soy sauce. A light side that takes 20 minutes.",
+    "meal": "sides",
+    "minutes": 20,
+    "diets": ["vegetarian", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "soya", "gluten"],
+    "mayContain": []
+  },
+  "fish-tacos": {
+    "summary": "White fish rubbed with cumin, paprika and lime, grilled until it catches at the edges, then flaked into warm tortillas with soured cream, lime-dressed red cabbage, tomato and avocado. Ready in half an hour.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["fish", "milk"],
+    "mayContain": ["gluten"]
+  },
+  "flourless-pumpkin-bars": {
+    "summary": "Soft, spiced pumpkin bars made with cashew butter instead of flour, so they bake up tender and a little fudgy. A tangy cream cheese frosting goes on once they are cold.",
+    "meal": "desserts",
+    "minutes": 135,
+    "diets": ["vegetarian", "gluten-free", "no pork or alcohol"],
+    "contains": ["nuts", "egg", "milk"],
+    "mayContain": ["peanuts", "soya"]
+  },
+  "french-boeuf-bourguignon": {
+    "summary": "Beef, bacon, carrots, pearl onions and mushrooms braised in red wine, with a thick sauce.",
+    "meal": "dinner",
+    "minutesAtLeast": 870,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["celery", "sulphites"]
+  },
+  "french-bouillabaisse": {
+    "summary": "Chunks of Mediterranean fish cook in a tomato and fennel broth with optional mussels. Potato-based rouille and crisp baguette slices complete the soup.",
+    "meal": "dinner",
+    "minutes": 120,
+    "diets": ["nut-free"],
+    "contains": ["fish", "molluscs", "egg", "gluten"],
+    "mayContain": ["celery", "milk", "sulphites"]
+  },
+  "french-cassoulet": {
+    "summary": "White beans bake with pork, garlic sausage and chicken or duck beneath a brown crust. An overnight soak and slow cooking make this a dish to plan ahead.",
+    "meal": "dinner",
+    "minutes": 760,
+    "diets": ["nut-free"],
+    "contains": ["celery"],
+    "mayContain": ["gluten", "milk", "soya", "mustard"]
+  },
+  "french-coq-au-vin": {
+    "summary": "Skinless chicken braises with red wine, smoked bacon and shallots. Golden mushrooms and a flour-and-butter thickener finish the sauce.",
+    "meal": "dinner",
+    "minutes": 105,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "milk", "sulphites"],
+    "mayContain": ["celery"]
+  },
+  "french-creme-brulee": {
+    "summary": "Vanilla custard bakes gently in a water bath and chills until set, then a blowtorch gives it a thin, crackling caramel top.",
+    "meal": "desserts",
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk", "egg"],
+    "mayContain": []
+  },
+  "french-croissants": {
+    "summary": "A three-day laminated bake: make and rest the dough, fold in European-style butter, then shape, proof and bake twelve croissants. This is a demanding project with long resting periods.",
+    "meal": "breakfast",
+    "minutes": 3330,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk", "egg"],
+    "mayContain": []
+  },
+  "french-croque-monsieur": {
+    "summary": "A French ham-and-cheese sandwich layered with thick béchamel and Dijon, browned in a skillet, then baked and broiled under a cheese topping.",
+    "meal": "lunch",
+    "minutesAtLeast": 33,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "milk", "mustard"],
+    "mayContain": []
+  },
+  "french-gratin-dauphinois": {
+    "summary": "Thin layers of starchy potato bake slowly in cream, butter and garlic under a bubbling cheese top. This version adds cheese, which the traditional gratin leaves out.",
+    "meal": "sides",
+    "minutesAtLeast": 105,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "french-hachis-parmentier": {
+    "summary": "Beef, carrots and onions simmer in red wine and broth beneath mashed potatoes enriched with cream, egg yolks and Gruyère. Bake until the top browns and the filling bubbles.",
+    "meal": "dinner",
+    "minutesAtLeast": 115,
+    "diets": ["nut-free"],
+    "contains": ["milk", "egg", "mustard"],
+    "mayContain": ["celery", "gluten", "sulphites"]
+  },
+  "french-madeleines": {
+    "summary": "Small shell-shaped cakes with lemon and vanilla, baked until springy and best eaten warm and fresh.",
+    "meal": "snacks",
+    "minutes": 90,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "french-pain-au-chocolat": {
+    "summary": "Chocolate is rolled inside a dough with three butter folds. Allow time for the long refrigerator rests before shaping, proofing and baking sixteen pastries.",
+    "meal": "breakfast",
+    "minutesAtLeast": 785,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "milk", "egg"],
+    "mayContain": ["soya", "nuts"]
+  },
+  "french-pain-perdu": {
+    "summary": "Thick brioche slices soak briefly in a vanilla egg mixture, then cook in butter until golden outside and custardy within.",
+    "meal": "breakfast",
+    "minutes": 20,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "gluten", "milk"],
+    "mayContain": []
+  },
+  "french-pommes-anna": {
+    "summary": "Three layers of thin potato rounds are arranged in overlapping spirals and baked with clarified butter. Rest the cake briefly before turning it onto a plate to reveal its browned face.",
+    "meal": "sides",
+    "minutes": 140,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "french-pot-au-feu": {
+    "summary": "Four beef cuts simmer gently with aromatics, then root vegetables and cabbage cook in the strained broth. Serve the broth first, followed by the tender meat and vegetables.",
+    "meal": "dinner",
+    "minutes": 285,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "celery", "mustard"],
+    "mayContain": ["milk", "egg", "soya", "sesame", "sulphites"]
+  },
+  "french-puree-de-pommes-de-terre": {
+    "summary": "Silky potato purée enriched with butter, hot milk, cream and a little truffle oil. Keep some creamy milk back; the potatoes may not need it all.",
+    "meal": "sides",
+    "minutes": 55,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "french-ratatouille": {
+    "summary": "This Provençal stew softens eggplant, summer squash and peppers in separate batches before they finish in a thick tomato sauce. Make it a day ahead, then serve it slightly chilled or at room temperature.",
+    "meal": "dinner",
+    "minutes": 70,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "french-salade-de-lentilles": {
+    "summary": "Green lentils, softened red onion, citrus and a cumin-mango chutney dressing make a bright salad with tomatoes, spinach and coriander.",
+    "meal": "lunch",
+    "minutes": 25,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["gluten", "mustard", "sulphites"]
+  },
+  "french-salade-de-pommes-de-terre": {
+    "summary": "New potatoes are tossed with shallots, optional capers and cornichons, olive oil, vinegar, mayonnaise and parsley.",
+    "meal": "sides",
+    "minutes": 40,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["egg"],
+    "mayContain": ["mustard", "sulphites"]
+  },
+  "french-salade-nicoise": {
+    "summary": "Dress potatoes, crisp beans and Little Gem lettuce with mustard and reserved tuna oil, then add tomatoes, soft-boiled eggs and flaked tuna. An anchovy in the dressing is optional.",
+    "meal": "lunch",
+    "minutesAtLeast": 35,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["fish", "egg", "mustard", "gluten"],
+    "mayContain": ["sulphites"]
+  },
+  "french-soupe-a-l-oignon": {
+    "summary": "Slow-cooked onions turn sweet and golden before simmering with sherry and stock. Toast, Gruyère and chives make each bowl a rich, bubbling meal.",
+    "meal": "dinner",
+    "minutes": 140,
+    "diets": ["nut-free"],
+    "contains": ["fish", "milk"],
+    "mayContain": ["gluten", "sulphites"]
+  },
+  "french-steak-frites": {
+    "summary": "Serve seared steak and crisp fries with a green peppercorn cream sauce. The fries cook in one pot while you prepare the sauce.",
+    "meal": "dinner",
+    "minutes": 95,
+    "diets": [],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["peanuts", "celery"]
+  },
+  "french-tapenade": {
+    "summary": "Black and Kalamata olives, figs, capers, mint and anchovy make a thick, savory spread with sweet and briny notes.",
+    "meal": "snacks",
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["fish", "gluten"],
+    "mayContain": ["sulphites", "sesame"]
+  },
+  "french-tarte-tatin": {
+    "summary": "An upside-down apple tart with dark caramel and a crisp puff-pastry base.",
+    "meal": "desserts",
+    "minutes": 155,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["egg"]
+  },
+  "french-tian-provencal": {
+    "summary": "Rows of zucchini, eggplant and tomatoes bake slowly over thyme-scented onions until tender and browned. Good warm, even better at room temperature.",
+    "meal": "dinner",
+    "minutes": 105,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "funfetti-cake": {
+    "summary": "Two tender vanilla layers flecked with rainbow sprinkles, filled with whipped cream and covered in a light whipped white chocolate ganache. Start the frosting the night before.",
+    "meal": "desserts",
+    "minutesAtLeast": 480,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": ["soya", "nuts"]
+  },
+  "gado-gado": {
+    "summary": "Tender greens, sprouts and potato meet crisp tempeh, boiled egg and warm peanut dressing, with fresh cucumber for crunch. This version takes a shortcut with store-bought Thai red curry paste.",
+    "meal": "lunch",
+    "minutes": 30,
+    "diets": ["dairy-free", "no pork or alcohol"],
+    "contains": ["crustaceans", "egg", "peanuts", "soya"],
+    "mayContain": ["gluten"]
+  },
+  "garlic-ginger-chicken": {
+    "summary": "Chicken thighs brushed with a glaze of coconut aminos, garlic, ginger and lime, baked, then glazed again and given a minute under the grill. About half an hour, mostly hands-off.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "gennaro-family-lasagne": {
+    "summary": "Gennaro Contaldo's lasagne for a crowd: his slow-cooked family ragù layered with fresh pasta, a Parmesan white sauce scented with nutmeg, torn mozzarella and more Parmesan, baked under foil until bubbling.",
+    "meal": "dinner",
+    "minutes": 75,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "milk", "egg", "sulphites"],
+    "mayContain": []
+  },
+  "gennaro-family-ragu": {
+    "summary": "Gennaro Contaldo's Sunday ragù from the Amalfi Coast: chunks of beef, pork ribs and sausages browned hard, then cooked slowly for two hours with wine, tomatoes and a whole bunch of basil.",
+    "meal": "dinner",
+    "minutes": 155,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["sulphites"],
+    "mayContain": ["gluten"]
+  },
+  "gennaro-spaghetti-carbonara": {
+    "summary": "Gennaro Contaldo's Roman carbonara: crisp guanciale, spaghetti and a sauce of egg yolks, pecorino and pasta water, with no cream. Ready in about 25 minutes.",
+    "meal": "dinner",
+    "minutes": 25,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "german-potato-dumplings": {
+    "summary": "Soft potato and parsnip dumplings made from scratch, served with a buttery mushroom and thyme gravy.",
+    "meal": "dinner",
+    "minutes": 75,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": ["celery"]
+  },
+  "greek-tzatziki": {
+    "summary": "Thick Greek yogurt with grated cucumber, garlic, olive oil, a splash of vinegar and fresh dill. Rest it overnight if you can, then serve it cold with warm pita.",
+    "meal": "snacks",
+    "minutes": 15,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "gulasch-mit-bandnudeln": {
+    "summary": "A simple German beef goulash: browned chunks of beef simmered for two hours with onion, carrot, garlic and tomato paste in beef broth, then tossed with wide ribbon noodles. A family dish children like too.",
+    "meal": "dinner",
+    "minutes": 130,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": ["egg", "celery", "mustard"]
+  },
+  "hackfleisch-lauch-spaetzle": {
+    "summary": "Browned mince with onion and leek in a creamy sauce of stock, cream and two kinds of soft cheese, with soft spätzle folded through. A one-pan supper children like.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "egg", "milk", "mustard"],
+    "mayContain": ["celery"]
+  },
+  "homemade-chicken-nuggets": {
+    "summary": "Chicken breast blitzed with potato, onion and garlic, rolled in toasted panko and baked until crisp. No frying and no egg wash, and children love them.",
+    "meal": "lunch",
+    "minutes": 40,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": []
+  },
+  "huehnerfrikassee": {
+    "summary": "German chicken fricassee: tender pieces of chicken thigh and golden mushrooms in a creamy white sauce, with peas stirred in at the end. Good with rice, mashed potatoes or egg noodles.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["celery"]
+  },
+  "instant-pot-beef-and-broccoli": {
+    "summary": "Thin slices of sirloin pressure-cooked in a sweet soy, honey and ginger sauce, then thickened and finished with broccoli steamed right in the pot. About half an hour, start to finish.",
+    "meal": "dinner",
+    "minutes": 33,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["soya", "gluten", "sesame"],
+    "mayContain": ["celery", "sulphites"]
+  },
+  "iron-rich-banana-bread": {
+    "summary": "A gluten-free banana loaf of buckwheat, almond flour and tahini, marbled with a dark ribbon of ground pumpkin seeds and cherries and brushed with a tahini orange glaze. Built to be rich in iron.",
+    "meal": "breakfast",
+    "minutes": 590,
+    "diets": ["vegetarian", "gluten-free", "dairy-free", "no pork or alcohol"],
+    "contains": ["egg", "sesame", "nuts"],
+    "mayContain": ["sulphites"]
+  },
+  "italian-acquacotta": {
+    "summary": "Acquacotta simmers onion, celery and tomatoes in broth, then goes over stale bread with pecorino and an egg per bowl. A thrifty Tuscan soup that makes a meal of yesterday’s bread.",
+    "meal": "dinner",
+    "minutesAtLeast": 75,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["celery", "egg", "gluten", "milk"],
+    "mayContain": ["sulphites"]
+  },
+  "italian-arrosticini": {
+    "summary": "Small cubes of lamb or mutton are threaded onto skewers with rosemary and grilled fast over hot coals. Serve with pepperoncini or crusty bread and good olive oil.",
+    "meal": "dinner",
+    "minutes": 20,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": []
+  },
+  "italian-bistecca-alla-fiorentina": {
+    "summary": "A thick Florentine steak is grilled over intense heat, salted on both sides, briefly rested and finished with olive oil and pepper. Porcini, potatoes or cannellini beans go well alongside.",
+    "meal": "dinner",
+    "minutes": 20,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "italian-cannoli-siciliani": {
+    "summary": "Makes about 30 fried pastry shells with sheep’s milk ricotta, chocolate chips and orange. Prepare the shells and cream separately, then fill them just before serving.",
+    "meal": "desserts",
+    "diets": [],
+    "contains": ["gluten", "milk", "egg", "nuts"],
+    "mayContain": ["soya", "peanuts", "sesame", "sulphites"]
+  },
+  "italian-caponata": {
+    "summary": "Eggplant, celery, tomatoes, olives and capers cook into a sweet-sour Sicilian dish with pine nuts and basil. Serve it cold or at room temperature; it tastes even better the next day.",
+    "meal": "sides",
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "no pork or alcohol"],
+    "contains": ["celery"],
+    "mayContain": ["sulphites"]
+  },
+  "italian-focaccia-genovese": {
+    "summary": "Two trays of golden, dimpled Genoese bread, their wells filled with olive oil and salt water before baking for a soft crumb and a salty, crisp top.",
+    "meal": "sides",
+    "minutesAtLeast": 195,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": []
+  },
+  "italian-insalata-caprese": {
+    "summary": "Ripe plum tomatoes, mozzarella and basil make a simple Italian salad. Arrange the slices on a platter and dress them just before serving.",
+    "meal": "lunch",
+    "minutes": 10,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["sulphites", "soya"]
+  },
+  "italian-panzanella": {
+    "summary": "Toasted bread soaks up seasoned tomato juice, vinegar and olive oil alongside ripe tomatoes, cucumber and basil. Serve it as a summer meal or as a side.",
+    "meal": "lunch",
+    "minutes": 50,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "mustard"],
+    "mayContain": ["sulphites"]
+  },
+  "italian-pasta-alla-gricia": {
+    "summary": "Rigatoni are tossed with rendered guanciale, Pecorino Romano and starchy pasta water for a rich, glossy coating. This version uses peppered guanciale and is finished immediately at the table.",
+    "meal": "dinner",
+    "minutesAtLeast": 25,
+    "diets": ["nut-free"],
+    "contains": ["milk"],
+    "mayContain": ["gluten"]
+  },
+  "italian-pasta-alla-norma": {
+    "summary": "This Sicilian pasta pairs ridged sedani rigati with slow-cooked tomato sauce and fried aubergine. Grated salted sheep's milk ricotta and basil finish each plate.",
+    "meal": "dinner",
+    "minutesAtLeast": 95,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": []
+  },
+  "italian-pizza-margherita": {
+    "summary": "Thin, crisp rounds carry tomato, mozzarella and basil. The rise is optional, so you can keep the dough moving toward the oven without waiting for it to double.",
+    "meal": "dinner",
+    "minutesAtLeast": 41,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["soya"]
+  },
+  "italian-ribollita": {
+    "summary": "Cannellini beans simmer with aromatics and Tuscan vegetables, then stale bread thickens the soup. It is best made a day ahead and reheated, then finished with olive oil and black pepper.",
+    "meal": "dinner",
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["celery"],
+    "mayContain": ["gluten"]
+  },
+  "italian-risotto-alla-milanese": {
+    "summary": "Saffron rice is cooked with marrow and beef stock, then finished with butter and Parmesan. This version adds a separate red wine reduction and one marrow piece on each plate.",
+    "meal": "dinner",
+    "minutes": 75,
+    "diets": ["nut-free"],
+    "contains": ["milk"],
+    "mayContain": ["celery", "gluten", "sulphites"]
+  },
+  "italian-spaghetti-aglio-e-olio": {
+    "summary": "Garlic warmed gently in olive oil coats spaghetti, with parsley and optional chilli. Keep a little starchy cooking water to help the oil cling to the pasta.",
+    "meal": "dinner",
+    "minutes": 15,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": []
+  },
+  "italian-spaghetti-alla-carbonara": {
+    "summary": "Pancetta, two cheeses and eggs coat spaghetti in a quick, silky sauce. Take the pan off the heat before tossing in the eggs, then serve straight away.",
+    "meal": "dinner",
+    "minutesAtLeast": 30,
+    "diets": ["nut-free"],
+    "contains": ["egg", "gluten", "milk"],
+    "mayContain": []
+  },
+  "italian-spaghetti-alla-puttanesca": {
+    "summary": "Spaghetti is tossed with anchovies, olives, capers and a tomato sauce sharpened with lemon and basil. This version uses wholegrain spelt pasta and a splash of dry white wine.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["fish", "gluten"],
+    "mayContain": ["sulphites"]
+  },
+  "italian-tiramisu": {
+    "summary": "Coffee-dipped ladyfingers sit between light mascarpone cream, with cocoa over the top. Assemble it ahead and let the layers set before serving.",
+    "meal": "desserts",
+    "minutesAtLeast": 270,
+    "diets": ["vegetarian"],
+    "contains": ["egg", "gluten", "milk"],
+    "mayContain": ["nuts"]
+  },
+  "kartoffelsalat-mit-bruehe": {
+    "summary": "The southern German potato salad without mayonnaise: warm sliced waxy potatoes soaked in a tangy dressing of stock, soft onion, vinegar, mustard and oil. A classic side for sausages, schnitzel or anything off the grill.",
+    "meal": "sides",
+    "minutes": 75,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["mustard"],
+    "mayContain": ["celery", "gluten", "sulphites"]
+  },
+  "klepon": {
+    "summary": "Soft green rice-flour balls hide a palm-sugar center and wear a fine coat of grated coconut. Pandan leaves perfume the cooking water in this Java-style sweet.",
+    "meal": "desserts",
+    "minutes": 60,
+    "diets": [],
+    "contains": [],
+    "mayContain": []
+  },
+  "korean-bibimbap": {
+    "summary": "Build rice bowls with seasoned vegetables, cooked beef, a fried egg and a sesame-gochujang sauce. Keep each topping separate until everyone mixes their own bowl.",
+    "meal": "lunch",
+    "minutes": 90,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "soya", "sesame"],
+    "mayContain": ["gluten"]
+  },
+  "korean-budae-jjigae": {
+    "summary": "Simmer Spam, sausages, tofu and mushrooms in a spicy kimchi broth. Add the noodles, rice cakes and cheese near the end, then share the shallow pot with steamed rice.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["nut-free"],
+    "contains": ["milk", "soya"],
+    "mayContain": ["gluten", "celery", "fish", "crustaceans", "egg", "mustard"]
+  },
+  "korean-bulgogi": {
+    "summary": "Thin slices of beef marinate with soy, fruit, garlic and ginger before a short cook in a pan or on a barbecue. Stir in sesame oil after the marinade, then finish with toasted seeds.",
+    "meal": "dinner",
+    "minutes": 260,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["soya", "sesame", "gluten"],
+    "mayContain": ["fish", "crustaceans"]
+  },
+  "korean-chicken-pancake": {
+    "summary": "Strips of marinated chicken in a light potato starch batter with spring onion, fried into one big crisp pancake and served with a soy, vinegar and sesame dip.",
+    "meal": "dinner",
+    "minutes": 35,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["soya", "gluten", "sesame"],
+    "mayContain": ["sulphites"]
+  },
+  "korean-dakgalbi": {
+    "summary": "Chicken, rice cakes and vegetables cook together in a spicy pan sauce. Marinate ahead for deeper flavor, then serve with Korean sides.",
+    "meal": "dinner",
+    "minutes": 55,
+    "diets": ["nut-free"],
+    "contains": ["egg", "milk", "sesame", "soya"],
+    "mayContain": ["celery", "crustaceans", "fish", "gluten", "mustard", "sulphites"]
+  },
+  "korean-doenjang-jjigae": {
+    "summary": "Fermented soybean paste and soft tofu simmer with vegetables in an anchovy-kelp broth made with rice water. Serve it with rice or beside grilled meat.",
+    "meal": "dinner",
+    "minutes": 20,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["fish", "soya"],
+    "mayContain": ["gluten"]
+  },
+  "korean-gamja-jorim": {
+    "summary": "Potato chunks are braised with carrot in a lightly sweet soy sauce, then finished with pepper, onion and sesame. Serve it as a Korean side dish.",
+    "meal": "sides",
+    "minutes": 30,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free"],
+    "contains": ["gluten", "sesame", "soya"],
+    "mayContain": ["sulphites"]
+  },
+  "korean-gyeranppang": {
+    "summary": "These Korean egg breads bake a whole egg into soft, lightly sweet batter, then finish with cheddar and parsley. Baking cups make eight taller breads; muffin pans and mini-loaf pans change the number of portions.",
+    "meal": "snacks",
+    "minutes": 35,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["egg", "milk"],
+    "mayContain": ["gluten"]
+  },
+  "korean-hobakjuk": {
+    "summary": "This Korean porridge blends pumpkin with sweet rice for a soft, gently sweet breakfast. Choose soaked whole rice or the quicker rice-flour slurry, then finish with optional rice balls, red beans or seeds.",
+    "meal": "breakfast",
+    "minutesAtLeast": 60,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["nuts"]
+  },
+  "korean-hotteok": {
+    "summary": "These yeast pancakes enclose brown sugar, cinnamon and crushed nuts. Press them flat in the pan, then cover briefly so the sweet filling melts.",
+    "meal": "snacks",
+    "minutes": 110,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "milk", "nuts"],
+    "mayContain": ["peanuts"]
+  },
+  "korean-jajangmyeon": {
+    "summary": "Fresh noodles carry a dark chunjang sauce with pork, potato and vegetables. Cucumber and optional peas, corn or egg can be added at the table.",
+    "meal": "lunch",
+    "minutes": 50,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["gluten", "soya", "egg"],
+    "mayContain": ["celery", "sulphites"]
+  },
+  "korean-japchae": {
+    "summary": "Korean glass noodles are tossed with rib eye, shiitake and separately softened vegetables, then finished with sesame. This generous batch is served with rice and Korean side dishes.",
+    "meal": "lunch",
+    "minutes": 55,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["gluten", "soya", "sesame", "egg"],
+    "mayContain": []
+  },
+  "korean-kimbap": {
+    "summary": "Short-grain rice and seasoned fillings are rolled in dried seaweed with beef, egg, vegetables, radish and fish cake. Slice the four rolls for a portable lunch or lunchbox.",
+    "meal": "lunch",
+    "minutes": 50,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["egg", "fish", "gluten", "sesame", "soya"],
+    "mayContain": []
+  },
+  "korean-kimchijeon": {
+    "summary": "Thin kimchi pancakes cook crisp around the edges while staying tender inside. Serve them hot, with a quick soy and vinegar dip if you like.",
+    "meal": "snacks",
+    "minutesAtLeast": 22,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "soya"],
+    "mayContain": ["crustaceans", "egg", "fish", "milk", "molluscs", "sulphites"]
+  },
+  "korean-samgyetang": {
+    "summary": "A whole Cornish hen is stuffed with soaked sweet rice and simmered with ginseng, garlic, ginger and jujubes. Serve the chicken in its broth with chopped scallions and salt and pepper on the side.",
+    "meal": "dinner",
+    "minutesAtLeast": 110,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["celery", "gluten"]
+  },
+  "korean-seolleongtang": {
+    "summary": "A long-boiled beef bone broth turns rich and milky, with tender sliced beef served in the bowl. Add rice, scallions, and table seasoning to suit each serving.",
+    "meal": "dinner",
+    "minutesAtLeast": 455,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": ["fish", "crustaceans"]
+  },
+  "korean-sigeumchi-namul": {
+    "summary": "Tender spinach is blanched, cooled and dressed with sesame, garlic and green onion for a quick Korean side.",
+    "meal": "sides",
+    "minutes": 15,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["sesame"],
+    "mayContain": []
+  },
+  "korean-style-hot-wings": {
+    "summary": "Crisp roasted chicken wings tossed in a quick sweet and spicy soy, honey and sriracha glaze. Cool carrot sticks and plain yoghurt on the side take the edge off the heat.",
+    "meal": "dinner",
+    "minutes": 50,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["soya", "gluten", "milk"],
+    "mayContain": ["sulphites"]
+  },
+  "korean-sundubu-jjigae": {
+    "summary": "Silky soft tofu cooks in a spicy kimchi broth with pork or beef, with an egg cracked into the bubbling stew if you like. Water or anchovy broth both work.",
+    "meal": "dinner",
+    "minutes": 25,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["soya", "sesame", "egg", "fish", "crustaceans"],
+    "mayContain": ["molluscs", "gluten"]
+  },
+  "korean-tteokbokki": {
+    "summary": "Rice cakes and fish cakes simmer in a spicy red sauce made with anchovy and kelp stock. Sesame and green onion finish this warm Korean snack.",
+    "meal": "snacks",
+    "minutes": 20,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["fish", "soya", "gluten", "sesame"],
+    "mayContain": ["egg"]
+  },
+  "mamaliga-balls-brynza": {
+    "summary": "Soft Moldovan cornmeal shaped around a filling of salty brynza, parsley and butter, then baked until golden at the edges. Good hot or warm, with a spoon of sour cream.",
+    "meal": "lunch",
+    "minutes": 60,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "mediterranean-baked-cod": {
+    "summary": "Cherry tomatoes, olives, capers and garlic roast until they burst, then cod fillets bake on top in the juices. One dish, about 40 minutes.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["fish"],
+    "mayContain": ["sulphites"]
+  },
+  "mediterranean-grilled-chicken-salad": {
+    "summary": "Grilled chicken on a big platter of leaves, cucumber, avocado, olives, artichokes, roasted peppers and feta, with a lemony herb and yogurt dressing.",
+    "meal": "lunch",
+    "minutes": 30,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["sulphites"]
+  },
+  "mediterranean-salmon-wraps": {
+    "summary": "Lemony baked salmon bites rolled up in tortillas with a quick tzatziki and a crunchy cucumber and tomato salad.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["fish", "milk"],
+    "mayContain": []
+  },
+  "mexican-red-rice": {
+    "summary": "Long-grain rice toasted golden in oil, then simmered in chicken broth blended with fresh tomato, garlic and plenty of cumin. Fluffy, savoury and made for taco night.",
+    "meal": "sides",
+    "minutes": 40,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["celery", "gluten"]
+  },
+  "mob-15-minute-saucy-sesame-noodles": {
+    "summary": "A quick bowl of egg noodles and broccolini, tossed through a sesame-miso sauce mixed right in the serving bowls, then topped with smoked tofu and crunchy sesame-chili finish.",
+    "meal": "dinner",
+    "minutes": 15,
+    "diets": ["vegetarian", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "sesame", "soya"],
+    "mayContain": ["gluten"]
+  },
+  "mob-apple-rosemary-olive-oil-cake": {
+    "summary": "A tender apple cake scented with rosemary and warm spices, finished with sugared apple and rosemary on top.",
+    "meal": "desserts",
+    "minutesAtLeast": 65,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk", "egg"],
+    "mayContain": []
+  },
+  "mob-artichoke-fennel-tagliatelle": {
+    "summary": "Tender fennel and artichoke hearts coat tagliatelle in a lemony mascarpone sauce.",
+    "meal": "dinner",
+    "minutesAtLeast": 35,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["egg"]
+  },
+  "mob-biminis-spiced-chickpea-burger": {
+    "summary": "Spiced chickpeas form a sturdy patty with a crisp golden crust, tucked into toasted buns with sriracha mayo, pickles and fresh herbs. Chill the shaped patties before frying so they hold together.",
+    "meal": "dinner",
+    "minutesAtLeast": 50,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": ["egg", "milk", "mustard", "sesame", "soya"]
+  },
+  "mob-cauliflower-65": {
+    "summary": "Whole roasted cauliflower in a yogurt, ginger and chili marinade, finished with crisp curry leaves.",
+    "meal": "sides",
+    "minutesAtLeast": 50,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "mob-charred-cabbage-whipped-sesame-tofu": {
+    "summary": "Roasted Hispi cabbage is served over smooth sesame tofu with chili oil and sesame chives.",
+    "meal": "dinner",
+    "minutesAtLeast": 35,
+    "diets": ["vegetarian", "vegan", "no pork or alcohol"],
+    "contains": ["sesame", "soya"],
+    "mayContain": []
+  },
+  "mob-cheesy-veggie-muffins": {
+    "summary": "Fluffy savory muffins bring together spinach, peas, sweetcorn and mature cheddar. Serve warm or pack one for lunch.",
+    "meal": "lunch",
+    "minutesAtLeast": 30,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "gluten", "milk"],
+    "mayContain": []
+  },
+  "mob-chickpea-tofu-tikka-masala": {
+    "summary": "Broiled tikka tofu joins chickpeas in a tomato and coconut sauce, with lemon and fresh cilantro to finish.",
+    "meal": "dinner",
+    "minutesAtLeast": 40,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["soya"],
+    "mayContain": ["mustard", "nuts"]
+  },
+  "mob-classic-tomato-soup": {
+    "summary": "A smooth tomato soup with softened onion and carrot, finished with cream and white wine vinegar. Serve hot with grated Cheddar, Worcestershire sauce and black pepper.",
+    "meal": "lunch",
+    "minutes": 70,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["celery", "fish", "gluten", "sulphites"]
+  },
+  "mob-corn-fritters": {
+    "summary": "Chunky sweetcorn and chickpea-flour fritters come stacked with poached eggs, avocado, tomatoes and Greek yogurt. A filling brunch that also keeps and freezes well.",
+    "meal": "breakfast",
+    "minutesAtLeast": 15,
+    "diets": [],
+    "contains": ["egg", "milk"],
+    "mayContain": ["nuts", "soya"]
+  },
+  "mob-creamy-miso-noodle-soup": {
+    "summary": "Roasted shiitakes and jammy eggs top soba and edamame in a creamy tofu-miso broth. Store the noodles separately so they keep their texture.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["vegetarian", "dairy-free"],
+    "contains": ["egg", "sesame", "soya"],
+    "mayContain": ["celery", "gluten"]
+  },
+  "mob-creamy-mushroom-no-chicken-pasta": {
+    "summary": "Rigatoni with chestnut mushrooms, veggie chicken pieces and crisp sage in a smooth walnut-soy sauce.",
+    "meal": "dinner",
+    "minutesAtLeast": 45,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "nuts", "soya"],
+    "mayContain": ["egg", "peanuts", "milk", "celery", "mustard", "sesame", "sulphites", "lupin"]
+  },
+  "mob-crispy-apple-and-almond-fritters": {
+    "summary": "Apple and fresh ginger give these fritters a tender center and crisp, browned edges. A simple almond-drink glaze can be drizzled over or used for dipping.",
+    "meal": "desserts",
+    "minutesAtLeast": 20,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["gluten", "nuts"],
+    "mayContain": []
+  },
+  "mob-crispy-curry-chicken-burger": {
+    "summary": "Vegan chicken burgers with curry mayonnaise, pickled-chile cabbage slaw and toasted brioche buns.",
+    "meal": "dinner",
+    "minutesAtLeast": 45,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": ["soya", "nuts", "mustard", "sesame", "sulphites"]
+  },
+  "mob-crispy-mushroom-black-bean-tacos": {
+    "summary": "Roasted spiced mushrooms and soft black beans fill crisped corn tortillas, with a bright pea guacamole on the side. The mushroom and bean pans cook alongside one another to keep the meal moving.",
+    "meal": "dinner",
+    "minutes": 45,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free"],
+    "contains": ["soya", "sesame"],
+    "mayContain": ["gluten"]
+  },
+  "mob-crispy-rice-omelet": {
+    "summary": "A crisped rice base supports soft egg and a cool cucumber, tomato and mint salad. Sesame and chili oil add savory depth to this quick skillet dinner.",
+    "meal": "dinner",
+    "minutesAtLeast": 15,
+    "diets": ["dairy-free", "no pork or alcohol"],
+    "contains": ["egg", "sesame", "soya"],
+    "mayContain": ["crustaceans", "fish", "gluten", "nuts", "peanuts"]
+  },
+  "mob-crispy-smashed-potato-salad": {
+    "summary": "Crisp smashed potatoes are folded through a cool cucumber, herb and mustard dressing.",
+    "meal": "sides",
+    "minutesAtLeast": 55,
+    "diets": ["vegetarian", "nut-free"],
+    "contains": ["milk", "mustard", "egg"],
+    "mayContain": ["gluten", "sulphites"]
+  },
+  "mob-date-bark": {
+    "summary": "Chewy dates hold a smooth peanut layer, chopped nuts and a thin dark chocolate top. Chill the slab until firm, then break or cut it into pieces for a quick snack.",
+    "meal": "snacks",
+    "minutes": 35,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["peanuts"],
+    "mayContain": ["milk", "soya"]
+  },
+  "mob-eggplant-alla-norma": {
+    "summary": "A batch-cooked tomato and eggplant base with garlic, basil, chili flakes and red wine vinegar.",
+    "meal": "dinner",
+    "minutesAtLeast": 55,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["sulphites"]
+  },
+  "mob-emergency-gyoza-soup": {
+    "summary": "Vegetable dumplings simmer in a quick soy and balsamic broth, finished with fine egg ribbons, scallions, sesame and optional chili crisp.",
+    "meal": "lunch",
+    "minutesAtLeast": 10,
+    "diets": [],
+    "contains": ["egg", "sesame", "soya"],
+    "mayContain": [
+      "celery",
+      "crustaceans",
+      "fish",
+      "gluten",
+      "lupin",
+      "milk",
+      "molluscs",
+      "mustard",
+      "nuts",
+      "peanuts",
+      "sulphites"
+    ]
+  },
+  "mob-gochujang-tofu-mince-rice-bowl": {
+    "summary": "Crisp tofu is coated in a sweet and spicy gochujang sauce, then served with rice, edamame and crunchy vegetables.",
+    "meal": "dinner",
+    "minutesAtLeast": 25,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["soya", "sesame", "gluten"],
+    "mayContain": []
+  },
+  "mob-greek-dense-bean-salad": {
+    "summary": "Kidney beans, chickpeas and lima beans are tossed with tomatoes, cucumber, green pepper, olives, feta and oregano vinaigrette.",
+    "meal": "lunch",
+    "minutesAtLeast": 15,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["sulphites"]
+  },
+  "mob-greek-pasta-salad-recipe": {
+    "summary": "Cool orzo with cherry tomatoes, cucumber, Kalamata olives and mint, finished with crumbled feta. Quick-pickled onion and a lemon-honey dressing bring a sharp, salty finish.",
+    "meal": "lunch",
+    "minutes": 15,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["sulphites"]
+  },
+  "mob-greek-stuffed-peppers": {
+    "summary": "Greek tomatoes and peppers are filled with rice, zucchini, herbs and pine nuts, then baked with potato wedges in a savory broth. Allow at least 1 hour 20 minutes in the oven.",
+    "meal": "dinner",
+    "minutesAtLeast": 110,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["celery", "gluten"]
+  },
+  "mob-green-dal": {
+    "summary": "A creamy lentil and spinach dal with coconut and fresh coriander, topped with roasted cauliflower tossed in mango chutney. Red chilies add a bright finish to each bowl.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["celery", "gluten", "milk", "mustard", "sulphites"]
+  },
+  "mob-green-goddess-chopped-salad": {
+    "summary": "Chopped baby gem, crisp vegetables, apple and brown rice are tossed in an avocado-herb dressing. Halloumi is an optional warm topping, finished with toasted sesame.",
+    "meal": "lunch",
+    "minutesAtLeast": 15,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["celery", "milk", "sesame"],
+    "mayContain": ["gluten"]
+  },
+  "mob-halloumi-breakfast-bap": {
+    "summary": "Golden halloumi, soft scrambled eggs and a smoky-sweet chili mayo fill lightly toasted brioche buns. Chives add a fresh finish.",
+    "meal": "breakfast",
+    "minutesAtLeast": 30,
+    "diets": ["no pork or alcohol"],
+    "contains": ["egg", "gluten", "milk"],
+    "mayContain": ["nuts", "peanuts", "soya"]
+  },
+  "mob-halloumi-burnt-broccoli-salad": {
+    "summary": "Charred broccoli and bulgur are tossed with vegetables and herbs, then topped with crisp halloumi and almonds.",
+    "meal": "dinner",
+    "minutesAtLeast": 35,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "milk", "nuts"],
+    "mayContain": ["sulphites"]
+  },
+  "mob-halloumi-pomegranate-salad": {
+    "summary": "Golden halloumi, pomegranate seeds and za’atar croutons bring color and crunch to a bowl of chopped vegetables and herbs. A sweet-tart dressing makes it substantial enough for lunch or a generous side.",
+    "meal": "dinner",
+    "minutes": 20,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["sesame", "sulphites"]
+  },
+  "mob-heal-me-minestrone-soup": {
+    "summary": "Beans, pasta and greens simmer in a tomato and vegetable-stock broth with oregano and smoked paprika. Fresh basil brightens each bowl.",
+    "meal": "dinner",
+    "minutesAtLeast": 45,
+    "diets": ["vegetarian", "nut-free"],
+    "contains": ["celery", "gluten"],
+    "mayContain": ["sulphites"]
+  },
+  "mob-healthy-snickers-balls": {
+    "summary": "Dates, peanut butter and poppy seeds form a base with chocolate mixed through. Shape it into balls, dip them in a separate chocolate coating, then finish with chopped peanuts and sea salt.",
+    "meal": "snacks",
+    "minutes": 80,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["peanuts"],
+    "mayContain": ["gluten", "milk", "soya"]
+  },
+  "mob-herby-mushroom-stroganoff": {
+    "summary": "A creamy cashew and paprika mushroom sauce served over rice, finished with parsley and browned mushrooms.",
+    "meal": "dinner",
+    "minutesAtLeast": 60,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["nuts", "gluten", "mustard"],
+    "mayContain": ["celery"]
+  },
+  "mob-herby-zucchini-fritters": {
+    "summary": "Crisp-edged zucchini fritters are packed with basil and parsley, then served with a quick tahini mayonnaise. Red pepper flakes and flaky salt give the finished plate a little bite.",
+    "meal": "sides",
+    "minutesAtLeast": 25,
+    "diets": ["vegetarian", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "gluten", "sesame"],
+    "mayContain": ["mustard", "soya"]
+  },
+  "mob-high-protein-breakfast-beans-eggs": {
+    "summary": "Creamy tomato beans are topped with feta, soft-boiled eggs and lime. Make four boxes at once, keeping the eggs and lime separate until serving.",
+    "meal": "breakfast",
+    "minutes": 25,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "milk"],
+    "mayContain": []
+  },
+  "mob-high-protein-chopped-broccoli-salad": {
+    "summary": "A crunchy mix of broccoli, quinoa and chickpeas with cranberries, seeds and peanuts. Shake the tangy dressing in a jar, then keep it ready for a chilled lunch or make-ahead salad.",
+    "meal": "lunch",
+    "minutes": 15,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "no pork or alcohol"],
+    "contains": ["peanuts", "mustard"],
+    "mayContain": ["sulphites"]
+  },
+  "mob-homemade-falafel": {
+    "summary": "Dried chickpeas and fava beans are ground with herbs and spices, shaped and fried until crisp.",
+    "meal": "dinner",
+    "minutesAtLeast": 840,
+    "diets": ["vegetarian", "vegan", "no pork or alcohol"],
+    "contains": ["sesame"],
+    "mayContain": []
+  },
+  "mob-honey-harissa-carrot-couscous": {
+    "summary": "Roasted honey-harissa carrots and crisp chickpeas meet fluffy couscous, parsley and green olives, finished with a smooth feta dressing. Serve cold or make it ahead for the fridge.",
+    "meal": "dinner",
+    "minutes": 50,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["mustard", "sesame", "sulphites"]
+  },
+  "mob-jollof-rice": {
+    "summary": "Long-grain rice simmers with blended tomato, peppers, stock and thyme, with fried plantain served alongside.",
+    "meal": "dinner",
+    "minutesAtLeast": 55,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["celery", "gluten", "milk"]
+  },
+  "mob-kerala-egg-curry": {
+    "summary": "Soft-boiled eggs in coconut curry with tomato, curry leaves, mustard seeds and cardamom.",
+    "meal": "dinner",
+    "minutesAtLeast": 25,
+    "diets": [],
+    "contains": ["egg", "mustard"],
+    "mayContain": [
+      "gluten",
+      "crustaceans",
+      "fish",
+      "peanuts",
+      "soya",
+      "milk",
+      "nuts",
+      "celery",
+      "sesame",
+      "sulphites",
+      "lupin",
+      "molluscs"
+    ]
+  },
+  "mob-korma-dal-with-honey-halloumi": {
+    "summary": "Red lentils simmer with korma paste and coconut milk until thick, then meet halloumi glazed with honey. Fresh cilantro brightens each bowl; add rice or naan if you want a larger meal.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["gluten", "nuts"]
+  },
+  "mob-leeky-beans": {
+    "summary": "Soft leeks and creamy lima beans simmer with garlic, fennel seed and Dijon, finished with yogurt and toasted pumpkin seeds.",
+    "meal": "dinner",
+    "minutesAtLeast": 40,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["mustard"],
+    "mayContain": ["celery", "gluten", "milk"]
+  },
+  "mob-leftover-chip-shop-potato-bread": {
+    "summary": "Leftover fries turn into a soft potato loaf, served warm with whipped salt-and-vinegar butter. The dough rises twice before a golden oven bake.",
+    "meal": "sides",
+    "minutesAtLeast": 165,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": []
+  },
+  "mob-lemon-honey-thyme-cake": {
+    "summary": "A tender almond and polenta cake is soaked with a warm lemon, honey and thyme syrup.",
+    "meal": "desserts",
+    "minutesAtLeast": 60,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["milk", "egg", "nuts"],
+    "mayContain": ["gluten"]
+  },
+  "mob-marry-me-tomato-soup": {
+    "summary": "Roasted tomatoes, peppers and garlic blend with crème fraîche, red pesto and basil into a smooth, rich soup.",
+    "meal": "dinner",
+    "minutesAtLeast": 50,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["milk", "gluten"],
+    "mayContain": ["celery", "nuts"]
+  },
+  "mob-milk-bread": {
+    "summary": "A soft, lightly sweet loaf built from a chilled flour paste and a slow, enriched dough. The fine crumb makes it good for breakfast or toast.",
+    "meal": "breakfast",
+    "minutesAtLeast": 300,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": []
+  },
+  "mob-mushroom-risotto": {
+    "summary": "Creamy risotto is built with slowly added stock, golden shiitake mushrooms, Pecorino and a fresh egg-yolk finish.",
+    "meal": "dinner",
+    "minutesAtLeast": 60,
+    "diets": ["nut-free"],
+    "contains": ["milk", "egg"],
+    "mayContain": ["celery", "gluten", "sulphites"]
+  },
+  "mob-one-pot-veggie-leek-pie": {
+    "summary": "Leeks and veggie chicken simmer in a creamy parsley sauce under a crisp puff pastry lid. Serve the skillet pie with broccolini for a comforting meal made in one pan, with a separate tray for the greens.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["egg", "gluten", "milk"],
+    "mayContain": ["soya", "celery"]
+  },
+  "mob-parsnip-puree-recipe": {
+    "summary": "Boiled parsnips are blended with garlic-and-thyme cream for a smooth, rich side dish. Strain it for an extra-fine restaurant-style finish.",
+    "meal": "sides",
+    "minutesAtLeast": 30,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "mob-peach-melba-probiotic-bircher-muesli": {
+    "summary": "Oats, seeds and grated apple soften in vanilla kefir, then meet crushed raspberries and fresh peach. Chill the base ahead and finish each serving just before eating.",
+    "meal": "breakfast",
+    "minutes": 70,
+    "diets": ["vegetarian", "nut-free"],
+    "contains": ["gluten", "milk"],
+    "mayContain": []
+  },
+  "mob-peri-peri-falafel-pita": {
+    "summary": "Smoky chickpea patties are tucked into toasted pitas with a crisp mayonnaise slaw, pickled onion and cucumber.",
+    "meal": "dinner",
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "egg"],
+    "mayContain": ["mustard"]
+  },
+  "mob-pizza-fritta": {
+    "summary": "Golden fried dough topped with tomato sauce, burrata, artichoke hearts, Calabrian chili paste and basil.",
+    "meal": "dinner",
+    "minutesAtLeast": 1710,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": []
+  },
+  "mob-portobello-hummus-mash-crispy-garlic": {
+    "summary": "Creamy hummus mashed potatoes topped with baked Portobello mushrooms, crispy garlic, chili flakes and vegan basil pesto.",
+    "meal": "dinner",
+    "minutesAtLeast": 45,
+    "diets": [],
+    "contains": [],
+    "mayContain": [
+      "gluten",
+      "crustaceans",
+      "egg",
+      "fish",
+      "peanuts",
+      "soya",
+      "milk",
+      "nuts",
+      "celery",
+      "mustard",
+      "sesame",
+      "sulphites",
+      "lupin",
+      "molluscs"
+    ]
+  },
+  "mob-protein-pancakes": {
+    "summary": "Soft, protein-rich pancakes made with yogurt and cottage cheese, blended smooth and cooked covered on a low flame. Cool and freeze a batch for a quick breakfast.",
+    "meal": "breakfast",
+    "minutes": 20,
+    "diets": ["nut-free"],
+    "contains": ["egg", "milk", "gluten"],
+    "mayContain": ["soya"]
+  },
+  "mob-puttanesca-pasta-bake-vegan": {
+    "summary": "Fusilli bakes in a bold tomato sauce with capers, black olives and vegan tuna. Basil and a golden layer of vegan cheese finish the dish.",
+    "meal": "dinner",
+    "minutesAtLeast": 45,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": ["nuts", "peanuts", "soya", "sulphites"]
+  },
+  "mob-roasted-asparagus-with-preserved-lemon-olive-salsa": {
+    "summary": "Tender roasted asparagus is finished with a vivid salsa of green and Kalamata olives, preserved lemon, shallot and fresh mint.",
+    "meal": "sides",
+    "minutesAtLeast": 25,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["sulphites"]
+  },
+  "mob-saag-tofu-lentils": {
+    "summary": "Creamy red lentils simmered with spinach make a warm bed for crisp tofu. Lime pickle and fresh coriander brighten each bowl.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["soya"],
+    "mayContain": ["celery", "gluten", "milk", "mustard"]
+  },
+  "mob-saucy-tikka-noodles": {
+    "summary": "Noodles with a chilled tikka-coconut sauce, mango salsa, planted.chicken skewers and toasted almonds.",
+    "meal": "dinner",
+    "minutesAtLeast": 30,
+    "diets": ["vegetarian"],
+    "contains": ["egg", "gluten", "nuts"],
+    "mayContain": ["peanuts", "soya", "milk", "celery", "mustard", "sesame", "sulphites", "lupin"]
+  },
+  "mob-sesame-eggs-chili-crisp-rice-greens": {
+    "summary": "Crisp cooked jasmine rice with peas and spinach, then top it with sesame-fried eggs and chili crisp. It is a quick skillet dinner with crunchy rice and soft greens.",
+    "meal": "dinner",
+    "minutesAtLeast": 15,
+    "diets": ["dairy-free", "no pork or alcohol"],
+    "contains": ["egg", "sesame"],
+    "mayContain": ["gluten", "nuts", "peanuts", "soya"]
+  },
+  "mob-sheet-pan-greek-gnocchi": {
+    "summary": "Gnocchi and Puy lentils roast with tomatoes, aubergine and olives under a lemony harissa dressing. Feta softens on top, with parsley, mint and quick-pickled onion to finish.",
+    "meal": "dinner",
+    "minutes": 45,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["gluten", "egg", "sulphites", "sesame", "mustard"]
+  },
+  "mob-smoky-harissa-creamy-beans": {
+    "summary": "Lima beans simmer with blistered tomatoes, smoked paprika and harissa, then get a creamy finish and a bright tahini topping. Toasted bread makes this a generous bowl for two.",
+    "meal": "dinner",
+    "minutes": 10,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["gluten", "nuts", "sesame"],
+    "mayContain": ["soya", "sulphites", "mustard"]
+  },
+  "mob-smoky-one-pot-gochujang-pasta": {
+    "summary": "Pasta simmers in a milk-and-stock sauce blended with garlic, tomato paste and gochujang. Stir in roasted peppers and Cheddar, then finish with scallions and sesame.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["milk", "sesame"],
+    "mayContain": ["gluten", "soya"]
+  },
+  "mob-spanakopita-breakfast-wraps": {
+    "summary": "A soft sheet of baked egg and a garlicky spinach, dill, mint and feta filling tuck into warm flour tortillas. Seal each wrap in a skillet, then crisp it with sesame for a make-ahead breakfast.",
+    "meal": "breakfast",
+    "minutes": 55,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk", "egg", "sesame"],
+    "mayContain": []
+  },
+  "mob-speedy-green-bean-stew-dill-rice": {
+    "summary": "Green beans and plum tomatoes simmer with cinnamon into a hearty stew, served over dill rice with whole-milk Greek yogurt and olive oil.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": ["celery"]
+  },
+  "mob-spiced-aubergine-lentil-stew-hummus-bowl": {
+    "summary": "Roasted eggplant and cherry tomatoes join Puy lentils in a thick, spiced tomato stew, spooned over hummus with lemon and tahini. Toasted pita makes it a hearty bowl to scoop and share.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "sesame"],
+    "mayContain": ["milk", "egg"]
+  },
+  "mob-spiced-cauliflower-sandwich-herby-whipped-tofu": {
+    "summary": "Roasted paprika-cumin cauliflower goes into ciabatta with whipped basil-parsley tofu and a slaw made from its leaves. Wholegrain mustard and sesame finish the two sandwiches.",
+    "meal": "lunch",
+    "minutes": 30,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "soya", "mustard", "sesame"],
+    "mayContain": []
+  },
+  "mob-spicy-miso-dense-bean-salad": {
+    "summary": "Cannellini beans and edamame join quinoa, crisp romaine and cucumber in a spicy miso-gochujang dressing. Finish with toasted sesame and torn cilantro, and keep the dressing separate when making the salad ahead.",
+    "meal": "lunch",
+    "minutes": 25,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free"],
+    "contains": ["soya", "sesame"],
+    "mayContain": ["gluten"]
+  },
+  "mob-spicy-mushroom-tofu-soup": {
+    "summary": "A freezer-ahead soup brings tofu, bok choy and two kinds of mushroom together in a gently spicy gochujang broth. Sesame finishes the bowl after it simmers.",
+    "meal": "dinner",
+    "minutesAtLeast": 20,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["sesame", "soya"],
+    "mayContain": ["gluten"]
+  },
+  "mob-spring-chopped-salad": {
+    "summary": "A bright mix of asparagus, cucumber, radish, peas and grains gets a sharp, gently sweet mustard-lemon dressing. Fresh mint finishes each bowl.",
+    "meal": "lunch",
+    "diets": ["vegetarian", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["mustard"],
+    "mayContain": ["gluten"]
+  },
+  "mob-summer-tomato-egg-cottage-cheese-pot": {
+    "summary": "A cold layered pot of juicy oregano tomatoes, cucumber, cottage cheese and soft-boiled egg, finished with fresh basil.",
+    "meal": "lunch",
+    "minutesAtLeast": 17,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "milk"],
+    "mayContain": []
+  },
+  "mob-super-nutty-salad": {
+    "summary": "Cool quinoa, edamame and crisp broccoli meet peppery arugula under a bright soy-lime dressing. Toasted nuts and seeds bring a fragrant crunch; pack the dressing separately for make-ahead lunches.",
+    "meal": "lunch",
+    "minutes": 30,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["nuts", "soya"],
+    "mayContain": ["gluten", "peanuts", "sesame"]
+  },
+  "mob-sweet-potatoes-tahini-butter-chickpeas": {
+    "summary": "Tender sweet potatoes are topped with fried chickpeas and wilted kale, then finished with a smooth tahini sauce, sesame and scallions. Cook the potatoes in the oven, air fryer or microwave.",
+    "meal": "dinner",
+    "minutes": 50,
+    "diets": ["vegetarian", "vegan", "dairy-free"],
+    "contains": ["sesame", "soya"],
+    "mayContain": ["gluten", "peanuts"]
+  },
+  "mob-tikka-halloumi-curried-lentils": {
+    "summary": "Curried Puy lentils with charred halloumi, quick-pickled red onion and a lime-yogurt topping.",
+    "meal": "dinner",
+    "minutesAtLeast": 30,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["mustard"]
+  },
+  "mob-tomato-sandwich-recipe": {
+    "summary": "Toasted sourdough holds a smooth lima-bean hummus with miso and tahini, thick tomato slices, red onion and fresh herbs. Tahini and chili crisp finish each sandwich.",
+    "meal": "lunch",
+    "minutes": 10,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["gluten", "sesame", "soya"],
+    "mayContain": ["peanuts"]
+  },
+  "mob-tomato-tart-whipped-feta-watercress-salad": {
+    "summary": "Golden puff pastry carries spiced tomatoes and onions, with whipped feta and a peppery watercress salad.",
+    "meal": "lunch",
+    "minutesAtLeast": 40,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "milk", "nuts"],
+    "mayContain": []
+  },
+  "mob-triple-chocolate-chip-cookies": {
+    "summary": "A buttery dough packed with large chocolate pieces bakes with soft centers. Chill the dough twice and finish the warm cookies with flaky salt.",
+    "meal": "desserts",
+    "minutes": 100,
+    "diets": ["vegetarian"],
+    "contains": ["gluten", "milk", "egg"],
+    "mayContain": ["nuts", "peanuts", "soya"]
+  },
+  "mob-ultimate-halloumi-butternut-squash-tahini-salad": {
+    "summary": "Warm halloumi and soft roasted squash meet steamed kale, toasted pine nuts, pomegranate and a creamy tahini dressing.",
+    "meal": "lunch",
+    "minutesAtLeast": 45,
+    "diets": ["gluten-free", "no pork or alcohol"],
+    "contains": ["nuts", "sesame", "milk"],
+    "mayContain": []
+  },
+  "mob-vegetable-tagine": {
+    "summary": "Chickpeas, carrots and sweet potato simmer with tomato, warm spices and preserved lemon. Finish each bowl with tangy yogurt, parsley and almonds, with couscous or flatbread as an optional side.",
+    "meal": "dinner",
+    "minutes": 60,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["milk", "nuts"],
+    "mayContain": ["gluten"]
+  },
+  "mob-yasai-yaki-soba": {
+    "summary": "Vegetables and buckwheat soba are stir-fried in a sweet, spicy soy-sriracha sauce.",
+    "meal": "dinner",
+    "minutesAtLeast": 20,
+    "diets": ["vegetarian", "vegan", "no pork or alcohol"],
+    "contains": ["soya", "sesame"],
+    "mayContain": ["gluten"]
+  },
+  "mob-zaalouk-beans-with-pistachio-tofu-crumb": {
+    "summary": "A smoky bean stew with collapsed roast eggplant and tomatoes, served with crisp pistachio tofu and smooth cashew-tofu cream.",
+    "meal": "dinner",
+    "minutesAtLeast": 45,
+    "diets": ["vegetarian", "vegan", "dairy-free", "no pork or alcohol"],
+    "contains": ["nuts", "soya"],
+    "mayContain": []
+  },
+  "mob-zucchini-tart-pesto-ricotta-olives": {
+    "summary": "Crisp puff pastry holds herbed ricotta beneath thin zucchini slices and chopped black olives.",
+    "meal": "lunch",
+    "minutesAtLeast": 40,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": ["nuts", "sulphites"]
+  },
+  "moldovan-crepes-mule": {
+    "summary": "Thin Moldovan crêpes from a big batch of egg and milk batter, brushed with butter as they come off the pan. Eat them warm with icing sugar, honey or jam, or roll them around a filling and bake.",
+    "meal": "desserts",
+    "minutes": 50,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "moldovan-polenta-chicken-stew": {
+    "summary": "Creamy milk polenta under soft scrambled eggs, crumbled sheep's cheese and a paprika chicken and tomato stew, with sour cream and a sharp garlic sauce on the side. A full Moldovan plate.",
+    "meal": "dinner",
+    "minutes": 60,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["milk", "egg"],
+    "mayContain": ["celery", "gluten"]
+  },
+  "nasi-goreng": {
+    "summary": "Sweet soy coats this quick Indonesian fried rice, with tender chicken for a full dinner. Fresh tomato and cucumber add a bright, crisp side.",
+    "meal": "dinner",
+    "minutes": 20,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["crustaceans", "egg", "soya"],
+    "mayContain": ["gluten"]
+  },
+  "no-bake-chocolate-caramel-bars": {
+    "summary": "Three layers and no oven: a fudgy cocoa and oat base, a soft date caramel, and a dark chocolate top with a pinch of flaky salt. They set in the fridge in about 20 minutes.",
+    "meal": "desserts",
+    "minutes": 45,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["nuts", "gluten"],
+    "mayContain": ["peanuts", "milk", "soya", "sulphites", "sesame"]
+  },
+  "omas-apfelkuchen": {
+    "summary": "A German apple cake with more apple than batter: 1.5 kg of chunky apple folded through a simple sponge, then brushed with butter and sugared near the end for a crisp golden top. It cuts into 12 pieces.",
+    "meal": "desserts",
+    "minutes": 95,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "omas-linsensuppe": {
+    "summary": "A thick, homely German lentil soup with smoky bacon, soup vegetables and potatoes, sharpened at the end with a little vinegar and sugar and finished with sliced Wiener sausages.",
+    "meal": "dinner",
+    "minutes": 50,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["celery"],
+    "mayContain": ["gluten", "mustard", "sulphites"]
+  },
+  "one-pan-creamy-comfort-chicken": {
+    "summary": "Seared chicken thighs, baby potatoes and green beans in a creamy, cumin and oregano spiced sauce finished with Parmesan, all in one pan. On the table in 45 minutes.",
+    "meal": "dinner",
+    "minutes": 45,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["celery", "gluten"]
+  },
+  "one-pot-chicken-biryani": {
+    "summary": "Chicken breast, basmati, peppers and peas baked in one covered dish with spiced yoghurt and a little coconut milk. Stir it together, put it in the oven for an hour and finish with coriander and lemon.",
+    "meal": "dinner",
+    "minutes": 70,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "one-pot-lazy-ramen": {
+    "summary": "Instant noodles cooked in a creamy red curry, miso and peanut broth with shiitake and bok choy, topped with sweet and sticky soy-glazed mince and jammy eggs. About 20 minutes for two bowls.",
+    "meal": "dinner",
+    "minutes": 20,
+    "diets": ["dairy-free", "no pork or alcohol"],
+    "contains": ["peanuts", "soya", "gluten", "molluscs", "egg", "sesame"],
+    "mayContain": ["crustaceans", "fish", "celery"]
+  },
+  "oyakodon": {
+    "summary": "Chicken and onion simmered in a sweet soy sauce, then softly set with egg and slid over a bowl of hot rice. A quick Japanese bowl for one, made here with white wine in place of sake and mirin.",
+    "meal": "dinner",
+    "minutes": 20,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["egg", "soya", "gluten"],
+    "mayContain": ["sulphites"]
+  },
+  "pannbiff": {
+    "summary": "Swedish beef and pork patties, kept juicy with a little crushed ice, browned in butter and served with onions cooked down in beef broth to a glossy gravy, plus a bowl of buttery mashed potatoes.",
+    "meal": "dinner",
+    "minutes": 60,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "egg", "milk", "soya"],
+    "mayContain": ["celery"]
+  },
+  "panzanella": {
+    "summary": "A Tuscan bread salad of salted ripe tomatoes, pan-toasted bread and rinsed red onion, dressed with the tomatoes' own juice, red wine vinegar and good olive oil. Few ingredients, each handled with care.",
+    "meal": "lunch",
+    "minutes": 30,
+    "diets": ["vegetarian", "vegan", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten"],
+    "mayContain": ["sesame", "soya", "sulphites"]
+  },
+  "peanut-butter-cookie-dough-bark": {
+    "summary": "A no-bake freezer bark of peanut butter cookie dough made with peanut butter powder and protein powder, scattered with mini chocolate chips. High in protein and low in sugar.",
+    "meal": "snacks",
+    "minutes": 135,
+    "diets": ["vegetarian", "no pork or alcohol"],
+    "contains": ["peanuts", "nuts", "gluten"],
+    "mayContain": ["milk", "soya"]
+  },
+  "peanut-butter-protein-brownies": {
+    "summary": "Dense, fudgy brownies made from just five ingredients: cottage cheese and peanut butter blended smooth with cocoa, coconut sugar and eggs. No flour, and plenty of protein.",
+    "meal": "desserts",
+    "minutes": 130,
+    "diets": ["vegetarian", "gluten-free", "no pork or alcohol"],
+    "contains": ["milk", "peanuts", "egg"],
+    "mayContain": ["soya"]
+  },
+  "perfect-cinnamon-rolls": {
+    "summary": "Soft, fluffy cinnamon rolls from a bread-flour dough, each strip rolled into its own spiral with a dark brown sugar filling, then spread with cream cheese icing while still warm.",
+    "meal": "breakfast",
+    "minutes": 180,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "potato-leek-soup": {
+    "summary": "Leeks softened slowly in butter, simmered with Yukon Gold potatoes and herbs, then blended smooth and finished with cream. A rich, velvety soup that freezes well before the cream goes in.",
+    "meal": "dinner",
+    "minutes": 65,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["celery", "gluten"]
+  },
+  "pumpkin-cinnamon-rolls": {
+    "summary": "Soft, tangzhong-enriched rolls with pumpkin in both the dough and the buttery brown sugar filling, finished with a maple cream cheese frosting. The dough rises overnight in the fridge, so start the day before.",
+    "meal": "breakfast",
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": []
+  },
+  "pumpkin-muffins": {
+    "summary": "Soft, moist pumpkin muffins with cinnamon, cloves and nutmeg, made in two bowls with coconut oil instead of butter. Mixed in minutes and baked in about 20.",
+    "meal": "breakfast",
+    "minutes": 42,
+    "diets": ["vegetarian", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg"],
+    "mayContain": []
+  },
+  "ratatouille": {
+    "summary": "Aubergine, courgette and peppers fried until golden, then simmered low with red onion, garlic, thyme and two kinds of tomato until thick and sweet. Basil and lemon zest go in at the end.",
+    "meal": "dinner",
+    "minutes": 75,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["sulphites"],
+    "mayContain": []
+  },
+  "romanian-cozonac": {
+    "summary": "Two enriched bread loaves rolled around a walnut and cocoa filling. Scalded flour and a yeast starter form the dough.",
+    "meal": "desserts",
+    "minutesAtLeast": 180,
+    "diets": ["vegetarian"],
+    "contains": ["gluten", "milk", "egg", "nuts"],
+    "mayContain": []
+  },
+  "romanian-fasole-batuta": {
+    "summary": "Soft white beans are blended with garlic and cooking liquid, then topped with sweet paprika onions. Serve it warm as a main or chilled in smaller portions.",
+    "meal": "dinner",
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "romanian-ghiveci": {
+    "summary": "Romanian summer vegetable ghiveci with eggplant and rice. Arborio gives the pot a creamy texture; serve it warm or cold as a vegan main or a side.",
+    "meal": "dinner",
+    "minutes": 72,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "romanian-mancare-de-mazare": {
+    "summary": "Green peas and carrots simmer in a light tomato sauce thickened with flour. Serve it as a meat-free dinner or as a side, with optional sour cream.",
+    "meal": "dinner",
+    "minutes": 40,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "milk"],
+    "mayContain": []
+  },
+  "romanian-mititei": {
+    "summary": "Small skinless meat sausages made from beef with fattier pork or mutton. Knead the cold broth into the paste, rest it overnight, then grill thirty roughly 50 g pieces.",
+    "meal": "dinner",
+    "minutesAtLeast": 762,
+    "diets": ["dairy-free"],
+    "contains": [],
+    "mayContain": ["gluten", "celery", "peanuts", "nuts", "soya"]
+  },
+  "romanian-orez-cu-lapte": {
+    "summary": "Round-grain rice is first cooked in water, then simmered in milk. A covered rest makes it creamy; keep it loose enough to pour into four cups or bowls.",
+    "meal": "breakfast",
+    "minutesAtLeast": 40,
+    "diets": ["vegetarian"],
+    "contains": ["milk"],
+    "mayContain": ["gluten", "soya", "nuts"]
+  },
+  "romanian-pastrav-la-cuptor": {
+    "summary": "Trout grills skin-side up after seasoning with garlic, thyme and sweet paprika. Serve it right away with an optional parsley-lemon sauce and a side such as polenta.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["fish"],
+    "mayContain": []
+  },
+  "romanian-sarmale": {
+    "summary": "Pork and round-grain rice are wrapped in fermented cabbage leaves, then simmered slowly with dill, thyme and concentrated tomato. Make a large pot to share with sour cream or polenta at the table.",
+    "meal": "dinner",
+    "minutes": 210,
+    "diets": ["nut-free"],
+    "contains": ["milk"],
+    "mayContain": ["gluten", "sulphites"]
+  },
+  "romanian-tochitura": {
+    "summary": "Pork and lightly smoked sausage brown in lard, then simmer slowly with dry wine, paprika, thyme and garlic. Serve the Moldavian-style stew with soft polenta, egg, cheese and brined pickles.",
+    "meal": "dinner",
+    "minutes": 135,
+    "diets": ["nut-free"],
+    "contains": ["milk", "egg"],
+    "mayContain": ["gluten", "sulphites"]
+  },
+  "sardine-pate": {
+    "summary": "Tinned sardines blitzed with a hard-boiled egg, soft butter, capers, red onion, mustard, fresh dill and parsley and a squeeze of lemon, spread thickly on toasted sourdough. Ten minutes from tin to toast.",
+    "meal": "snacks",
+    "minutes": 10,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["fish", "egg", "milk", "mustard", "gluten"],
+    "mayContain": []
+  },
+  "sausage-goulash": {
+    "summary": "American-style goulash with browned Italian sausage, peppers and onion, and macaroni cooked right in a tomato and beef stock sauce. One pot feeds 10.",
+    "meal": "dinner",
+    "minutes": 50,
+    "diets": ["dairy-free", "nut-free"],
+    "contains": ["gluten", "fish"],
+    "mayContain": ["celery", "sulphites"]
+  },
+  "shakshuka": {
+    "summary": "Eggs gently cooked in a spiced tomato and pepper sauce, finished with plenty of fresh coriander and parsley. One pan, about half an hour.",
+    "meal": "breakfast",
+    "minutes": 30,
+    "diets": ["vegetarian", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg"],
+    "mayContain": []
+  },
+  "shir-khorma": {
+    "summary": "A warm Persian drink of milk blended with dates, walnuts, fresh ginger, cinnamon and cardamom, then simmered until lightly thick. Sweet from the dates alone, and good on a cold day.",
+    "meal": "snacks",
+    "minutes": 15,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "no pork or alcohol"],
+    "contains": ["nuts"],
+    "mayContain": []
+  },
+  "simple-berry-sauce": {
+    "summary": "Strawberries, raspberries, blueberries and blackberries simmered with sugar and lemon, blended and sieved smooth, then finished with a handful of whole berries. The fruit alone thickens it, with no cornflour.",
+    "meal": "desserts",
+    "minutesAtLeast": 20,
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "smothered-chicken": {
+    "summary": "Chicken thighs and carrots baked low and slow in seasoned broth until meltingly tender, then finished hot so the juices thicken into a gravy. Five minutes of work; the oven does the rest. Serve over jasmine rice.",
+    "meal": "dinner",
+    "minutes": 125,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["celery", "gluten"]
+  },
+  "sosiski-v-teste": {
+    "summary": "Frankfurters wrapped in spirals of soft, buttery yeast dough and baked until golden. A Russian home-baking favourite for snacks and lunchboxes, and easy for children to help wrap.",
+    "meal": "snacks",
+    "minutes": 100,
+    "diets": ["nut-free"],
+    "contains": ["gluten", "milk", "egg"],
+    "mayContain": ["soya", "mustard", "celery", "sulphites"]
+  },
+  "soto-ayam": {
+    "summary": "East Javanese chicken soup from Kediri: a whole chicken simmered in a turmeric, shallot and candlenut broth with lemongrass and coconut milk, served over glass noodles with potato, egg and lime.",
+    "meal": "dinner",
+    "minutes": 90,
+    "diets": ["dairy-free", "no pork or alcohol"],
+    "contains": ["crustaceans", "egg", "celery"],
+    "mayContain": ["nuts", "gluten"]
+  },
+  "soviet-cheese-salad": {
+    "summary": "Grated egg and cheese bound with a spoon of mayonnaise and two kinds of garlic, roasted and raw, with soft roast courgette folded through. A creamy, garlicky salad from the Soviet holiday table, served cold.",
+    "meal": "sides",
+    "minutesAtLeast": 30,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "milk"],
+    "mayContain": ["mustard"]
+  },
+  "spaetzlepfanne-mit-hackfleisch": {
+    "summary": "A quick one-pan supper of browned beef mince, leek and mushrooms in a creamy herb cheese sauce, tossed with soft fresh spätzle. Ready in half an hour.",
+    "meal": "dinner",
+    "minutes": 30,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["gluten", "egg", "milk"],
+    "mayContain": ["celery"]
+  },
+  "spaghetti-tuna-tomatoes-capers": {
+    "summary": "Sliced tomatoes, tinned tuna, capers and anchovy sit in olive oil for an hour, then go straight onto hot spaghetti with lots of basil. The only cooking is the pasta.",
+    "meal": "dinner",
+    "minutes": 95,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["fish", "gluten"],
+    "mayContain": ["sulphites"]
+  },
+  "spanish-tortilla": {
+    "summary": "A quick tortilla made with potatoes you have already boiled: crisped in the pan, folded into soft eggs with onion and flipped once. Golden outside, tender in the middle.",
+    "meal": "breakfast",
+    "minutes": 20,
+    "diets": ["vegetarian", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg"],
+    "mayContain": []
+  },
+  "steak-chimichurri-bean-salad": {
+    "summary": "Seared flank steak, chickpeas, white beans and mini mozzarella tossed with shallot, lots of parsley and coriander, roasted peppers and a sharp vinegar dressing. Made to keep for the week's lunches.",
+    "meal": "lunch",
+    "minutes": 30,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["sulphites", "celery", "mustard", "gluten"]
+  },
+  "steak-taco-salad": {
+    "summary": "Taco-spiced grilled sirloin sliced over salad leaves with corn, cheese, crushed tortilla chips, tomatoes, pickled onions and avocado, under a creamy salsa dressing. A big platter for 8.",
+    "meal": "dinner",
+    "minutes": 35,
+    "diets": ["nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["gluten", "sulphites"]
+  },
+  "street-corn-rice-salad": {
+    "summary": "Cold rice tossed with roasted corn, avocado, spring onion, jalapeño and cotija in a bright lemon, lime and cumin dressing. A make-ahead side for tacos, fajitas or grilled fish.",
+    "meal": "sides",
+    "minutes": 10,
+    "diets": ["gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": []
+  },
+  "sun-dried-tomato-butter-bean-one-pot": {
+    "summary": "Butter beans and sun-dried tomatoes simmered in cream with garlic, oregano and a handful of spinach. One pan and about 15 minutes for a quick dinner for two.",
+    "meal": "dinner",
+    "minutes": 15,
+    "diets": ["vegetarian", "gluten-free", "nut-free", "no pork or alcohol"],
+    "contains": ["milk"],
+    "mayContain": ["sulphites"]
+  },
+  "supa-de-chiftelute": {
+    "summary": "A Moldovan home soup of small beef meatballs simmered in a tomato broth with onion, carrot, pepper, a little rice and plenty of dill and parsley. Sharpen it with lemon if you like it sour.",
+    "meal": "dinner",
+    "minutes": 50,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["celery"],
+    "mayContain": []
+  },
+  "tamago-sando": {
+    "summary": "The Japanese egg sandwich from the convenience-store shelf: finely mashed hard-boiled eggs in a creamy Kewpie mayonnaise filling, pressed between buttered slices of soft milk bread with the crusts cut away.",
+    "meal": "lunch",
+    "minutes": 30,
+    "diets": ["vegetarian", "nut-free", "no pork or alcohol"],
+    "contains": ["egg", "milk", "gluten"],
+    "mayContain": ["mustard", "soya"]
+  },
+  "uzbek-plov": {
+    "summary": "Home-style Fergana plov: lamb and carrots simmered slowly with cumin, then topped with devzira rice that steams until every grain stays separate. Serve it with a tomato and onion salad.",
+    "meal": "dinner",
+    "minutes": 150,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": []
+  },
+  "whole30-chia-pudding": {
+    "summary": "Chia seeds left overnight in coconut milk with a little cinnamon and salt set into a thick, creamy pudding. Stir it in the morning and top with strawberries and shredded coconut.",
+    "meal": "breakfast",
+    "diets": ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["sulphites"]
+  },
+  "whole30-chicken-chimichurri": {
+    "summary": "Argentine-style chicken thighs, marinated briefly in a garlicky parsley and chilli chimichurri, seared until golden and served with more sauce and a simple carrot and egg salad.",
+    "meal": "dinner",
+    "minutes": 52,
+    "diets": ["gluten-free", "dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": ["egg"],
+    "mayContain": ["sulphites"]
+  },
+  "whole30-picadillo": {
+    "summary": "Cuban-style picadillo: lean beef mince browned hard, then simmered low for an hour with smoky spices, green olives, a few raisins and chicken stock until thick and juicy.",
+    "meal": "dinner",
+    "minutes": 100,
+    "diets": ["dairy-free", "nut-free", "no pork or alcohol"],
+    "contains": [],
+    "mayContain": ["celery", "gluten", "sulphites"]
+  }
+}

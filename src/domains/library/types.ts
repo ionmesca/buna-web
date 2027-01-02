@@ -128,6 +128,8 @@ export type ActivityKind =
 	| "ticked"
 	| "stocked"
 	| "unstocked"
+	| "setUpKitchen"
+	| "changedHousehold"
 
 export interface ActivityDish {
 	recipeId?: string

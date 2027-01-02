@@ -56,6 +56,10 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
   JSON answer to each request and no sessions. A key is kept as a hash and acts as the person who made
   it, through the same rules the app calls (`convex/lib/agentTools.ts`). Each call is one query or one
   mutation, so a change happens whole or not at all, and each change is a line in Activity.
+- **An agent sets a new household up.** `set_up_kitchen` (`convex/lib/agentKitchen.ts`) writes people and
+  allergies as plain lines in the household's notes, keeps the rest in one `kitchen` row
+  (`convex/lib/kitchen.ts`), and plans from Buna's own recipes (`convex/lib/kitchenDinners.ts`). Only
+  `convex/custom/bunaTools.ts` loads those recipes for agents, so no other call pays for them.
 
 ## Working on it
 

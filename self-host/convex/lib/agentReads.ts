@@ -14,7 +14,11 @@ import {
 	weekday,
 } from "./agentHome"
 import { recipeSummary, wholeRecipe } from "./agentRecipes"
+import { isNew } from "./kitchen"
 import { object } from "./toolInput"
+
+const SET_UP_FIRST =
+	"This household is new. Start with set_up_kitchen: send what you already have from this person, assume the rest and mark it as a guess, and ask only what the answer puts in askFirst. Never assume that somebody has no allergy."
 
 /** Clears what isn't there, so an answer says only what it knows. */
 const said = <T extends object>(fields: T): T =>
@@ -77,6 +81,7 @@ const orient: ReadTool = {
 			notes: Object.keys(notes).length > 0 ? notes : undefined,
 			mealsNext7Days: mealsBetween(home, date, addDays(date, 6)),
 			shoppingLinesOpen: open.length,
+			firstSteps: home.canChange && isNew(ctx) ? SET_UP_FIRST : undefined,
 		})
 	},
 }

@@ -40,6 +40,8 @@ export const activityEventSchema = z.looseObject({
 		"ticked",
 		"stocked",
 		"unstocked",
+		"setUpKitchen",
+		"changedHousehold",
 	]),
 	count: z.number(),
 	dishes: z.array(eventDishSchema),
