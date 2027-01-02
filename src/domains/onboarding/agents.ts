@@ -27,7 +27,7 @@ const AGENTS: Record<AgentKey, PlanningAgent> = {
 	chatgpt: {
 		key: "chatgpt",
 		name: "ChatGPT",
-		note: "On Pro, Business and Enterprise",
+		note: "On Pro, Business, Enterprise, Edu",
 		opens: "https://chatgpt.com/",
 		steps: "chatgpt",
 	},

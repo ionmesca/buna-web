@@ -36,8 +36,12 @@ export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 	// Native's idle hero: centred in the room, the title at the large-title size. Today's nudges come first, and
 	// examples fill up to three, so somebody new finds out what to ask (never the examples alone for a blink).
 	const asks = [
-		...nudges.map((nudge) => ({ says: nudge.message, asks: nudge.suggestedPrompt })),
-		...EXAMPLES.map((example) => ({ says: example, asks: example })),
+		...nudges.map(({ id, message, suggestedPrompt }) => ({
+			id,
+			says: message,
+			asks: suggestedPrompt,
+		})),
+		...EXAMPLES.map((example) => ({ id: example, says: example, asks: example })),
 	].slice(0, Math.max(EXAMPLES.length, nudges.length))
 	return (
 		<div data-chat-empty className="flex flex-1 flex-col items-center justify-center gap-xl py-xl">
@@ -51,7 +55,7 @@ export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 			{signals.status === "loading" ? null : (
 				<ul aria-label="Suggestions" className="flex w-full max-w-md flex-col gap-sm px-lg">
 					{asks.map((ask) => (
-						<li key={ask.asks}>
+						<li key={ask.id}>
 							<button
 								type="button"
 								onClick={() => onAsk(ask.asks)}

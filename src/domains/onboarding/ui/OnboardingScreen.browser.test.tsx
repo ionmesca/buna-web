@@ -190,7 +190,7 @@ describe("planning with their own agent", () => {
 		await button("Back").click()
 		await titled("Claude is in")
 		await button("Back").click()
-		await button("ChatGPT").click()
+		await button(/^ChatGPT/).click()
 		await titled("Send this to ChatGPT")
 		expect(steps).toEqual(["choose", "connect", "who", "connect"])
 	})
@@ -650,7 +650,7 @@ describe("on a small phone", () => {
 	test("every way on from the first page is in sight on an iPhone SE", async () => {
 		await page.viewport(375, 667)
 		const { button } = await mount()
-		for (const name of ["ChatGPT", "Claude", /^Buna's own/, "I use another one", "Skip for now"]) {
+		for (const name of [/^ChatGPT/, "Claude", /^Buna's own/, "I use another one", "Skip for now"]) {
 			await expect.element(button(name)).toBeVisible()
 			expect(button(name).element().getBoundingClientRect().bottom).toBeLessThanOrEqual(667)
 		}
