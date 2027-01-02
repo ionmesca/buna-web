@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/ionmesca/buna-web/security/advisories/new
+    about: Please report it privately, not as an issue.
+  - name: Help with your account or plan
+    url: mailto:support@heybuna.com
+    about: Write to support@heybuna.com. Issues here are public.

@@ -1,9 +1,11 @@
 # Buna web
 
 The web app for Buna, a household meal-planning agent: plan meals with the agent, shop, keep recipes
-and cook. It is a static single-page app. The deployed app at app.heybuna.com talks to Buna's hosted
-backend, which is private (`docs/adr/0015-public-web-private-backend.md`); this repo is the open-source
-front end.
+and cook. It is a static single-page app. The deployed app at [app.heybuna.com](https://app.heybuna.com)
+talks to Buna's hosted backend, which is private (`docs/adr/0015-public-web-private-backend.md`); this
+repo is the open-source front end.
+
+![The Plan page: this week's meals on the left, tonight's lentil and squash soup on the right](docs/images/plan.webp)
 
 ## Run it
 
@@ -32,7 +34,8 @@ for you and add recipes to it. Start at [self-host/INSTALL.md](self-host/INSTALL
 
 Start with `CONTRIBUTING.md` (how to make and check a change). `AGENTS.md` has how the code is shaped
 and the rules every change follows, `CONTEXT.md` the domain words, and `docs/adr/` the decisions
-already taken. Maintainers: `docs/maintaining.md`.
+already taken. Maintainers: `docs/maintaining.md`. Looking for a first task? Take a
+[good first issue](https://github.com/ionmesca/buna-web/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
 Bugs in the app are welcome as issues, whether you saw them on app.heybuna.com or in this code.
 Report security problems privately, as `SECURITY.md` describes.

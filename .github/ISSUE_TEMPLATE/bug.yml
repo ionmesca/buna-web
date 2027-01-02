@@ -1,0 +1,35 @@
+name: Something is broken
+description: A bug on app.heybuna.com, in the demo, or in a Buna you host yourself
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Please leave out real names, email addresses and anything private from your household.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: The steps, one per line. A screenshot helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you see it?
+      options:
+        - app.heybuna.com
+        - The demo on my computer (VITE_FAKE_BACKEND=1)
+        - A Buna I host myself
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Browser and device
+      placeholder: Safari on an iPhone 15
