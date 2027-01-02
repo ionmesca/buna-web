@@ -9,7 +9,7 @@ import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { TipNote } from "@/design-system/components/TipNote"
 import { Icon } from "@/design-system/icons/Icon"
 import { placeInWords, placeName, type StepPlace } from "../parts"
-import { IngredientRow } from "./IngredientRow"
+import { IngredientRow, IngredientTile } from "./IngredientRow"
 import type { Chip, ReadStep } from "./ingredients"
 
 export interface StepCardProps {
@@ -155,7 +155,7 @@ function StepPhoto({ src }: { src: string }) {
 	)
 }
 
-/** More than this many stand smaller. */
+/** More than this many stand two beside each other. */
 const A_FEW = 4
 
 /** What the step takes, one under another: the food, its name and how much (decision 2027-01-02-cook-asks-here). */
@@ -167,20 +167,33 @@ function StepIngredients({
 	onOpen: (index: number, use: string) => void
 }) {
 	if (!chips.length) return null
+	const look = { quiet: QUIET, picture: PICTURE, onOpen }
+	const isMany = chips.length > A_FEW
 	return (
-		<ul aria-label="Ingredients for this step" className="flex flex-col">
-			{chips.map((chip) => (
-				<li key={chip.key} className="border-divider [&+&]:border-t-(length:--hairline)">
-					<IngredientRow
-						chip={chip}
-						size={chips.length > A_FEW ? "many" : "step"}
-						quiet={QUIET}
-						picture={PICTURE}
-						onOpen={onOpen}
-						className="-mx-md w-[calc(100%+var(--spacing-md)*2)] rounded-row px-md"
-					/>
-				</li>
-			))}
+		<ul
+			aria-label="Ingredients for this step"
+			className={isMany ? "grid grid-cols-2 gap-x-lg gap-y-xs" : "flex flex-col"}
+		>
+			{chips.map((chip) =>
+				isMany ? (
+					<li key={chip.key}>
+						<IngredientTile
+							{...look}
+							chip={chip}
+							className="-mx-sm w-[calc(100%+var(--spacing-sm)*2)] rounded-row px-sm"
+						/>
+					</li>
+				) : (
+					<li key={chip.key} className="border-divider [&+&]:border-t-(length:--hairline)">
+						<IngredientRow
+							{...look}
+							chip={chip}
+							size="step"
+							className="-mx-md w-[calc(100%+var(--spacing-md)*2)] rounded-row px-md"
+						/>
+					</li>
+				),
+			)}
 		</ul>
 	)
 }

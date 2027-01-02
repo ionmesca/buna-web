@@ -75,7 +75,7 @@ export function CookWheel(props: CookWheelProps) {
 			>
 				<ol
 					ref={columnRef}
-					className="mx-auto flex max-w-[640px] flex-col gap-lg"
+					className="mx-auto flex max-w-[640px] flex-col gap-10"
 					style={{ paddingTop: geometry.paddingTop, paddingBottom: geometry.paddingBottom }}
 				>
 					{steps.map((s, i) => (

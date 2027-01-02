@@ -13,6 +13,8 @@ recipe and which step, and find the way back.
 - **A step names its ingredients in rows, big enough to read standing**: picture, name, amount, and the same amount in the
   recipe's other measure under it ("113 g", "1 stick"). It says "in all" when other steps take of the same line
   ([2026-12-01](./2026-12-01-cook-shared-amounts.md)). Nobody rewrites the recipe's steps.
+- **More than four stand two beside each other**, smaller, the amount under the name: most recipes have a step like
+  that, and in rows it would push the next one off a phone. Their notes show once they are opened.
 - **A recipe in parts is counted part by part**: "Filling, 2 of 4". The line of steps has a gap between parts. With
   several dishes in a dinner the title stays the dish and the count is the dish's, since two levels of place are one too
   many. Beside the steps stand only the ingredients of the part that is on. Everything else is behind "2 of 4".
