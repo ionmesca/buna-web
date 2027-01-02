@@ -1,6 +1,7 @@
 // "Connect an agent": the card beside Agents, or a sheet where there is no room for one. Its pages (the
 // agents, one agent's steps, the moment it is in) are ConnectPages; the address says which is open.
 import { type ComponentType, type ReactNode, useEffect, useRef } from "react"
+import type { ConnectedToken } from "@/backend/schemas/settings"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { HoldOpen } from "@/design-system/presence"
@@ -42,8 +43,8 @@ export interface ConnectPanelProps {
 	rests: boolean
 	/** The agent whose steps are open; else the list. */
 	client: string | undefined
-	/** The name of an agent that came in while it was open. */
-	arrived: string | undefined
+	/** The agent that came in while it was open. */
+	arrived: ConnectedToken | undefined
 	keys: boolean
 	url: string
 	/** The shell's card beside the page, where there is room for one. */
@@ -79,7 +80,7 @@ function Panel({
 	const title = (!arrived && picked?.title) || TITLE
 	const toList = picked && !arrived ? onBack : undefined
 	const content = arrived ? (
-		<Connected label={arrived} client={picked?.id} onDone={onClose} />
+		<Connected agent={arrived} onDone={onClose} />
 	) : picked ? (
 		<Steps client={picked.id} url={url} />
 	) : (
@@ -92,7 +93,7 @@ function Panel({
 					ref={panel}
 					tabIndex={-1}
 					data-next-step={open ? undefined : ""}
-					aria-label={arrived ? `${arrived} is connected` : title}
+					aria-label={arrived ? `${arrived.label} is connected` : title}
 					className="flex min-w-0 flex-col px-lg pt-xs pb-xxl outline-hidden"
 				>
 					{content}

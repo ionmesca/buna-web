@@ -4,7 +4,7 @@
 import "../../../design-system/styles/app.css"
 import { type ReactNode, useState } from "react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import { page, userEvent } from "vitest/browser"
+import { type Locator, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api } from "@/backend"
 import { createSettingsWorld } from "../../../../fixtures/household/settings-world"
@@ -183,6 +183,9 @@ test("once it is allowed, the panel says so, and Done shows it on the page", asy
 	await expect.element(panel().getByRole("button", { name: "Grok" })).toBeVisible()
 })
 
+const pictureBeside = (options: Locator) =>
+	options.element().parentElement?.querySelector("img")?.getAttribute("src")
+
 test.each([
 	["its site is proven", "chatgpt.com", true],
 	["only its name says who it is", undefined, false],
@@ -191,9 +194,7 @@ test.each([
 	await open({ before: (world) => comesIn(world, "ChatGPT", { provenHost }) })
 	const options = page.getByRole("button", { name: "ChatGPT, buna_new… options" })
 	await expect.element(options).toBeVisible()
-	const tile = options.element().parentElement?.firstElementChild
-	expect(tile?.querySelector("svg") !== null).toBe(logo)
-	expect(tile?.textContent).toBe(logo ? "" : "C")
+	expect(pictureBeside(options)).toMatch(logo ? /\/chatgpt\.webp$/ : /\/face-\w+\.webp$/)
 })
 
 test("Claude Code has its own logo, and says that it runs on your computer", async () => {
@@ -204,8 +205,7 @@ test("Claude Code has its own logo, and says that it runs on your computer", asy
 		.element(connected.getByText("Can see and change · not used yet · on your computer"))
 		.toBeVisible()
 	const options = connected.getByRole("button", { name: "Claude Code, buna_new… options" })
-	const tile = options.element().parentElement?.firstElementChild
-	expect(tile?.querySelector("svg")).not.toBeNull()
+	expect(pictureBeside(options)).toMatch(/\/claudeCode\.webp$/)
 })
 
 test("disconnecting asks first, naming which one", async () => {

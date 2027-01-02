@@ -1,5 +1,5 @@
 // What the approval page says before Allow: who asks, what it could do, and whose Buna it is.
-import { AgentLogo } from "@/design-system/components/AgentLogo"
+import { AgentTile } from "@/design-system/components/AgentTile"
 import { BunaTile } from "@/design-system/components/BunaMark"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -53,12 +53,16 @@ export function WhoAsks({ app }: { app: ConnectingApp }) {
 			<div className="mb-lg flex items-center justify-center gap-md text-label-secondary">
 				<BunaTile side={56} />
 				<Icon name="link" size="md" />
-				<span
-					aria-hidden
-					className="grid size-14 place-items-center rounded-card bg-background text-heading text-label-primary shadow-hairline"
-				>
-					{app.mark ? <AgentLogo mark={app.mark} /> : app.initial}
-				</span>
+				{app.mark ? (
+					<AgentTile mark={app.mark} name={app.initial} size={56} />
+				) : (
+					<span
+						aria-hidden
+						className="grid size-14 place-items-center rounded-card bg-background text-heading text-label-primary shadow-hairline"
+					>
+						{app.initial}
+					</span>
+				)}
 			</div>
 			<h1 className="text-balance wrap-anywhere text-heading">
 				Let {app.name ?? "this app"} use your Buna?

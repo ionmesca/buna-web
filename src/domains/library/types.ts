@@ -1,6 +1,8 @@
 // The Library's words as data (CONTEXT.md › Library). Pure types: readers in reads.ts fill them
 // from the backend's rows; screens and rules read only these.
 
+import type { AgentMark } from "@/lib/agent-sites"
+
 /** One recipe as a Library card or row shows it. */
 export interface LibraryRecipe {
 	id: string
@@ -142,6 +144,8 @@ export interface ActivityWho {
 	kind: "member" | "someone" | "buna" | "app"
 	name?: string
 	userId?: string
+	/** Whose logo an app goes by, where Buna knows who it is. */
+	mark?: AgentMark
 }
 
 /** One thing that happened in the household, as a person would tell it. */

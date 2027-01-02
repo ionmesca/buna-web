@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { agentAddress } from "@/backend"
 import { type AgentKey, agentOf, type PlanningAgent } from "../agents"
-import { connectedAs } from "../connected"
+import { type ComeIn, connectedAs } from "../connected"
 import { type Kitchen, useConnections } from "../data"
 import { inFull } from "../people-changes"
 import type { OnboardingStep } from "../status"
@@ -51,8 +51,8 @@ export function backTo(
 	return agent && (agent === "buna" || !by ? question : "connect")
 }
 
-/** What the agent they picked is called once it is connected. It stays in, whatever page they come back from. */
-function useConnectedAs(agent: PlanningAgent): string | null {
+/** The agent they picked, once it is connected. It stays in, whatever page they come back from. */
+function useConnectedAs(agent: PlanningAgent): ComeIn | null {
 	const [{ connections: before }, update] = useDraft()
 	const tokens = useConnections()
 	const first = tokens && !before ? tokens.map(({ id }) => id) : null

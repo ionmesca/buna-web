@@ -67,6 +67,22 @@ test("each line says who, what and why", async () => {
 	await expect.element(line(screen, "cooked Red lentil dal")).toBeVisible()
 })
 
+test("an agent goes by its logo where its site is proven, else by a face of its own", async () => {
+	const by = (id: string, name: string, provenHost?: string) => ({
+		...told(id, "app"),
+		who: { kind: "app", name, provenHost },
+	})
+	const items = [by("Rice", "Claude", "claude.ai"), by("Salt", "Claude"), by("Oats", "Claude")]
+	const screen = await open(answering({ "": { items, hasMore: false } }))
+	const picture = (words: string) =>
+		line(screen, words).element().querySelector("img")?.getAttribute("src")
+	await expect.element(line(screen, "Claude put Rice on the list")).toBeVisible()
+	expect(picture("Rice")).toMatch(/\/claude\.webp$/)
+	// The same name without proof is a line of its own, not one more thing the real one did.
+	await expect.element(line(screen, "Claude put Salt and Oats on the list")).toBeVisible()
+	expect(picture("Salt")).toMatch(/\/face-\w+\.webp$/)
+})
+
 test("Undo puts it back, says so in the line, and the keyboard stays there", async () => {
 	// With a moment on the way, as a real one has.
 	const app = createLibraryApp({ latencyMs: 120 })

@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { freeAnimal } from "@/design-system/art/people"
 import { inParts, openQuestions, type Question } from "../assumed"
 import { chosenOf, ticked, turnedDown } from "../chosen"
-import { type Kitchen, useBoard } from "../data"
+import { type Kitchen, useBoard, useConnections } from "../data"
 import { inFull } from "../people-changes"
 import { EVERYONE, sharedFoods } from "../rules"
 import type { OnboardingStep } from "../status"
@@ -136,6 +136,7 @@ function Choose({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	return (
 		<ChooseStep
 			board={board}
+			connections={useConnections()}
 			chosen={chosen}
 			onChosen={(keys) => {
 				tastes.chooseAgain()

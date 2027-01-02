@@ -166,7 +166,6 @@
 	--color-sign-in-google-green: #34A853;
 	--color-sign-in-google-yellow: #FBBC05;
 	--color-sign-in-google-red: #EA4335;
-	--color-agent-claude: #D97757;
 	--color-bg-shell: var(--color-surface);
 	--color-bg-panel: var(--color-background);
 	--color-bg-band: color-mix(in srgb, var(--color-surface) 80%, var(--color-background));

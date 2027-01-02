@@ -19,6 +19,8 @@ export const activityEventSchema = z.looseObject({
 		kind: z.enum(["member", "someone", "buna", "app"]),
 		name: optionalString,
 		userId: optionalString,
+		provenHost: optionalString,
+		onThisComputer: z.nullish(z.boolean()),
 	}),
 	what: z.enum([
 		"planned",

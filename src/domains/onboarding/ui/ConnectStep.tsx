@@ -3,11 +3,13 @@
 // itself; where the agent fills in the kitchen, the page shows that instead. It never moves on by itself:
 // the person does.
 import { lazy, Suspense, useState } from "react"
+import { AgentTile } from "@/design-system/components/AgentTile"
 import { writeClipboard } from "@/lib/copy-text"
 import type { PlanningAgent } from "../agents"
 import { firstMessage } from "../agents"
+import type { ComeIn } from "../connected"
 import type { Kitchen } from "../data"
-import { AgentLogo } from "./AgentLogo"
+import { AgentFace } from "./AgentFace"
 import { Says } from "./Film"
 import { Failure, Frame, MainButton, MainLink, QuietButton, QuietRow } from "./Frame"
 import { PeopleRow } from "./PeopleRow"
@@ -25,7 +27,7 @@ function Note({ agent, message, sent }: { agent: PlanningAgent; message: string;
 				<Says long>{message}</Says>
 			</div>
 			<div className="flex items-center gap-md pl-1.5">
-				<AgentLogo agent={agent.key} name={agent.name} size={44} />
+				<AgentFace agent={agent.key} name={agent.name} size={44} />
 				{sent ? (
 					<span
 						aria-hidden="true"
@@ -64,8 +66,8 @@ interface ConnectStepProps {
 	kitchen?: Kitchen
 	/** The agent that had set the kitchen up before this one was picked, by key. */
 	before?: string | null
-	/** What the agent is called that got connected; null until one is. */
-	connected?: string | null
+	/** The agent that got connected; null until one is. */
+	connected?: ComeIn | null
 	/** The message was copied before. */
 	sent: boolean
 	onSent: () => void
@@ -127,17 +129,17 @@ function SendIt(props: ConnectStepProps) {
 }
 
 /** Connected, and the kitchen is still theirs to fill in: two questions, as without an agent. */
-function Connected(props: ConnectStepProps & { connected: string }) {
-	const { agent, connected, kitchen, onBack, onNext, onSkip, skipping, error } = props
+function Connected(props: ConnectStepProps & { connected: ComeIn }) {
+	const { connected, kitchen, onBack, onNext, onSkip, skipping, error } = props
 	return (
 		<Frame
-			title={`${connected} is in`}
+			title={`${connected.name} is in`}
 			sub={kitchen?.state === "empty" ? "Two quick questions, then your first dinners" : undefined}
 			onBack={onBack}
 			picture={
 				<div className={`${PANEL} items-center justify-center`}>
 					<span className="ob-pop">
-						<AgentLogo agent={agent.key} name={connected} size={96} />
+						<AgentTile {...connected} size={96} />
 					</span>
 				</div>
 			}

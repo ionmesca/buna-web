@@ -4,17 +4,22 @@
 import type { CSSProperties } from "react"
 import { useState } from "react"
 import type { Loadable } from "@/backend"
+import type { ConnectedToken } from "@/backend/schemas/settings"
 import { cn } from "@/design-system/cn"
+import { AgentTile } from "@/design-system/components/AgentTile"
 import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { usePicture } from "@/design-system/components/use-picture"
 import { Icon } from "@/design-system/icons/Icon"
 import { formatDuration } from "@/lib/duration"
+import { logoByName } from "../connected"
 import type { Board, BoardDish } from "../data"
 import { clashText } from "../rules"
-import { AgentLogo } from "./AgentLogo"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 import { type Habit, Habits } from "./Habits"
 import type { SaveTyped } from "./SomethingElse"
+
+/** The household's connected agents; null while they can't be read. */
+type Connections = readonly ConnectedToken[] | null
 
 const TABLE = "grid grid-cols-2 gap-x-sm gap-y-xl pt-xl desktop:grid-cols-4 split:grid-cols-6"
 
@@ -41,13 +46,24 @@ function Picture({ dish }: { dish: BoardDish }) {
 	)
 }
 
+const TILE = 18
+
+/** The agent a dish comes from, known only by what it calls itself. */
+function From({ name, connections }: { name: string; connections: Connections }) {
+	// Which picture it has isn't known yet: its room is kept.
+	if (!connections) return <span style={{ width: TILE, height: TILE }} />
+	return <AgentTile mark={logoByName(name, connections)} name={name} size={TILE} />
+}
+
 function Dish({
 	dish,
+	connections,
 	index,
 	chosen,
 	onTap,
 }: {
 	dish: BoardDish
+	connections: Connections
 	index: number
 	chosen: boolean
 	onTap: () => void
@@ -75,7 +91,7 @@ function Dish({
 				</span>
 			) : dish.plannedBy ? (
 				<span className="mt-0.5 flex items-center gap-xs text-subtitle text-label-secondary">
-					<AgentLogo agent={dish.plannedBy.key} name={dish.plannedBy.name} size={18} />
+					<From name={dish.plannedBy.name} connections={connections} />
 					You planned it
 				</span>
 			) : time ? (
@@ -107,6 +123,7 @@ const Unchecked = ({ foods }: { foods: readonly string[] }) =>
 
 interface ChooseStepProps {
 	board: Loadable<Board>
+	connections: Connections
 	chosen: readonly string[]
 	onChosen: (keys: string[]) => void
 	onPlan: () => void
@@ -162,7 +179,18 @@ function Ways({
 }
 
 export function ChooseStep(props: ChooseStepProps) {
-	const { board, chosen, onChosen, onChooseForMe, likes, onKeep, onLike, busy, error } = props
+	const {
+		board,
+		connections,
+		chosen,
+		onChosen,
+		onChooseForMe,
+		likes,
+		onKeep,
+		onLike,
+		busy,
+		error,
+	} = props
 	/** Something was typed here: without a dish, Buna chooses by it. */
 	const [typed, setTyped] = useState(false)
 	const { dishes, unchecked } =
@@ -199,6 +227,7 @@ export function ChooseStep(props: ChooseStepProps) {
 					<li key={dish.key}>
 						<Dish
 							dish={dish}
+							connections={connections}
 							index={index}
 							chosen={chosen.includes(dish.key)}
 							onTap={() => tap(dish.key)}

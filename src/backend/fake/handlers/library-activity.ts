@@ -45,8 +45,15 @@ export function tellActivity(
 	})
 }
 
+/** What is known of an app: what its connection proves. */
+function appOf(ctx: FakeContext, name: string | undefined) {
+	const token = ctx.db.all("bearerTokens").find((row) => row.label === name)
+	return { provenHost: token?.provenHost, onThisComputer: token?.onThisComputer }
+}
+
 /** A member by their first name, whoever else as they are called; a stranger is "someone". */
 function whoOf(ctx: FakeContext, by: Teller) {
+	if (by.kind === "app") return { kind: by.kind, name: by.name, ...appOf(ctx, by.name) }
 	if (by.kind !== "member") return { kind: by.kind, name: by.name }
 	const home = ctx.db.all("households")[0]
 	const member = memberRows(ctx.db, String(home?._id)).find(

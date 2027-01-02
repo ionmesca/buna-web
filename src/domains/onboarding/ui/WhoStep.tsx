@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Icon } from "@/design-system/icons/Icon"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { type AgentKey, agentOf, FIRST_AGENTS, OTHER_AGENTS } from "../agents"
-import { AgentLogo } from "./AgentLogo"
+import { AgentFace } from "./AgentFace"
 import { Film } from "./Film"
 import { Failure, Frame, QuietButton, QuietRow } from "./Frame"
 
@@ -25,7 +25,7 @@ function Pick({
 			onClick={() => onPick(agent)}
 			className="press-scale flex min-h-18 w-full items-center gap-lg rounded-panel bg-card px-md py-md text-left shadow-hairline outline-offset-2 hover:bg-surface"
 		>
-			<AgentLogo agent={agent} name={name} size={46} />
+			<AgentFace agent={agent} name={name} size={46} />
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="text-row-title text-label-primary">{name}</span>
 				{note ? <span className="text-subtitle text-label-secondary">{note}</span> : null}
@@ -58,7 +58,7 @@ function OthersSheet({
 								onClick={() => onPick(key)}
 								className="press-scale flex w-full flex-col items-center gap-sm rounded-card py-sm text-body text-label-primary outline-offset-2"
 							>
-								<AgentLogo agent={key} name={name} size={62} />
+								<AgentFace agent={key} name={name} size={62} />
 								{name}
 							</button>
 						</li>
