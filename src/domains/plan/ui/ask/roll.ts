@@ -1,5 +1,5 @@
-// The dishes on offer as a finger moves them: a plate rolls along the table, turning as far as it travels,
-// and a photo slides. The next one is always cut by the page's edge, so there is more to see. A spring takes
+// The dishes on offer as a finger moves them: each rolls along the table like a plate, turning as far as it
+// travels, and is upright in the middle. The next one is always cut by the page's edge, so there is more to see. A spring takes
 // them to the nearest when the finger lets go. They go round: after the last comes the first.
 import { prefersReducedMotion } from "@/design-system/motion"
 
@@ -36,7 +36,7 @@ export function settle(
 }
 
 /** How much smaller the ones at the side are. */
-const SIDE = { plate: 0.8, photo: 0.88 } as const
+const SIDE = 0.8
 /** Degrees a plate turns for each of its own radius it travels: a wheel would be 57, a plate slips. */
 const TURN = 32
 /** A press that moved less than this chose what it is on. */
@@ -52,8 +52,6 @@ interface Drag {
 }
 
 export interface RollOptions {
-	/** The dishes roll; otherwise they are photos, and slide. */
-	plates: boolean
 	/** The one in the middle. */
 	at: number
 	/** From how many before it they come rolling in. */
@@ -134,20 +132,16 @@ export class Roll {
 
 	#measure() {
 		const width = this.#wheel.clientWidth
-		const { plates } = this.#options
 		this.#size = this.#dishes[0]?.offsetWidth || 1
-		const side = plates ? SIDE.plate : SIDE.photo
-		const beside = (this.#size * (1 + side)) / 2
-		// A plate's neighbour looks in from the edge of a narrow page; on a wide one they stand together.
-		const edge = width / 2 - this.#size * 0.13 + (this.#size * side) / 2
-		this.#gap = plates ? Math.min(Math.max(edge, beside + 8), beside * 1.25) : beside + 14
+		const beside = (this.#size * (1 + SIDE)) / 2
+		// A neighbour looks in from the edge of a narrow page; on a wide one they stand together.
+		const edge = width / 2 - this.#size * 0.13 + (this.#size * SIDE) / 2
+		this.#gap = Math.min(Math.max(edge, beside + 8), beside * 1.25)
 		this.#paint()
 	}
 
 	#paint() {
-		const { plates, onShown } = this.#options
 		const count = this.#dishes.length
-		const side = plates ? SIDE.plate : SIDE.photo
 		const width = this.#wheel.clientWidth
 		for (const [index, dish] of this.#dishes.entries()) {
 			const x = offsetOf(index, this.#now.at, count) * this.#gap
@@ -156,15 +150,15 @@ export class Roll {
 			// Going round, a few of them on a wide page would be seen to change sides.
 			if (count > 2)
 				dish.style.opacity = `${Math.min(1, (count / 2 - Math.abs(x / this.#gap)) * 2)}`
-			dish.style.transform = `translate3d(${x}px,0,0) scale(${1 - (1 - side) * near})`
+			dish.style.transform = `translate3d(${x}px,0,0) scale(${1 - (1 - SIDE) * near})`
 			const picture = dish.firstElementChild as HTMLElement | null
-			if (plates && picture) picture.style.rotate = `${(x / (this.#size / 2)) * TURN}deg`
+			if (picture) picture.style.rotate = `${(x / (this.#size / 2)) * TURN}deg`
 		}
 		const shown = roundTo(Math.round(this.#now.at), count)
 		// Coming in, they pass on their way to the one that is named already.
 		if (shown === this.#shown || this.#coming) return
 		this.#shown = shown
-		onShown(shown, this.#to >= this.#now.at ? 1 : -1)
+		this.#options.onShown(shown, this.#to >= this.#now.at ? 1 : -1)
 	}
 
 	#run() {
