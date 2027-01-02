@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SHELF } from "./agentBuna.testkit"
-import { ALLERGENS } from "./bunaRecipes"
+import { ALLERGENS, wordsOf } from "./bunaRecipes"
 import {
 	avoidOf,
 	fits,
@@ -79,7 +79,26 @@ describe("what somebody can't eat", () => {
 			expect(count(said), said).toBe(count(other))
 		for (const said of ["poultry", "legumes", "nightshades", "berries", "scallions"])
 			expect(count(said), said).toBeLessThan(259)
-		expect(avoidOf(["no nuts"]).words).toEqual(["pin"])
+		expect(avoidOf(["no nuts"]).words).toEqual(wordsOf("pine candlenut"))
+	})
+
+	it("keeps pork and alcohol apart, which the catalog has as one", () => {
+		const fitting = (rule: string) =>
+			SHELF.filter((entry) => fits(entry, avoidOf([rule]))).map(({ slug }) => slug)
+		const [noPork, noAlcohol, halal] = ["no pork", "no alcohol", "halal"].map(fitting)
+		expect(noPork).toContain("italian-spaghetti-alla-puttanesca")
+		expect(noAlcohol).not.toContain("italian-spaghetti-alla-puttanesca")
+		expect(noAlcohol).toContain("gennaro-spaghetti-carbonara")
+		expect(noPork).not.toContain("gennaro-spaghetti-carbonara")
+		// Its ragù says neither, so it is left out for both.
+		for (const slugs of [noPork, noAlcohol, halal])
+			expect(slugs).not.toContain("gennaro-family-lasagne")
+		expect(noPork.filter((slug) => noAlcohol.includes(slug)).sort()).toEqual(halal.sort())
+		const pork = /pork|\bham\b|bacon|pancetta|guanciale|sausage|\blard\b/i
+		const named = SHELF.filter(({ recipe }) => pork.test(JSON.stringify(recipe.ingredients)))
+		expect(named.filter(({ slug }) => noPork.includes(slug))).toEqual([])
+		expect(names("Spaghetti with white wine", avoidOf(["no pork"]))).toBe(false)
+		expect(names("Bacon and eggs", avoidOf(["no pork"]))).toBe(true)
 	})
 
 	it("looks for the word itself, not only for its other names", () => {

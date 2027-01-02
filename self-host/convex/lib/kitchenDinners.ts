@@ -8,7 +8,9 @@ import { slugOfPhoto } from "./catalogAbout"
 import { addStarter } from "./extra"
 import {
 	allergiesKnown,
+	avoidedBy,
 	type Brought,
+	EVERYONE,
 	isDislike,
 	type Kitchen,
 	readSetting,
@@ -115,7 +117,6 @@ export function setDinners(
 	const unsure = unsureRules(rules)
 	for (const rule of unsure) notDone.push({ what: rule, why: UNSURE })
 	const safe = shelf.filter((entry) => fits(entry, avoid))
-	const isSafe = ({ slug }: BunaRecipe) => safe.some((entry) => entry.slug === slug)
 
 	const decided = new Set(
 		live(ctx)
@@ -125,21 +126,29 @@ export function setDinners(
 			)
 			.map((slot) => String(slot.date)),
 	)
-	/** Whether a dinner names what somebody can't eat; a copy of Buna's by what the catalog knows of it. */
-	const isUnsafe = (title: string, own?: FakeDoc | null, slug?: string) => {
+	/** Who can't eat a dinner, and what; a copy of Buna's by what the catalog knows of it. */
+	const clash = (title: string, own?: FakeDoc | null, slug?: string): string | undefined => {
 		const from = slug ?? slugOfPhoto(own?.imageUrl)
 		const entry = shelf.find((other) => other.slug === from)
-		return (
-			(entry && !isSafe(entry)) || (!(entry && !own) && names(own ? textOf(own) : title, avoid))
-		)
+		const isIn = (rule: string) => {
+			const avoid = avoidOf([rule])
+			return (
+				(entry && !fits(entry, avoid)) ||
+				(!(entry && !own) && names(own ? textOf(own) : title, avoid))
+			)
+		}
+		const broken = avoidedBy(ctx, kitchen).filter(({ rule }) => isIn(rule))
+		if (broken.length === 0) return undefined
+		const said = broken.map(({ who, rule }) => (who === EVERYONE ? rule : `${who}: ${rule}`))
+		return `It has, or may have, something somebody here can't eat (${said.join("; ")}).`
 	}
 	const already = live(ctx)
 		.filter((slot) => slot.mealType === "dinner" && decided.has(String(slot.date)))
 		.map((slot) => {
 			const own = slot.recipeId ? ctx.db.get(String(slot.recipeId)) : null
 			const title = String(own?.title ?? slot.title ?? "Something planned")
-			const warning = slot.status !== "cooked" && isUnsafe(title, own) ? { warning: UNSAFE } : {}
-			return { date: String(slot.date), title, ...warning }
+			const warning = slot.status === "cooked" ? undefined : clash(title, own)
+			return { date: String(slot.date), title, ...(warning ? { warning } : {}) }
 		})
 	const closed = () => new Set([...decided, ...kitchen.brought.map(({ date }) => date)])
 	const openEvenings = (count: number) => {
@@ -196,10 +205,11 @@ export function setDinners(
 
 	// What an allergy rules out now, also one that was said after the dinner was.
 	kitchen.brought = kitchen.brought.filter(({ title, slug, recipeId, planned }) => {
-		if (planned || !isUnsafe(title, recipeId ? ctx.db.get(recipeId) : null, slug)) return true
+		const why = !planned && clash(title, recipeId ? ctx.db.get(recipeId) : null, slug)
+		if (!why) return true
 		notDone.push({
 			what: title,
-			why: `Not planned. ${UNSAFE} If they are sure it is fine, use plan_meals.`,
+			why: `Not planned. ${why} If they are sure it is fine, use plan_meals.`,
 		})
 		return false
 	})
@@ -299,18 +309,25 @@ export function setDinners(
 			.map(({ date, title, status }) => ({ date, title, status }))
 			.sort((a, b) => (a.date < b.date ? -1 : 1)),
 		unsure: unsure.length > 0,
-		waiting: known ? [] : waiting.map(({ title }) => title),
+		waiting: waitingIn(home, kitchen),
 		notDone,
 	}
 }
 
 const UNSURE =
 	"Buna leaves out only the dishes that name this, and one may have it by another name. Read every dish yourself and send picks; plan doesn't choose for you here."
-const UNSAFE = "It has something somebody here can't eat, or may have."
 const OWN_RECIPE =
 	"Planned from the household's own recipe, whose allergens nobody has listed. Read its ingredients with get_recipe."
 const NAME_ONLY =
 	"Planned by name only: its groceries aren't on the list, and nobody has read what is in it. To add its recipe, use create_recipe, then plan_meals on that day with replace."
+
+/** The dinners that go on the plan by themselves once somebody has said who can't eat what. */
+export const waitingIn = (home: AgentHome, kitchen: Kitchen) =>
+	allergiesKnown(kitchen)
+		? []
+		: kitchen.brought
+				.filter(({ planned, date }) => !planned && date >= today(home))
+				.map(({ date, title }) => ({ date, title }))
 
 /** The dishes shown for each open evening. With `careful`, what is in them, for the agent to read
  *  against what somebody can't eat. */
@@ -319,7 +336,11 @@ export const offeredDishes = ({ offered }: Kitchen, shelf: BunaRecipe[], careful
 		date,
 		dishes: slugs
 			.flatMap((slug) => shelf.find((entry) => entry.slug === slug) ?? [])
-			.map((entry) => ({ ...listed(entry), ...(careful ? insideOf(entry) : {}) })),
+			.map((entry) => ({
+				...listed(entry),
+				servings: entry.recipe.servings,
+				...(careful ? insideOf(entry) : {}),
+			})),
 	}))
 
 /** What is in a dish. */

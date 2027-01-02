@@ -1,7 +1,7 @@
 // What somebody can't eat: written down as a line everyone can read ("no peanuts"), and read back as
 // what Buna's recipes have to do without. It reads widely on purpose. A word too many leaves out a
 // dish; a word too few could hurt somebody.
-import { type Allergen, type BunaRecipe, type Diet, wordsOf } from "./bunaRecipes"
+import { type Allergen, type BunaRecipe, type Diet, lineOf, wordsOf } from "./bunaRecipes"
 
 /** The foods that name an allergen, in any form (wordsOf folds plurals). */
 const FOODS: Record<Allergen, string> = {
@@ -32,10 +32,25 @@ for (const [allergen, foods] of Object.entries(FOODS) as Array<[Allergen, string
 const DIETS_OF: Array<[Diet[], string]> = [
 	[["vegan"], "vegan plant animal"],
 	[["vegetarian"], "vegetarian veggie pescatarian pescetarian meat"],
-	[["no pork or alcohol"], "pork alcohol halal kosher ham bacon wine beer"],
+	[["no pork or alcohol"], "halal kosher"],
 ]
 const DIETS_BY_WORD = new Map(
 	DIETS_OF.flatMap(([diets, names]) => wordsOf(names).map((word) => [word, diets] as const)),
+)
+/** The catalog keeps pork and alcohol in one diet. Somebody may do without only one of the two. */
+const HALVES = {
+	pork: "pork ham bacon gammon pancetta prosciutto guanciale speck chorizo salami pepperoni nduja mortadella lardon lard sausage frankfurter",
+	alcohol:
+		"alcohol wine beer ale lager stout cider sherry brandy cognac rum vodka whisky whiskey bourbon port marsala vermouth liqueur kahlua sake mirin shaoxing",
+}
+type Half = keyof typeof HALVES
+const HALF_WORDS = Object.fromEntries(
+	Object.entries(HALVES).map(([half, foods]) => [half, new Set(wordsOf(foods))]),
+) as Record<Half, Set<string>>
+const HALF_BY_WORD = new Map(
+	Object.entries(HALF_WORDS).flatMap(([half, words]) =>
+		[...words].map((word) => [word, half as Half] as const),
+	),
 )
 const KOSHER: Allergen[] = ["crustaceans", "molluscs"]
 const MEAT =
@@ -44,9 +59,7 @@ const MEAT =
 const NOT_IN: Partial<Record<Diet, Set<string>>> = {
 	vegan: new Set(wordsOf(`${MEAT} honey ${FOODS.fish} ${FOODS.milk} ${FOODS.egg}`)),
 	vegetarian: new Set(wordsOf(`${MEAT} ${FOODS.fish} ${FOODS.crustaceans} ${FOODS.molluscs}`)),
-	"no pork or alcohol": new Set(
-		wordsOf("pork ham bacon pancetta prosciutto chorizo salami wine beer sherry brandy rum"),
-	),
+	"no pork or alcohol": new Set([...HALF_WORDS.pork, ...HALF_WORDS.alcohol]),
 }
 
 /** What a household's own dish may say instead of an allergen. Buna's recipes have theirs listed. */
@@ -94,8 +107,8 @@ const SAME = [
 ]
 /** A word for many foods leaves out each of them. */
 const MANY: Record<string, string> = {
-	nut: "pine",
-	treenut: "pine",
+	nut: "pine candlenut",
+	treenut: "pine candlenut",
 	tomato: "passata ketchup",
 	citrus: "lemon lime orange grapefruit",
 	poultry: "chicken turkey duck goose",
@@ -130,6 +143,8 @@ const joined = (text: string) =>
 export interface Avoid {
 	leaveOut: Allergen[]
 	diets: Diet[]
+	/** Pork without alcohol, or alcohol without pork. */
+	halves: Half[]
 	/** Foods that are no known allergen: looked for in a recipe's title and ingredients. */
 	words: string[]
 }
@@ -137,12 +152,15 @@ export interface Avoid {
 export function avoidOf(rules: string[]): Avoid {
 	const leaveOut = new Set<Allergen>()
 	const diets = new Set<Diet>()
+	const halves = new Set<Half>()
 	const words = new Set<string>()
 	for (const word of rules.flatMap((rule) => wordsOf(joined(rule)))) {
 		const allergens = [...(ALLERGENS_OF.get(word) ?? [])]
 		const kept = DIETS_BY_WORD.get(word) ?? []
 		for (const allergen of allergens) leaveOut.add(allergen)
+		const half = HALF_BY_WORD.get(word)
 		for (const diet of kept) diets.add(diet)
+		if (half) halves.add(half)
 		if (word === "kosher") for (const allergen of KOSHER) leaveOut.add(allergen)
 		const more = ALSO.get(word) ?? []
 		for (const food of more) {
@@ -150,32 +168,49 @@ export function avoidOf(rules: string[]): Avoid {
 			for (const allergen of ALLERGENS_OF.get(food) ?? []) leaveOut.add(allergen)
 		}
 		// The catalog knows its allergens and diets better than words do: coconut milk has no milk.
-		const isLookedFor = allergens.length + kept.length === 0 && !/^\d+$/.test(word)
+		const isLookedFor = allergens.length + kept.length === 0 && !half && !/^\d+$/.test(word)
 		if (isLookedFor && !AROUND.has(word)) words.add(word)
 	}
-	return { leaveOut: [...leaveOut], diets: [...diets], words: [...words] }
+	return {
+		leaveOut: [...leaveOut],
+		diets: [...diets],
+		halves: [...halves],
+		words: [...words],
+	}
 }
 
-export const avoidsNothing = ({ leaveOut, diets, words }: Avoid) =>
-	leaveOut.length + diets.length + words.length === 0
+export const avoidsNothing = ({ leaveOut, diets, halves, words }: Avoid) =>
+	leaveOut.length + diets.length + halves.length + words.length === 0
+
+/** The catalog doesn't say which of the two a recipe has. It passes for one only when its ingredients
+ *  name the other and not this one: a ragù that says neither may hold both. */
+function hasHalf(entry: BunaRecipe, half: Half): boolean {
+	if (entry.diets.includes("no pork or alcohol")) return false
+	const lines = [entry.title, ...entry.recipe.ingredients.map(lineOf)]
+	const words = lines.filter((line) => !/vinegar/i.test(line)).flatMap(wordsOf)
+	const has = (one: Half) => words.some((word) => HALF_WORDS[one].has(word))
+	return has(half) || !has(half === "pork" ? "alcohol" : "pork")
+}
 
 /** Whether a recipe does without all of it, as far as what is written of it can tell. */
 export const fits = (entry: BunaRecipe, avoid: Avoid): boolean =>
 	avoid.diets.every((diet) => entry.diets.includes(diet)) &&
+	!avoid.halves.some((half) => hasHalf(entry, half)) &&
 	![...entry.contains, ...entry.mayContain].some((has) =>
 		avoid.leaveOut.includes(has as Allergen),
 	) &&
 	!avoid.words.some((word) => entry.words.has(word))
 
 /** Whether the words of a household's own dish name something to avoid. */
-export const names = (text: string, { leaveOut, diets, words }: Avoid): boolean =>
+export const names = (text: string, { leaveOut, diets, halves, words }: Avoid): boolean =>
 	wordsOf(joined(text)).some(
 		(word) =>
 			words.includes(word) ||
 			leaveOut.some(
 				(allergen) => ALLERGENS_OF.get(word)?.has(allergen) || HIDDEN.get(word)?.includes(allergen),
 			) ||
-			diets.some((diet) => NOT_IN[diet]?.has(word)),
+			diets.some((diet) => NOT_IN[diet]?.has(word)) ||
+			halves.some((half) => HALF_WORDS[half].has(word)),
 	)
 
 /** The rules Buna can't be sure to read whole: a word in them is none of the foods listed here. A recipe
@@ -186,7 +221,11 @@ export const unsureRules = (rules: string[]): string[] =>
 			avoidsNothing(avoidOf([rule])) ||
 			!wordsOf(joined(rule)).every(
 				(word) =>
-					AROUND.has(word) || ALLERGENS_OF.has(word) || DIETS_BY_WORD.has(word) || ALSO.has(word),
+					AROUND.has(word) ||
+					ALLERGENS_OF.has(word) ||
+					DIETS_BY_WORD.has(word) ||
+					HALF_BY_WORD.has(word) ||
+					ALSO.has(word),
 			),
 	)
 
@@ -207,7 +246,8 @@ const CONDITIONS = new Set(
 	),
 )
 const isFood = (word: string) =>
-	!CONDITIONS.has(word) && (ALLERGENS_OF.has(word) || DIETS_BY_WORD.has(word) || ALSO.has(word))
+	!CONDITIONS.has(word) &&
+	(ALLERGENS_OF.has(word) || DIETS_BY_WORD.has(word) || HALF_BY_WORD.has(word) || ALSO.has(word))
 /** One or two bare words: "peanuts", "tree nuts". */
 const BARE = /^(?:no )?([\p{L}\p{M}][\p{L}\p{M}'’-]*(?: [\p{L}\p{M}'’-]+)?)$/iu
 const bareWords = (said: string): string | undefined => {
@@ -267,7 +307,7 @@ export const soundsLikeAllergy = (text: string, isTaste = false): boolean =>
 	text.split(/[,;.()]|\b(?:and|but)\b/i).some((part) => {
 		if (REACTS.test(part)) return true
 		if (PREFERS.test(part)) return false
-		const { leaveOut, diets } = avoidOf([part])
-		const isNamed = leaveOut.length + diets.length > 0
+		const { leaveOut, diets, halves } = avoidOf([part])
+		const isNamed = leaveOut.length + diets.length + halves.length > 0
 		return DIET.test(part) || (isNamed && (!isTaste || REFUSES.test(part)))
 	})

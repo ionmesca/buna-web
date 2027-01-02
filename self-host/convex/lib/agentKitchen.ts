@@ -23,6 +23,7 @@ import {
 	offeredDishes,
 	saveBunaRecipe,
 	setDinners,
+	waitingIn,
 } from "./kitchenDinners"
 import { type Facts, MOST, writeFacts } from "./kitchenFacts"
 import { avoidOf, avoidsNothing, fits } from "./kitchenFood"
@@ -132,7 +133,15 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 			const askFirst = questions(ctx, kitchen)
 			const choose = offeredDishes(kitchen, home.shelf, known)
 			const next = stateOf(kitchen) === "empty" ? HOW_TO_START : nextStep(kitchen, askFirst, choose)
-			return { answer: answer({ askFirst, next, ...(choose.length > 0 ? { choose } : {}) }) }
+			const waiting = waitingIn(home, kitchen)
+			return {
+				answer: answer({
+					askFirst,
+					next,
+					...(choose.length > 0 ? { choose } : {}),
+					...(waiting.length > 0 ? { plannedOnceAllergiesAreKnown: waiting } : {}),
+				}),
+			}
 		}
 		const { people, cantEat, nobodyElseAllergic, tastes, weeknightMinutes, servings } = sent
 		const unsaid = writeFacts(home, kitchen, {
@@ -219,7 +228,7 @@ const findBunaRecipes: ReadTool<Find> = {
 	name: "find_buna_recipes",
 	title: "Look through Buna's recipes",
 	description:
-		"Buna's own recipes, 259 checked dishes with photos that come with this Buna, whether or not the household has saved them. Good for a new or thin library. What the household's notes say somebody can't eat is left out already, as far as Buna can tell; put an allergy they don't have yet in leaveOut, which also drops recipes that may contain it. Read the ingredients yourself. maxMins drops recipes without a known total time; minutesAtLeast is what their steps add up to. Pass offset for more, and slugs to save_buna_recipes. For the household's own recipes, use search_recipes.",
+		"Buna's own recipes, 259 checked dishes with photos that come with this Buna, whether or not the household has saved them. Good for a new or thin library. What the household's notes say somebody can't eat is left out already, as far as Buna can tell, and leftOutForYourNotes counts it; put an allergy they don't have yet in leaveOut, which also drops recipes that may contain it. Read the ingredients yourself. maxMins drops recipes without a known total time; minutesAtLeast is what their steps add up to. Pass offset for more, and slugs to save_buna_recipes. For the household's own recipes, use search_recipes.",
 	input: object({
 		query: { type: "string", maxLength: 200 },
 		meal: { type: "string", enum: MEALS_OF_CATALOG },
@@ -233,12 +242,16 @@ const findBunaRecipes: ReadTool<Find> = {
 	shelf: true,
 	read({ ctx, shelf }, { limit = 8, offset = 0, ...search }) {
 		const avoid = avoidOf(rulesFor(ctx, kitchenIn(ctx)))
-		const found = searchShelf(
-			shelf.filter((entry) => fits(entry, avoid)),
+		// The words know a little more than the catalog's list: candlenuts are nuts.
+		const also = avoidOf(search.leaveOut ?? [])
+		const all = searchShelf(
+			shelf.filter((entry) => fits(entry, also)),
 			search,
 		)
+		const found = all.filter((entry) => fits(entry, avoid))
 		return {
 			total: found.length,
+			...(found.length < all.length ? { leftOutForYourNotes: all.length - found.length } : {}),
 			recipes: found.slice(offset, offset + limit).map((entry) => ({
 				...listed(entry),
 				summary: entry.summary,

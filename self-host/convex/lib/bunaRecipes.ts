@@ -57,7 +57,8 @@ export const wordsOf = (text: string): string[] =>
 		.filter(Boolean)
 		.map(stem)
 
-const lineOf = (row: RecipeInput["ingredients"][number]): string =>
+/** An ingredient as the recipe writes it. */
+export const lineOf = (row: RecipeInput["ingredients"][number]): string =>
 	typeof row === "string" ? row : "raw" in row ? row.raw : `${row.line} ${row.name ?? ""}`
 
 /** The recipes with what is known of them. One nothing is known of isn't offered. */

@@ -41,6 +41,15 @@ describe("a new household", () => {
 		expect((await ok("orient")).firstSteps).toBeUndefined()
 	})
 
+	it("is no longer new once a dinner is planned another way", async () => {
+		const { choose } = await setUp({ ...FAMILY, nobodyElseAllergic: true })
+		expect((await ok("orient")).firstSteps).toContain("set_up_kitchen")
+		await ok("plan_meals", {
+			meals: [{ date: choose[0].date, mealType: "dinner", title: "Pizza night" }],
+		})
+		expect((await ok("orient")).firstSteps).toBeUndefined()
+	})
+
 	it("hears where it stands, and nothing is written, when nothing is sent", async () => {
 		await ok("orient")
 		const before = stored()
@@ -212,7 +221,8 @@ describe("allergies", () => {
 			nobodyElseAllergic: true,
 		})
 		expect(said.notDone[0]).toMatchObject({ what: fish?.title })
-		expect(said.onThePlanBefore[0].warning).toContain("can't eat")
+		expect(said.notDone[0].why).toContain("Leo: no fish")
+		expect(said.onThePlanBefore[0].warning).toContain("Leo: no fish")
 		expect(await plan()).toHaveLength(1)
 	})
 
@@ -430,7 +440,10 @@ describe("dinners they had planned already", () => {
 
 	it("wait for the answer about allergies, then go on the plan by themselves", async () => {
 		const said = await setUp({ dinners: [{ title: "Pizza night" }] })
-		expect(said.plannedOnceAllergiesAreKnown).toEqual(["Pizza night"])
+		const waiting = [{ date: "2027-01-04", title: "Pizza night" }]
+		expect(said.plannedOnceAllergiesAreKnown).toEqual(waiting)
+		// Another chat that asks where it stands hears of it too.
+		expect((await setUp()).plannedOnceAllergiesAreKnown).toEqual(waiting)
 		expect(await plan()).toEqual([])
 		await setUp({ nobodyElseAllergic: true })
 		expect(await plan()).toMatchObject([{ title: "Pizza night" }])
@@ -486,6 +499,17 @@ describe("Buna's recipes", () => {
 			{ outcome: "exists", recipeId: recipes[0].recipeId },
 		])
 		expect(await activity()).toMatchObject([{ what: "saved", count: 1, dishes: [{ title }] }])
+	})
+
+	it("says how many the household's notes left out, and takes candlenuts for nuts", async () => {
+		const rendang = { query: "rendang" }
+		expect((await ok("find_buna_recipes", rendang)).recipes[0].slug).toBe("beef-rendang")
+		const without = await ok("find_buna_recipes", { ...rendang, leaveOut: ["nuts"] })
+		expect(JSON.stringify(without.recipes)).not.toContain("beef-rendang")
+		await setUp({ cantEat: [{ who: "everyone", what: "nuts", sure: "told" }] })
+		const noted = await ok("find_buna_recipes", rendang)
+		expect(JSON.stringify(noted.recipes)).not.toContain("beef-rendang")
+		expect(noted.leftOutForYourNotes).toBeGreaterThan(0)
 	})
 })
 

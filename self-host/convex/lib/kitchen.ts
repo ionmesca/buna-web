@@ -159,9 +159,14 @@ export const safetyRules = (ctx: FakeContext): Array<{ who: string; rule: string
 		return who && rule ? { who: who.trim(), rule } : { who: EVERYONE, rule: line }
 	})
 
-/** Everything the dishes must do without; what was only assumed counts until somebody answers. */
-export const rulesFor = (ctx: FakeContext, { assumed }: Kitchen): string[] => [
-	...new Set([...safetyRules(ctx).map(({ rule }) => rule), ...assumed.map(({ what }) => what)]),
+/** Everything the dishes must do without, and for whom; what was only assumed counts until somebody
+ *  answers. */
+export const avoidedBy = (ctx: FakeContext, { assumed }: Kitchen) => [
+	...safetyRules(ctx),
+	...assumed.map(({ who, what }) => ({ who, rule: what })),
+]
+export const rulesFor = (ctx: FakeContext, kitchen: Kitchen): string[] => [
+	...new Set(avoidedBy(ctx, kitchen).map(({ rule }) => rule)),
 ]
 
 export const allergiesKnown = ({ allergiesAsked, assumed }: Kitchen) =>
@@ -178,7 +183,9 @@ export const inUse = (ctx: FakeContext, kitchen: Kitchen): boolean =>
 export function isNew(ctx: FakeContext): boolean {
 	const kitchen = kitchenIn(ctx)
 	if (inUse(ctx, kitchen)) return false
-	return isStarted(kitchen) || live(ctx).length === 0
+	// The rest of the dinners may come from plan_meals, which doesn't tell the kitchen.
+	const hasDinners = live(ctx).length > 0
+	return isStarted(kitchen) ? !(hasDinners && stateOf(kitchen) === "ready") : !hasDinners
 }
 
 const DISLIKES =
