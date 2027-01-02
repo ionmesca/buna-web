@@ -17,7 +17,7 @@ full, and anyone can run their own copy.
   preview and the demo count nothing and ask nothing. With it, it runs only at an address under the page's
   own domain.
 - **Nothing before a yes.** The page remembers the answer for the whole domain. Somebody who hasn't
-  given one is asked on the sign-in page, never inside the app.
+  given one is asked on the sign-in page, never inside the app, and only where the page says to ask.
 - **After the first load.** The code comes once the app has started, and its failure is nobody's problem.
 
 **Consequence.** People who said no, or were never asked, aren't counted, and neither is what an agent does,
