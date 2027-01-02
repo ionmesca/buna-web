@@ -300,6 +300,42 @@ test("You'll need names only the tools a cook can't do without", async () => {
 	expect(plain.getByRole("heading", { name: "You'll need" }).elements()).toHaveLength(0)
 })
 
+test.each([
+	[3, 320],
+	[3, 390],
+	[4, 390],
+])("on a phone %i tools stay in one row at %i px", async (count, width) => {
+	const { stew } = harness.recipes
+	const keys = ["cake-tin", "mixer", "food-processor", "piping-bag"].slice(0, count)
+	harness.fake.db.patch(stew, {
+		kitchenTools: keys.map((key) => ({ key, name: key, needed: true, steps: [0] })),
+	})
+	await page.viewport(width, PHONE.height)
+	const screen = await open(stew)
+	const items = screen.getByRole("region", { name: "You'll need" }).getByRole("listitem")
+	await expect.element(items.last()).toBeInTheDocument()
+	const boxes = items.elements().map((item) => item.getBoundingClientRect())
+	const last = boxes.at(-1) as DOMRect
+	expect(boxes).toHaveLength(count)
+	expect(new Set(boxes.map(({ top }) => Math.round(top))).size).toBe(1)
+	// Three fit; the fourth shows at the edge, so a cook sees that the row goes on.
+	expect(last.left).toBeLessThan(width - 24)
+	expect(last.right > width).toBe(count > 3)
+	expect(document.documentElement.scrollWidth).toBe(width)
+})
+
+test("the phone's Cook button has the same room on every side", async () => {
+	await page.viewport(PHONE.width, PHONE.height)
+	const screen = await open(harness.recipes.stew)
+	const cook = screen.getByRole("button", { name: "Start cooking" })
+	await expect.element(cook).toBeVisible()
+	const button = cook.element().getBoundingClientRect()
+	const bar = cook.element().parentElement?.getBoundingClientRect() as DOMRect
+	expect(button.left - bar.left).toBe(8)
+	expect(button.top - bar.top).toBe(8)
+	expect(bar.bottom - button.bottom).toBe(8)
+})
+
 test("on a narrow phone a suggested meal's Add to plan keeps its words, and Swap its name", async () => {
 	await page.viewport(320, 640)
 	const screen = await open(harness.recipes.stew, {

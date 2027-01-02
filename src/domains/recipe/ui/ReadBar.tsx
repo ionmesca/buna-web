@@ -27,11 +27,12 @@ const cartLabel = (count: number) =>
 	`Add ${count} ${count === 1 ? "ingredient" : "ingredients"} to shopping list`
 
 const PHONE_CONTROL =
-	"grid h-[46px] shrink-0 cursor-pointer grid-flow-col place-items-center gap-xs rounded-capsule px-sm text-label-secondary transition-[scale,background-color] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome) active:bg-chrome-press-wash"
+	"grid h-full shrink-0 cursor-pointer grid-flow-col place-items-center gap-xs rounded-capsule px-sm text-label-secondary transition-[scale,background-color] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome) active:bg-chrome-press-wash"
 
 /** The phone's floating capsule, standing where the tabs were (they recede on a deep page). It
  *  renders on the body, beside the shell's chrome: inside `main` the page's edge fade painted over
- *  it and the bar read as faded (owner report, 2026-11-12). */
+ *  it and the bar read as faded (owner report, 2026-11-12). Its controls fill it, with the same room on
+ *  every side: 8, and 4 on the smallest phones, whose bar is lower. */
 export function PhoneReadBar({ model }: { model: BarModel }) {
 	const primary = PRIMARY[model.primary.kind]
 	// The pill of a cook in hand stands right over this bar and says it already (CookInHand.tsx).
@@ -41,13 +42,13 @@ export function PhoneReadBar({ model }: { model: BarModel }) {
 		<div
 			role="toolbar"
 			aria-label="Recipe"
-			className="material-chrome fixed right-[calc(var(--chrome-edge-inset)+var(--chrome-orb-diameter)+var(--chrome-gap))] bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] left-(--chrome-edge-inset) z-30 @container/bar flex h-(--chrome-height) items-center gap-xs rounded-capsule p-xs [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
+			className="material-chrome fixed right-[calc(var(--chrome-edge-inset)+var(--chrome-orb-diameter)+var(--chrome-gap))] bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] left-(--chrome-edge-inset) z-30 @container/bar flex h-(--chrome-height) items-center gap-xs rounded-capsule p-[max(var(--spacing-xs),calc((var(--chrome-height)-50px)/2))] [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
 		>
 			<button
 				type="button"
 				aria-label={primary.spoken}
 				onClick={model.primary.run}
-				className="flex h-[46px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-sm rounded-capsule bg-action-affirmative px-md text-row-title text-ink-on-solid transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
+				className="flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-sm rounded-capsule bg-action-affirmative px-md text-row-title text-ink-on-solid transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
 			>
 				<Icon
 					name={primary.icon}
