@@ -1,9 +1,9 @@
-// The Library's tags, the household's own words, in the one FilterDrawer; and the ones that apply, as chips
-// over the recipes. Time, food and cuisine are the sentence's (Sentence.tsx). A Library without tags has
-// nothing to filter by, and no funnel.
+// What narrows the Library, in the one FilterDrawer behind the funnel beside the search; and what applies,
+// as chips over the recipes. A Library with nothing to choose from has no funnel.
 import { AppliedFilters } from "@/design-system/components/AppliedFilters"
 import { FilterDrawer, useOffered } from "@/design-system/components/FilterDrawer"
-import { type Facets, type LibraryFilter, toggleTag } from "../browse"
+import { type Facets, type LibraryFilter, NO_FILTER } from "../browse"
+import { chosen, filterGroups, labelOf, toggled } from "./filter-groups"
 
 interface FilterProps {
 	filter: LibraryFilter
@@ -11,15 +11,15 @@ interface FilterProps {
 }
 
 export function LibraryFilters({ facets, filter, onFilter }: FilterProps & { facets: Facets }) {
-	const { tags } = filter
-	const offered = [...new Set([...facets.tags, ...useOffered(tags)])]
-	if (offered.length === 0) return null
+	const on = chosen(filter)
+	const groups = filterGroups(facets, useOffered(on))
+	if (groups.length === 0) return null
 	return (
 		<FilterDrawer
-			groups={[{ title: "Tags", options: offered.map((id) => ({ id, label: id, icon: "tag" })) }]}
-			selected={tags}
-			onToggle={(tag) => onFilter(toggleTag(filter, tag))}
-			onClear={() => onFilter({ ...filter, tags: [] })}
+			groups={groups}
+			selected={on}
+			onToggle={(id) => onFilter(toggled(filter, id))}
+			onClear={() => onFilter(NO_FILTER)}
 			className="bg-muted desktop:size-8"
 		/>
 	)
@@ -31,13 +31,13 @@ const funnel = () =>
 		button.checkVisibility(),
 	)
 
-/** The tags that apply, over the recipes. */
+/** What applies, over the recipes. */
 export function ActiveFilters({ filter, onFilter }: FilterProps) {
 	return (
 		<AppliedFilters
-			filters={filter.tags.map((id) => ({ id, label: id }))}
-			onRemove={(tag) => onFilter(toggleTag(filter, tag))}
-			onClear={() => onFilter({ ...filter, tags: [] })}
+			filters={chosen(filter).map((id) => ({ id, label: labelOf(id) }))}
+			onRemove={(id) => onFilter(toggled(filter, id))}
+			onClear={() => onFilter(NO_FILTER)}
 			after={funnel}
 		/>
 	)

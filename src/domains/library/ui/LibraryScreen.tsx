@@ -1,6 +1,6 @@
 // The Library (native CookbookView): your recipes (YoursTab) and your collections, on two tabs. Loads as
 // a skeleton after a short grace. The route owns the URL (tab, view, query, filters, sheet, review) and
-// passes it in; only the picker stays local.
+// passes it in; only the picker and the cookie stay local.
 import { useEffect, useMemo, useState } from "react"
 import { useRunAction } from "@/actions"
 import { useSession } from "@/backend"
@@ -10,7 +10,7 @@ import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { useDesktopFrame } from "@/design-system/frame"
 import { Button } from "@/design-system/primitives/button"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
-import { filterFacets } from "../browse"
+import { filterFacets, visibleRecipes } from "../browse"
 import { type LibraryPages, useCollections, useLibrary } from "../data"
 import type { FrameComponent } from "./CollectionScreen"
 import { CollectionsTab } from "./CollectionsTab"
@@ -26,8 +26,9 @@ import { libraryOptions } from "./library-options"
 import type { Beside } from "./RecipeGrid"
 import type { LeaveGuard } from "./ReviewEditor"
 import { CollectionsSkeleton, LibrarySkeleton } from "./Skeletons"
-import type { Card } from "./SurpriseMe"
+import { type Card, Surprise } from "./SurpriseMe"
 import { cleanSearch, filterOf, filterSearch, type LibrarySearch } from "./search"
+import { useCookie } from "./use-cookie"
 import { browsing, YoursTab, type YoursTabProps } from "./YoursTab"
 
 export type { LibrarySearch }
@@ -77,6 +78,9 @@ export function LibraryScreen(props: LibraryScreenProps) {
 	const set = (patch: LibrarySearch) => onSearch(cleanSearch({ ...search, ...patch }))
 	const items = library.status === "ready" ? library.items : []
 	const facets = useMemo(() => filterFacets(items), [items])
+	const filter = filterOf(search)
+	const visible = visibleRecipes(items, search.q ?? "", filter)
+	const cookie = useCookie({ ...props, onSearch: set }, items, visible)
 	const openImport = (words = false) => {
 		setInWords(words)
 		set({ sheet: "import" })
@@ -86,10 +90,12 @@ export function LibraryScreen(props: LibraryScreenProps) {
 		query: search.q ?? "",
 		onQuery: (q) => set({ q }),
 		facets,
-		filter: filterOf(search),
+		filter,
 		onFilter: (next) => set(filterSearch(next)),
 		view: search.view ?? "grid",
 		onView: (view) => set({ view }),
+		cookie: cookie.button,
+		loading: library.status === "loading",
 	}
 	const tab: LibraryTab = search.tab ?? "yours"
 	const yours = tab === "yours"
@@ -105,10 +111,8 @@ export function LibraryScreen(props: LibraryScreenProps) {
 				</PinnedRow>
 			) : null}
 			<Contents
-				{...{ library, search, facets, beside, tab }}
+				{...{ library, search, visible, beside, tab }}
 				view={tools.view}
-				Card={props.Card}
-				onReadClose={props.onReadClose}
 				onSearch={set}
 				onImport={openImport}
 				onPick={setPicking}
@@ -124,6 +128,7 @@ export function LibraryScreen(props: LibraryScreenProps) {
 				picking={picking}
 				onPicked={() => setPicking(null)}
 			/>
+			<Surprise {...cookie.opened} Card={props.Card} onRead={beside?.onRead} />
 		</div>
 	)
 	return Frame ? (

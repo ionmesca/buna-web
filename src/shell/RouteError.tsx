@@ -18,6 +18,7 @@ export function routeErrorWith(
 	return function RouteError({ error }) {
 		const updated = isChunkLoadError(error)
 		const [page, setPage] = useState<{ Screen: Screen } | "waiting" | "plain">("waiting")
+		useEffect(() => globalThis.bunaTrouble?.("page", error), [error])
 		useEffect(() => {
 			const settle = (next: { Screen: Screen } | "plain") =>
 				setPage((now) => (now === "waiting" ? next : now))

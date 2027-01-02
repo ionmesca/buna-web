@@ -58,28 +58,6 @@ function Actions() {
 	)
 }
 
-function Foods() {
-	const [food, setFood] = useState<string>()
-	return (
-		<div className="flex min-h-96 items-start justify-center pt-sm">
-			<AdaptiveMenu
-				label="What with?"
-				trigger={<Button>{food ?? "Things in the fridge"}</Button>}
-				sections={[
-					{
-						rows: ["Chicken", "Eggs", "Cheese"].map((label) => ({
-							label,
-							picture: `/art/food/${label.toLowerCase()}.webp`,
-							selected: label === food,
-							onSelect: () => setFood(label),
-						})),
-					},
-				]}
-			/>
-		</div>
-	)
-}
-
 function Choice() {
 	const [unit, setUnit] = useState("Metric")
 	const rows = [
@@ -217,5 +195,3 @@ export const WithoutATrigger = opens(PHONE, () => <Timer />)
 export const WithoutATriggerOnTheDesktop = opens(DESKTOP, () => <Timer />)
 export const RoomOptionsOnThePhone = opens(PHONE, () => <RoomOptions />)
 export const RoomOptionsOnTheDesktop = opens(DESKTOP, () => <RoomOptions />)
-export const PicturesOnThePhone = opens(PHONE, () => <Foods />)
-export const PicturesOnTheDesktop = opens(DESKTOP, () => <Foods />)

@@ -3,13 +3,14 @@ import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
+import { troubleTag } from "./scripts/lib/trouble-tag.ts"
 
 // Route generation options live in tsr.config.json, shared with scripts/check-generated.ts.
 /** The demo's cut-outs are files in the folder that says so (domains/shopping/bag.ts), as on the real host. */
 const isCutOut = (file: string) => file.includes("/photos/larder/")
 
 export default defineConfig({
-	plugins: [tanstackRouter(), react(), tailwindcss()],
+	plugins: [tanstackRouter(), react(), tailwindcss(), troubleTag()],
 	resolve: {
 		alias: {
 			"@": resolve(import.meta.dirname, "src"),

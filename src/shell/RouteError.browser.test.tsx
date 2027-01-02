@@ -11,7 +11,7 @@ import {
 	RouterProvider,
 } from "@tanstack/react-router"
 import { lazy, type ReactNode } from "react"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { render } from "vitest-browser-react"
 import { RouteError, routeErrorWith } from "./RouteError"
 
@@ -23,6 +23,8 @@ function appAt(component: () => ReactNode, errorComponent = RouteError) {
 		history: createMemoryHistory({ initialEntries: ["/plan"] }),
 	})
 }
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe("a route that cannot draw", () => {
 	it("whose chunk is gone says Buna has been updated, with Reload", async () => {
@@ -58,7 +60,9 @@ describe("a route that cannot draw", () => {
 		}
 	})
 
-	it("for any other reason says something went wrong, with Reload", async () => {
+	it("for any other reason says something went wrong, with Reload, and tells the host's log", async () => {
+		const heard = vi.fn()
+		vi.stubGlobal("bunaTrouble", heard)
 		function Broken(): never {
 			throw new Error("A row without an id")
 		}
@@ -67,5 +71,6 @@ describe("a route that cannot draw", () => {
 			.element(screen.getByRole("heading", { name: "Couldn't open this page" }))
 			.toBeVisible()
 		await expect.element(screen.getByRole("button", { name: "Reload" })).toBeVisible()
+		expect(heard).toHaveBeenCalledWith("page", new Error("A row without an id"))
 	})
 })

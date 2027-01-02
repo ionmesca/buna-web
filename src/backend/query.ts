@@ -143,6 +143,7 @@ function loadableOf<T>(
 	try {
 		return { status: "ready", data: spec.parse(raw.data), reconnecting }
 	} catch (error) {
+		globalThis.bunaTrouble?.("said", error, getFunctionName(spec.ref))
 		if (import.meta.env?.DEV) console.warn("Unexpected backend answer", error)
 		return { status: "error", error: unexpectedShape, retry }
 	}

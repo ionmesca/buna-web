@@ -23,5 +23,6 @@ export function authAnswerFrom(result: { error?: AuthError }): AuthAnswer {
 		return no("wrong_credentials", AUTH_COPY.wrongCredentials)
 	if (error.status === 429) return no("rate_limited", AUTH_COPY.tooMany)
 	if (!error.status) return no("unreachable", AUTH_COPY.unreachable)
+	globalThis.bunaTrouble?.("said", null, "code-auth_failed")
 	return no("auth_failed", AUTH_COPY.generic)
 }
