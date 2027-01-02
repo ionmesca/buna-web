@@ -24,6 +24,12 @@ describe("hasAny", () => {
 		["Soy", "200 g tofu"],
 		["Strawberries", "200 g strawberries"],
 		["Vegetarian", "2 chicken thighs"],
+		["Coeliac disease", "400 g asparagus linguine"],
+		["Celiac", "300 g plain flour"],
+		["Halal", "100 g guanciale"],
+		["Halal", "1 tbsp dry sherry"],
+		["Kosher", "200 g king prawns"],
+		["Alcohol", "120 ml dry white wine"],
 	])("%s: %s", (food, line) => {
 		expect(hasAny(line, [food])).toBe(true)
 	})
@@ -36,6 +42,8 @@ describe("hasAny", () => {
 		["Gluten", "200 g rice noodles"],
 		["Gluten", "8 corn tortillas"],
 		["Kiwi", "1 tin tomatoes"],
+		["Alcohol", "1 tbsp white wine vinegar"],
+		["Pork", "120 ml dry white wine"],
 	])("%s is not in %s", (food, line) => {
 		expect(hasAny(line, [food])).toBe(false)
 	})
