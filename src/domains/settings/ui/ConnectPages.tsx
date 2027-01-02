@@ -3,11 +3,12 @@
 // screen. A self-hosted Buna without the assistant has no such sign-in: there an agent connects with a key,
 // made in the sheet its row opens (TokenDialog).
 import type { ReactNode } from "react"
+import type { ConnectedToken } from "@/backend/schemas/settings"
 import { AgentTile } from "@/design-system/components/AgentTile"
 import { BunaTile } from "@/design-system/components/BunaMark"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import type { AgentMark } from "@/lib/agent-sites"
+import { type AgentMark, logoOf } from "@/lib/agent-sites"
 import {
 	AGENT_CLIENTS,
 	type AgentClient,
@@ -188,17 +189,9 @@ export function Steps({ client, url }: { client: AgentClient; url: string }) {
 /** In a card as in a sheet, as wide as what it copies. */
 const WIDE = "desktop:min-h-11 desktop:w-full"
 
-/** The moment it is in. Its logo stands there only when it is the one whose steps were open. */
-export function Connected({
-	label,
-	client,
-	onDone,
-}: {
-	label: string
-	client: AgentClient | undefined
-	onDone(): void
-}) {
-	const same = agentOf(client)?.title.toLowerCase() === label.toLowerCase()
+/** The moment it is in, with the picture it has in the list from now on. */
+export function Connected({ agent, onDone }: { agent: ConnectedToken; onDone(): void }) {
+	const { label } = agent
 	return (
 		<div className="flex flex-col items-center gap-xl py-xxl text-center">
 			<span className="flex items-center gap-md">
@@ -209,7 +202,7 @@ export function Connected({
 					size="lg"
 					className="text-status-success transition-[scale,opacity] duration-(--dur-color) ease-out starting:scale-50 starting:opacity-0"
 				/>
-				<AgentTile mark={same && client ? MARK[client] : undefined} name={label} size={72} />
+				<AgentTile mark={logoOf({ ...agent, name: label })} name={label} size={72} />
 			</span>
 			<p className="text-balance text-heading text-label-primary wrap-anywhere">
 				{label} is connected

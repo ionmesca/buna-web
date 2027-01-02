@@ -2,10 +2,12 @@
 // the no-backend demo, and its first page is under Screens (Onboarding).
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
+import { connectedTokensSchema } from "@/backend/schemas/settings"
 import { dishCutout } from "../../../../fixtures/household/demo/photos"
 import { DemoParts } from "../../../../fixtures/household/demo-world"
 import { agentOf } from "../agents"
 import { openQuestions } from "../assumed"
+import type { ComeIn } from "../connected"
 import type { BoardDish, Kitchen } from "../data"
 import { type PersonChange, withChanges } from "../people-changes"
 import { EVERYONE, sharedFoods } from "../rules"
@@ -60,6 +62,9 @@ const dish = (title: string, picture: string, minutes: number): BoardDish => ({
 	imageUrl: null,
 	clashes: [],
 })
+const CONNECTIONS = connectedTokensSchema.parse([
+	{ _id: "t1", label: "Claude", createdAt: 1, provenHost: "claude.ai" },
+])
 const DISHES: BoardDish[] = [
 	{ ...dish("Fish tacos", "fish-tacos", 30), plannedBy: { key: "claude", name: "Claude" } },
 	dish("Red lentil curry", "red-lentil-curry", 45),
@@ -73,7 +78,8 @@ const who = <WhoStep onPick={nothing} {...quiet} />
 export const Who: Story = { render: () => who }
 export const WhoPhone: Story = { globals: PHONE, render: () => who }
 
-const connect = (sent: boolean, kitchen?: Kitchen, connected?: string) => (
+const CLAUDE: ComeIn = { name: "Claude", mark: "claude" }
+const connect = (sent: boolean, kitchen?: Kitchen, connected?: ComeIn) => (
 	<ConnectStep
 		agent={claude}
 		address="https://buna.example.test/mcp"
@@ -90,10 +96,10 @@ export const SendTheMessage: Story = { render: () => connect(false) }
 export const MessageSentPhone: Story = { globals: PHONE, render: () => connect(true) }
 /** Connected, and it has said nothing about the household. */
 const NOBODY_YET: Kitchen = { ...KITCHEN, state: "empty", by: null, people: [] }
-export const AgentConnected: Story = { render: () => connect(true, NOBODY_YET, "Claude") }
+export const AgentConnected: Story = { render: () => connect(true, NOBODY_YET, CLAUDE) }
 export const AgentConnectedPhone: Story = {
 	globals: PHONE,
-	render: () => connect(true, NOBODY_YET, "Claude"),
+	render: () => connect(true, NOBODY_YET, CLAUDE),
 }
 export const AgentIsIn: Story = { render: () => connect(true, KITCHEN) }
 export const AgentIsInPhone: Story = { globals: PHONE, render: () => connect(true, KITCHEN) }
@@ -237,6 +243,7 @@ function Choose({
 					? { status: "ready", data: { prepared: true, dishes, unchecked }, reconnecting: false }
 					: { status: "loading" }
 			}
+			connections={CONNECTIONS}
 			chosen={chosen}
 			onChosen={setChosen}
 			onPlan={nothing}

@@ -2,9 +2,11 @@
 import { expect, test } from "vitest"
 import { connectedTokensSchema } from "@/backend/schemas/settings"
 import { agentOf } from "./agents"
-import { connectedAs } from "./connected"
+import { connectedAs, logoByName } from "./connected"
 
-const tokens = (...rows: Array<{ id: string; provenHost?: string; onThisComputer?: boolean }>) =>
+const tokens = (
+	...rows: Array<{ id: string; label?: string; provenHost?: string; onThisComputer?: boolean }>
+) =>
 	connectedTokensSchema.parse(
 		rows.map(({ id, ...row }) => ({ _id: id, label: "Claude", createdAt: 1, ...row })),
 	)
@@ -18,10 +20,22 @@ test("nobody is in while nothing is connected", () => {
 })
 
 test("its own site says it is in, also when they come back to the page later", () => {
-	expect(connectedAs(agentOf("claude"), tokens(fromClaude), [])).toBe("Claude")
-	expect(connectedAs(agentOf("claude"), tokens(fromClaude), ["t1"])).toBe("Claude")
-	expect(connectedAs(agentOf("duet"), tokens(fromClaude), ["t1"])).toBe("Claude Duet")
-	expect(connectedAs(agentOf("dot"), tokens(fromChatGPT), ["t2"])).toBe("Dot")
+	expect(connectedAs(agentOf("claude"), tokens(fromClaude), [])).toMatchObject({
+		name: "Claude",
+		mark: "claude",
+	})
+	expect(connectedAs(agentOf("claude"), tokens(fromClaude), ["t1"])).toMatchObject({
+		name: "Claude",
+		mark: "claude",
+	})
+	expect(connectedAs(agentOf("duet"), tokens(fromClaude), ["t1"])).toMatchObject({
+		name: "Claude Duet",
+		mark: "duet",
+	})
+	expect(connectedAs(agentOf("dot"), tokens(fromChatGPT), ["t2"])).toMatchObject({
+		name: "Dot",
+		mark: "dot",
+	})
 })
 
 test("what an app calls itself proves nothing: one from before is somebody else's", () => {
@@ -32,13 +46,33 @@ test("what an app calls itself proves nothing: one from before is somebody else'
 })
 
 test("another one than they picked, connected while the page waits, is called by its own name", () => {
-	expect(connectedAs(agentOf("claude"), tokens(fromChatGPT), [])).toBe("ChatGPT")
+	expect(connectedAs(agentOf("claude"), tokens(fromChatGPT), [])).toMatchObject({
+		name: "ChatGPT",
+		mark: "chatgpt",
+	})
 	const code = { ...fromClaude, onThisComputer: true }
-	expect(connectedAs(agentOf("claude"), tokens(code), [])).toBe("Claude Code")
+	expect(connectedAs(agentOf("claude"), tokens(code), [])).toMatchObject({
+		name: "Claude Code",
+		mark: "claudeCode",
+	})
 	// Without a site Buna knows, it is the one they picked.
-	expect(connectedAs(agentOf("claude"), tokens(fromElsewhere), [])).toBe("Claude")
+	expect(connectedAs(agentOf("claude"), tokens(fromElsewhere), [])).toMatchObject({
+		name: "Claude",
+		mark: "claude",
+	})
 })
 
 test("one whose site Buna doesn't know is told by a connection of that kind", () => {
-	expect(connectedAs(agentOf("gemini"), tokens(fromElsewhere), ["t3"])).toBe("Gemini")
+	expect(connectedAs(agentOf("gemini"), tokens(fromElsewhere), ["t3"])).toMatchObject({
+		name: "Gemini",
+		mark: "gemini",
+	})
+})
+
+test("the logo of an agent that gave only its name is the one its connections prove", () => {
+	expect(logoByName("Claude", tokens(fromChatGPT, fromClaude))).toBeUndefined()
+	expect(logoByName("Claude", tokens(fromClaude, { ...fromClaude, id: "t4" }))).toBe("claude")
+	expect(logoByName("Claude 2", tokens({ ...fromClaude, label: "Claude (2)" }))).toBe("claude")
+	expect(logoByName("Claude", tokens(fromElsewhere))).toBeUndefined()
+	expect(logoByName("Claude helper", tokens(fromClaude))).toBeUndefined()
 })

@@ -56,8 +56,6 @@ const SITES: ReadonlyMap<string, KnownAgent> = new Map([
 		{ name: "Mistral", mark: "mistral", opens: "https://chat.mistral.ai/chat" },
 	],
 	["manus.im", { name: "Manus", mark: "manus", opens: "https://manus.im/app" }],
-	["cursor.com", CURSOR],
-	["www.cursor.com", CURSOR],
 ])
 
 // The ones that run on the person's own computer and are described on their maker's site. Another program
@@ -77,8 +75,13 @@ export function agentAt(
 	return host ? (onThisComputer ? PROGRAMS : SITES).get(host) : undefined
 }
 
-/** Every Google service signs in there, Gemini among them: enough for a picture, not for a name. */
-const GOOGLE = "oauth-redirect.googleusercontent.com"
+// Where others sign in as well: anybody's Google project at Google's address, and Grok has used Cursor's.
+// Together with the right name that is enough for a picture, never for saying who it is.
+const SHARED: ReadonlyMap<string, readonly [starts: RegExp, AgentMark]> = new Map([
+	["oauth-redirect.googleusercontent.com", [/^(gemini|google)\b/i, "gemini"]],
+	["cursor.com", [/^cursor\b/i, "cursor"]],
+	["www.cursor.com", [/^cursor\b/i, "cursor"]],
+])
 
 // How the ones without a site of their own begin their name. That counts only for what runs on the person's
 // own computer and has no site at all: a site can name its apps as it likes, so there only the site decides.
@@ -106,7 +109,18 @@ export function logoOf({
 	provenHost,
 	onThisComputer,
 }: ConnectedAgent): AgentMark | undefined {
-	if (provenHost === GOOGLE) return "gemini"
-	if (provenHost) return agentAt(provenHost, onThisComputer === true)?.mark
-	return onThisComputer ? NAMED.find(([starts]) => starts.test(name ?? ""))?.[1] : undefined
+	const named = ([starts]: readonly [RegExp, AgentMark]) => starts.test(name ?? "")
+	if (!provenHost) return onThisComputer ? NAMED.find(named)?.[1] : undefined
+	const shared = SHARED.get(provenHost)
+	return (
+		agentAt(provenHost, onThisComputer === true)?.mark ??
+		(shared && named(shared) ? shared[1] : undefined)
+	)
 }
+
+/** A name by its letters and numbers: Settings says "Kitchen bot (2)" where Activity says "Kitchen bot 2". */
+export const plainName = (name: string) =>
+	name
+		.toLowerCase()
+		.match(/[\p{L}\p{M}\p{N}]/gu)
+		?.join("") ?? ""

@@ -194,7 +194,7 @@ export function AgentsSection({ connect, onConnect, Card }: AgentsSectionProps) 
 				open={open}
 				rests={rests}
 				client={connect}
-				arrived={arrived?.label}
+				arrived={arrived}
 				keys={keys}
 				url={url}
 				Card={Card}

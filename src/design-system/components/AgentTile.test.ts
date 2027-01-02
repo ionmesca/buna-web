@@ -5,16 +5,16 @@ import { AGENT_FACES, faceOf } from "./AgentTile"
 
 // The iPhone works a face out by itself, so the same pairs stand in its SettingsModelTests.swift.
 test.each([
-	["Home assistant", "avocado"],
-	["Kitchen display", "lemon"],
-	["home dashboard", "strawberry"],
-	["Küchenhilfe", "egg"],
-	["Kitchen bot (2)", "aubergine"],
-	["Kitchen bot 2", "aubergine"],
-	["An agent", "tomato"],
-	["Meal helper", "pear"],
-	["My agent", "mushroom"],
-	["", "avocado"],
+	["Home assistant", "blueberry"],
+	["Kitchen display", "asparagus"],
+	["home dashboard", "cherry"],
+	["Küchenhilfe", "chilli"],
+	["Kitchen bot (2)", "popcorn"],
+	["Kitchen bot 2", "popcorn"],
+	["An agent", "fusilli"],
+	["Meal helper", "broccoli"],
+	["My agent", "anise"],
+	["", "blueberry"],
 ])("%s goes by the %s", (name, face) => {
 	expect(faceOf(name)).toBe(face)
 })
