@@ -26,6 +26,7 @@ import { FoodStep } from "./FoodStep"
 import { KitchenStep } from "./KitchenStep"
 import { TableStep } from "./TableStep"
 import { usePeople } from "./use-people"
+import { useRulesOff } from "./use-rules-off"
 import { useAsked, useChoose, useJoin, useLeave, useOnceSaved, useTastes } from "./use-steps"
 
 /** Those the sentence names, with the pictures they will get. */
@@ -71,9 +72,11 @@ function Food({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const back = backTo("table", draft.agent, kitchen)
 	const foodsOf = (who: string) =>
 		who === EVERYONE ? sharedFoods(seats) : (personOf(seats, who)?.cantEat ?? [])
+	const own = useRulesOff(seats, draft.given)
 	const say = (who: string, foods: string[]) => {
+		const stand = own.typed(who, foods)
 		if (who === EVERYONE) {
-			const all = forEveryone(seats, draft.given, foods)
+			const all = forEveryone(stand, draft.given, foods)
 			update({ given: all.given })
 			for (const { key, now } of all.changes) if (now) changes.changePerson(key, now)
 			return
@@ -91,13 +94,17 @@ function Food({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	}
 	return (
 		<FoodStep
-			seats={seats}
+			seats={own.seats}
 			rules={kitchen.householdRules}
+			own={own}
 			questions={openQuestions(kitchen.assumedAllergies, seats, draft.answered)}
 			onAnswer={answer}
 			foodsOf={foodsOf}
 			onFoods={say}
-			onNext={asked.run}
+			onNext={() => {
+				own.send()
+				void asked.run()
+			}}
 			saving={asked.pending || skip.pending}
 			onBack={back ? () => go(back) : undefined}
 			onSkip={skip.run}

@@ -84,7 +84,10 @@ function listMessages(ctx: FakeContext, args: { limit?: number }) {
 }
 
 function sessionSummary(ctx: FakeContext, session: FakeDoc) {
-	const messages = ctx.db.all(MESSAGES).filter((m) => m.sessionId === session._id)
+	const messages = ctx.db
+		.all(MESSAGES)
+		.filter((m) => m.sessionId === session._id)
+		.sort(byTime)
 	const deeds = messages.flatMap((m) => (Array.isArray(m.appliedActions) ? m.appliedActions : []))
 	return {
 		id: session._id,
@@ -97,7 +100,8 @@ function sessionSummary(ctx: FakeContext, session: FakeDoc) {
 		filedAt: session.filedAt ?? null,
 		open: session.filedAt === undefined,
 		messageCount: messages.length,
-		messages: messages.sort(byTime),
+		firstAsked: messages.find((m) => m.role === "user" && String(m.content).trim())?.content,
+		messages,
 	}
 }
 

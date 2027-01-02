@@ -5,6 +5,7 @@ import { cn } from "@/design-system/cn"
 import { Avatar } from "@/design-system/components/Avatar"
 import { Icon } from "@/design-system/icons/Icon"
 import { asRule } from "@/lib/food-lines"
+import { longestWord } from "@/lib/longest-word"
 
 export interface RowPerson {
 	key: string
@@ -17,6 +18,11 @@ export interface RowPerson {
 
 /** How many stand in a row: all of them while that fits a phone, then rows of the same length. */
 const perRow = (count: number) => (count <= 4 ? count : count <= 6 ? 3 : 4)
+
+/** The longest word a place in the row is made wider for. */
+const LONGEST = 11
+/** A phone has room for four names side by side when none has a word longer than this. */
+const SHORT = 8
 
 /** What stands under a name: each food, then rules in somebody's own words. */
 export const cannot = ({ cantEat = [], rules = [] }: Pick<RowPerson, "cantEat" | "rules">) => [
@@ -75,11 +81,15 @@ export function PeopleRow({
 	className?: string
 }) {
 	const cell =
-		"ob-hop flex w-[calc(100%/var(--row))] min-w-[3.75rem] flex-col items-center gap-xs text-center"
+		"ob-hop flex w-[calc(100%/var(--row))] min-w-[min(100%,max(3.75rem,calc(var(--word)*0.56*var(--text-row-title))))] flex-col items-center gap-xs text-center"
+	const word = Math.min(LONGEST, longestWord(...people.map(({ name }) => name)))
+	const isPairs = people.length === 4 && word > SHORT
 	return (
 		<ul
-			style={{ "--row": perRow(people.length) } as CSSProperties}
+			style={{ "--all": perRow(people.length), "--word": word } as CSSProperties}
 			className={cn(
+				"[--row:var(--all)]",
+				isPairs && "max-desktop:[--row:2]",
 				"mx-auto flex w-full max-w-[calc(var(--row)*7.5rem)] flex-wrap items-start justify-center gap-y-lg [--face:min(68px,18vw)] desktop:[--face:92px]",
 				className,
 			)}

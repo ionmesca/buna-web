@@ -16,6 +16,12 @@ import { usePlanOptions } from "./plan-options"
 import { type PlanScreenProps, useScreenHost } from "./screen-host"
 import { useDesktop, useGlow, useOpened, useScreenMeals } from "./screen-state"
 
+/** Once it is known what the Plan says: the card doesn't fold or open by itself. */
+function setupOn({ place, nothing, loaded }: ReturnType<typeof useScreenMeals>) {
+	if (place !== "upcoming") return undefined
+	return nothing ? "line" : loaded ? "card" : undefined
+}
+
 export function PlanScreen(props: PlanScreenProps) {
 	const { search, onSearch, Frame } = props
 	const today = useToday()
@@ -50,7 +56,7 @@ export function PlanScreen(props: PlanScreenProps) {
 						{bar}
 					</TabRow>
 				)}
-				<PlanLead upcoming={place === "upcoming"} />
+				<PlanLead setup={setupOn(meals)} />
 				<PlanPlaceView {...{ meals, glow, Beside }} clearFilters={() => onFilters([])} />
 			</div>
 			<PlanSheets

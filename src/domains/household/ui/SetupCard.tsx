@@ -47,10 +47,12 @@ function HideButton() {
 export interface SetupCardProps {
 	/** plan: hideable, gone once done. settings: always there, done rows and all. */
 	placement?: "plan" | "settings"
+	/** On a Plan that has something else to ask: its header alone, on any width, until it is unfolded. */
+	line?: boolean
 	className?: string
 }
 
-export function SetupCard({ placement = "plan", className }: SetupCardProps) {
+export function SetupCard({ placement = "plan", line = false, className }: SetupCardProps) {
 	const setup = useSetupStatus()
 	const device = useSetupDevice()
 	const assistant = useAssistant()
@@ -112,17 +114,17 @@ export function SetupCard({ placement = "plan", className }: SetupCardProps) {
 					aria-controls={listId}
 					icon={unfolded ? "chevronUp" : "chevronDown"}
 					register="content"
-					className="size-(--touch-target) desktop:hidden"
+					className={cn(
+						"size-(--touch-target)",
+						line ? "desktop:size-(--icon-button)" : "desktop:hidden",
+					)}
 					onClick={() => setUnfolded(!unfolded)}
 				/>
 				<HideButton />
 			</div>
-			<SetupChecklist
-				id={listId}
-				items={items}
-				emailSkipped={device.emailSkipped}
-				folded={!unfolded}
-			/>
+			<div id={listId} hidden={line && !unfolded}>
+				<SetupChecklist items={items} emailSkipped={device.emailSkipped} folded={!unfolded} />
+			</div>
 		</section>
 	)
 }

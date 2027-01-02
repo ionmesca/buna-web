@@ -6,6 +6,28 @@ import { Chip } from "@/design-system/components/Chip"
 import { foodsOnView, toggled, typedFoods } from "../rules"
 import { SomethingElse } from "./SomethingElse"
 
+/** What is known in somebody's own words: a tap takes it off, another one brings it back. */
+export const RuleChips = ({
+	rules,
+	gone,
+	onTap,
+}: {
+	rules: readonly string[]
+	gone: readonly string[]
+	onTap: (rule: string) => void
+}) =>
+	rules.map((rule) => (
+		<Chip
+			key={rule}
+			size="lg"
+			selected={!gone.includes(rule)}
+			onClick={() => onTap(rule)}
+			className="max-w-full whitespace-normal py-sm text-left"
+		>
+			{rule}
+		</Chip>
+	))
+
 export function FoodChips({
 	foods,
 	onFoods,

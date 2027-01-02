@@ -89,11 +89,12 @@ function Silent({
 
 export function ChatSurface({
 	frame,
-	className,
+	column,
 	scroll = "self",
 }: {
 	frame: ChatFrame
-	className?: string
+	/** The measure of what is read and written, in a room wider than that. */
+	column?: string | undefined
 	/** "page" for the phone room: the page scrolls and the composer stands in the tab bar's row. */
 	scroll?: "self" | "page"
 }) {
@@ -117,7 +118,7 @@ export function ChatSurface({
 		if (empty) wasEmpty.current = true
 	}, [empty])
 	return (
-		<div ref={root} style={fill} className={cn("flex min-h-0 flex-1 flex-col", className)}>
+		<div ref={root} style={fill} className="flex min-h-0 flex-1 flex-col">
 			{/* The thread scrolls itself (it follows the reply); the other bodies scroll here. */}
 			<div
 				className={cn(
@@ -131,19 +132,21 @@ export function ChatSurface({
 						rows={thread.rows}
 						acts={acts}
 						scroll={scroll}
+						column={column}
 						arriving={wasEmpty.current}
 					/>
-				) : gate === "open" ? (
-					<Silent thread={thread} onAsk={acts.send} />
 				) : (
-					<Gate gate={gate} owner={owner} />
+					<div className={cn("flex flex-1 shrink-0 flex-col", column)}>
+						{gate !== "open" ? <Gate gate={gate} owner={owner} /> : null}
+						{gate === "open" ? <Silent thread={thread} onAsk={acts.send} /> : null}
+					</div>
 				)}
 			</div>
 			{gate === "open" ? (
 				<div
 					ref={stack}
 					data-chat-dock={inBar || undefined}
-					className={cn("shrink-0 pt-xs", inBar ? DOCK : "px-xl pb-md desktop:px-lg")}
+					className={cn("shrink-0 pt-xs", inBar ? DOCK : "px-xl pb-md desktop:px-lg", column)}
 				>
 					{inBar ? <div aria-hidden="true" className={DOCK_FADE} /> : null}
 					<CallPill />
@@ -156,7 +159,9 @@ export function ChatSurface({
 					/>
 				</div>
 			) : talking ? (
-				<Gate gate={gate} owner={owner} brief />
+				<div className={cn("shrink-0", column)}>
+					<Gate gate={gate} owner={owner} brief />
+				</div>
 			) : null}
 		</div>
 	)

@@ -623,6 +623,29 @@ test("the instance owner's unfinished setup tops Upcoming, folded on a phone, an
 		.toHaveLength(0)
 })
 
+test.each([390, 1280])(
+	"on a Plan that asks for a dinner, unfinished setup is one line at %i px",
+	async (width) => {
+		await page.viewport(width, 844)
+		await mount(
+			{},
+			{
+				world: (fake, household) => {
+					seedClaimedInstance(fake.db, household, { now: Date.now() })
+					for (const slot of fake.db.all("mealSlots")) fake.db.delete(slot._id)
+				},
+			},
+		)
+		await expect.element(page.getByTestId("dinner-ask")).toBeVisible()
+		const setup = page.getByRole("region", { name: "Set up this Buna" })
+		await expect.element(setup.getByText(/ of \d done$/)).toBeVisible()
+		await expect.element(setup.getByText("Turn on voice")).not.toBeVisible()
+		await expect.element(setup.getByText(/^Turn on Ask Buna/)).not.toBeVisible()
+		await setup.getByRole("button", { name: "Show every step" }).click()
+		await expect.element(setup.getByText("Turn on voice")).toBeVisible()
+	},
+)
+
 test("beside the list, a meal's recipe reads in the pane with the meal's verbs, and its row is current", async () => {
 	await page.viewport(1440, 900)
 	const { navigations } = await mount({}, { readBeside: true })

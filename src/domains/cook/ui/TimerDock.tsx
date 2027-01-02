@@ -102,7 +102,7 @@ export function TimerDock(props: TimerDockProps) {
 	const now = useNow(timers.filter((t) => t.pausedAt === undefined).map((t) => t.endsAt))
 	const [open, setOpen] = useState<string | null>(null)
 	const shown = shownTimerNames([...timers, ...startable].map((t) => t.label))
-	/** On a phone more than two stand two beside each other. */
+	/** On a phone more than two stand two beside each other, or one where large text leaves no room for a name. */
 	const tight = !desktop && timers.length + startable.length > 2
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
 	return (
@@ -115,7 +115,8 @@ export function TimerDock(props: TimerDockProps) {
 					aria-label="Timers"
 					className={cn(
 						"relative grid min-w-0 max-w-full gap-sm desktop:flex desktop:flex-wrap desktop:gap-y-md",
-						tight && "grid-cols-2",
+						tight &&
+							"grid-cols-[repeat(auto-fill,minmax(max(40%,min(100%,calc(var(--type-unit)*8.5))),1fr))]",
 						props.className,
 					)}
 				>

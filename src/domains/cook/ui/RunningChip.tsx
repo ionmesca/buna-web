@@ -18,7 +18,7 @@ const DONE =
 
 /** The part of a started chip that opens its options, or clears it. */
 const PART =
-	"flex h-full min-w-0 flex-1 items-center gap-sm rounded-capsule pl-lg text-left desktop:pl-md"
+	"flex min-w-0 flex-1 self-stretch items-center gap-sm rounded-capsule pl-lg text-left desktop:pl-md"
 
 /** The b's belly stands level with the words, which leaves its stem just out of the chip. */
 const CLOCK = { height: 42, className: "-my-3 -ml-1.5 -translate-y-[11.6%]" }
@@ -97,7 +97,7 @@ export function RunningChip(chip: ChipProps) {
 						type="button"
 						aria-label={`${view.paused ? "Resume" : "Pause"} ${name}`}
 						onClick={() => (view.paused ? onResume : onPause)(timer.id)}
-						className="group grid h-full shrink-0 place-items-center rounded-capsule pr-sm pl-sm desktop:pr-1.5"
+						className="group grid shrink-0 self-stretch place-items-center rounded-capsule pr-sm pl-sm desktop:pr-1.5"
 					>
 						<span className="grid size-12 desktop:size-9 place-items-center rounded-capsule bg-current/12 transition-colors duration-(--dur-press) group-hover:bg-current/20">
 							<Icon name={view.paused ? "play" : "pause"} size="sm" />

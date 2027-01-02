@@ -1,7 +1,7 @@
 // A step that takes many: everything of it stays on a small phone.
 import "@/design-system/styles/app.css"
-import { expect, test } from "vitest"
-import { page } from "vitest/browser"
+import { expect, test, vi } from "vitest"
+import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import type { Chip, StepTool } from "./ingredients"
 import { StepCard } from "./StepCard"
@@ -101,4 +101,38 @@ test("a step says what it is made in, and its words stay on a small phone", asyn
 	}
 	await rerender(card([]))
 	await expect.element(tools).not.toBeInTheDocument()
+})
+
+test("a link in a step is the site's name, opens beside Cook, and asks nothing", async () => {
+	const nothing = () => {}
+	const onAsk = vi.fn()
+	const text = "Fold it as on https://www.example.com/fold?utm_source=mail."
+	await render(
+		<ol>
+			<StepCard
+				step={{ text, timers: [], tools: [] }}
+				index={0}
+				place={{ n: 1, of: 1 }}
+				current
+				chips={[]}
+				asked={false}
+				onSelect={nothing}
+				onAsk={onAsk}
+				onIngredient={nothing}
+				cardRef={nothing}
+			/>
+		</ol>,
+	)
+	await expect.element(page.getByText("Fold it as on example.com.")).toBeVisible()
+	const link = page.getByRole("link", { name: "example.com" })
+	await expect.element(link).toHaveAttribute("href", "https://www.example.com/fold?utm_source=mail")
+	await expect.element(link).toHaveAttribute("target", "_blank")
+	// The test page stays.
+	link.element().addEventListener("click", (event) => event.preventDefault())
+	await userEvent.keyboard("{Tab}")
+	await expect.element(link).toHaveFocus()
+	await link.click()
+	expect(onAsk).not.toHaveBeenCalled()
+	await page.getByText(/^Fold it/).click({ position: { x: 20, y: 20 } })
+	expect(onAsk).toHaveBeenCalledOnce()
 })

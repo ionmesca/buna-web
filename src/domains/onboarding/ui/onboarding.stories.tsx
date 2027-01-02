@@ -9,7 +9,7 @@ import { openQuestions } from "../assumed"
 import type { BoardDish, Kitchen } from "../data"
 import { type PersonChange, withChanges } from "../people-changes"
 import { EVERYONE, sharedFoods } from "../rules"
-import { foodChange, forEveryone, joining, personOf, seatsOf } from "../table"
+import { foodChange, forEveryone, joining, personOf, seatsOf, sharedRules } from "../table"
 import { ChooseStep } from "./ChooseStep"
 import { ConnectStep } from "./ConnectStep"
 import { FoodStep } from "./FoodStep"
@@ -148,10 +148,17 @@ export const TableAgainPhone: Story = {
 function Food({ start = FAMILY, error = null }: { start?: Kitchen; error?: string | null }) {
 	const [kitchen, change] = useStoryKitchen(start)
 	const seats = seatsOf(kitchen)
+	const own = {
+		rulesOf: (who: string) =>
+			sharedRules(who === EVERYONE ? seats : [personOf(seats, who) ?? []].flat()),
+		goneOf: () => [],
+		onRule: (who: string, rule: string) => change(who, { removeRules: [rule] }),
+	}
 	return (
 		<FoodStep
 			seats={seats}
 			rules={kitchen.householdRules}
+			own={own}
 			questions={openQuestions(kitchen.assumedAllergies, seats, [])}
 			onAnswer={nothing}
 			foodsOf={(who) =>

@@ -2,6 +2,7 @@
 // Gates name the role, not a person (docs/decisions/2026-10-04-s8-gate-copy.md): the instance
 // owner gets the door to Settings, everyone else learns who can open it.
 
+import type { CSSProperties } from "react"
 import { useBackend } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
@@ -9,6 +10,7 @@ import { RoundDish } from "@/design-system/components/RoundDish"
 import { SkeletonBlock, SkeletonText } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import { useHousehold, useInstanceStatus } from "@/domains/household"
+import { longestWord } from "@/lib/longest-word"
 import type { ChatGate } from "../data"
 import { type Dish, useDishes } from "../dishes"
 import { openingOf } from "../opening"
@@ -65,7 +67,11 @@ export function EmptyRoom({ asked, onAsk }: { asked: boolean; onAsk(prompt: stri
 		<div data-chat-empty className="flex flex-1 flex-col items-center justify-center gap-xl py-xl">
 			<div className="flex max-w-full flex-col items-center gap-lg px-xl text-center">
 				<Hero dish={dish} />
-				<h2 className="max-w-full text-balance text-title text-label-primary [overflow-wrap:anywhere]">
+				{/* Large letters are a little less large before one of its words breaks. */}
+				<h2
+					style={{ "--word": longestWord(title) } as CSSProperties}
+					className="max-w-full text-balance text-[length:min(var(--text-title),max(1.5rem,calc((100vw-2.5rem)/(var(--word)*0.58))))] leading-[1.2143] font-bold tracking-[-0.0071em] text-label-primary [overflow-wrap:anywhere]"
+				>
 					{title}
 				</h2>
 			</div>

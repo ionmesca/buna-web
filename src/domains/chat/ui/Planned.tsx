@@ -1,10 +1,11 @@
 // What a run put on the plan, as it stands there: each dish with its day's sticker, a tap away from its
 // evening. Undone, the plates go pale where they are.
-import { useState } from "react"
+import { type CSSProperties, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { DaySticker } from "@/design-system/components/DaySticker"
 import { RoundDish, type RoundPicture } from "@/design-system/components/RoundDish"
 import { weekdayOf } from "@/lib/days"
+import { longestWord } from "@/lib/longest-word"
 import { type Dish, useDishes } from "../dishes"
 import { receiptOf } from "../receipts"
 import type { ChatChange } from "../rules"
@@ -78,8 +79,14 @@ export function Planned(props: { changes: ChatChange[]; runId: string; undone: b
 	const { changes, ...run } = props
 	return (
 		<ul
+			style={
+				{
+					"--word": longestWord(...changes.map(({ recipeTitle }) => recipeTitle ?? "")),
+				} as CSSProperties
+			}
 			className={cn(
-				"grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-md gap-y-lg pt-md pb-xs",
+				// As many side by side as leave room for the longest word under them.
+				"grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(6rem,calc(var(--word)*0.56*var(--text-subtitle-strong)))),1fr))] gap-x-md gap-y-lg pt-md pb-xs",
 				useEntrance(),
 			)}
 		>

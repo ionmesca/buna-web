@@ -6,7 +6,7 @@ import type { Question } from "../assumed"
 import type { KitchenPerson } from "../data"
 import { EVERYONE } from "../rules"
 import { personOf } from "../table"
-import { FoodChips } from "./FoodChips"
+import { FoodChips, RuleChips } from "./FoodChips"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 import { cannot, PeopleRow, type RowPerson } from "./PeopleRow"
 
@@ -64,11 +64,27 @@ function Table({
 	)
 }
 
+interface OwnWords {
+	rulesOf: (seat: string) => readonly string[]
+	goneOf: (seat: string) => readonly string[]
+	onRule: (seat: string, rule: string) => void
+}
+
+const Rules = ({ who, own }: { who: string; own: OwnWords }) => (
+	<RuleChips
+		rules={own.rulesOf(who)}
+		gone={own.goneOf(who)}
+		onTap={(rule) => own.onRule(who, rule)}
+	/>
+)
+
 export interface FoodStepProps {
 	/** Everyone, each with all they can't eat. */
 	seats: readonly KitchenPerson[]
 	/** What is known about everyone together, in somebody's own words. */
 	rules: readonly string[]
+	/** What one of them, or each of them, has in their own words, those tapped off among them. */
+	own: OwnWords
 	/** What an agent assumed and nobody has answered. */
 	questions: readonly Question[]
 	onAnswer: OnAnswer
@@ -86,6 +102,7 @@ export interface FoodStepProps {
 export function FoodStep({
 	seats,
 	rules,
+	own,
 	questions,
 	onAnswer,
 	foodsOf,
@@ -153,7 +170,9 @@ export function FoodStep({
 					foods={foodsOf(who)}
 					onFoods={(foods) => onFoods(who, foods)}
 					onTyped={setTyped}
-				/>
+				>
+					<Rules who={who} own={own} />
+				</FoodChips>
 			</div>
 		</Frame>
 	)

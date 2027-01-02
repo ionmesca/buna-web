@@ -109,6 +109,8 @@ const sessionSummarySchema = z.looseObject({
 	filedAt: z.catch(z.nullable(z.number()), null),
 	open: z.catch(z.boolean(), false),
 	messageCount: z.catch(z.number(), 0),
+	/** How it began, in the words of whoever asked. A backend from before it says nothing. */
+	firstAsked: z.catch(z.optional(z.string()), undefined),
 })
 
 /** `agent/sessions:listSessions`: past sittings, newest first. */

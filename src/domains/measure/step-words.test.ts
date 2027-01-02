@@ -63,6 +63,15 @@ describe("the words of a step", () => {
 		)
 	})
 
+	test("the numbers in an address are no amounts, and it still leads where it did", () => {
+		const flour = { value: 200, unit: "g", name: "flour" }
+		const text = "Add 200 g flour, as on https://example.com/200g-flour?id=1704067200."
+		expect(stepWords(text, [flour], { lens: "original", scale: 2 })).toEqual({
+			text: "Add 400 g flour, as on https://example.com/200g-flour?id=1704067200.",
+			kept: false,
+		})
+	})
+
 	test("an amount of something the import weighed is weighed too", () => {
 		const flour = {
 			value: 2,

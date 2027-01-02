@@ -1,7 +1,7 @@
 // One sentence in, everyone out: names in any case, people only called what they are, and those the
 // kitchen knows already.
 import { describe, expect, test } from "vitest"
-import { readPeople } from "./people"
+import { readPeople, shortened } from "./people"
 
 const others = (text: string, me?: string, known?: string[]) =>
 	readPeople(text, me, known)
@@ -46,6 +46,53 @@ describe("readPeople", () => {
 		["three kids, Noah and Ida", ["Kid", "Noah", "Ida"]],
 	])("a name takes the place of what they are: %s", (text, people) => {
 		expect(others(text)).toEqual(people)
+	})
+
+	test.each([
+		["Me and Ana Popescu", ["Ana Popescu"]],
+		[
+			"Aleksandra Wiśniewska-Kowalczyk, Đặng Thị Ngọc and Jo",
+			["Aleksandra Wiśniewska-Kowalczyk", "Đặng Thị Ngọc", "Jo"],
+		],
+		["Anna van der Berg and Seán O’Brien", ["Anna van der Berg", "Seán O’Brien"]],
+		["Ronald McDonald, John F. Smith", ["Ronald McDonald", "John F. Smith"]],
+		["my husband Tom Smith and Grandma Elena Pop", ["Tom Smith", "Elena Pop"]],
+		["Ana Popescu\nTom Smith", ["Ana Popescu", "Tom Smith"]],
+		["Mia Smith’s brother Leo", ["Mia Smith", "Leo"]],
+		["On Tuesday Tom cooks", ["Tom"]],
+		["Me Anna Tom", ["Anna", "Tom"]],
+	])("a first and a last name are one person: %s", (text, people) => {
+		expect(others(text)).toEqual(people)
+	})
+
+	test.each([
+		// A last name after yours or after Mia's, who sits here: that is seen.
+		["Ana Popescu and Tom", ["Ana Popescu", "Tom"]],
+		["Ana Popescu. Ana Popescu eats no meat.", ["Ana Popescu"]],
+		["Ana Popescu and Ana Ionescu", ["Ana Popescu", "Ana Ionescu"]],
+		["Ana, Tom and Ana Smith", ["Tom", "Ana Smith"]],
+		["Ana Tom and Ben", ["Ana Tom", "Ben"]],
+		["Mia Brown", ["Mia Brown"]],
+		["Ana-Maria and Tom", ["Ana-Maria", "Tom"]],
+		// No commas: a list, as soon as it holds a name that is known.
+		["Ana Tom Leo", ["Tom", "Leo"]],
+		["Ben Mia", ["Ben", "Mia"]],
+		["Jo Smith Tom", ["Jo Smith", "Tom"]],
+		["our two kids Noah Ida", ["Noah", "Ida"]],
+		["my parents Jan Smith and Ada Smith", ["Jan Smith", "Ada Smith"]],
+		// The kitchen's notes are about Leo and Ada Rose: they keep the names they have there.
+		["Leo Brown and Leo Smith", ["Leo", "Brown", "Smith"]],
+		["Ada Rose Tom", ["Ada Rose", "Tom"]],
+		["Tom Leo", ["Tom", "Leo"]],
+	])("nobody is lost to a name that is known: %s", (text, people) => {
+		const all = readPeople(text, "Ana", ["Ana", "Mia", "Jo Smith"], ["Leo", "Ada Rose"]).slice(1)
+		expect(all.map(({ name }) => name)).toEqual(people)
+	})
+
+	test("a long name is cut after a whole word", () => {
+		expect(shortened("Aleksandra Wiśniewska-Kowalczyk", 30)).toBe("Aleksandra Wiśniewska")
+		expect(shortened("Maximiliana Konstantina van der Berg", 30)).toBe("Maximiliana Konstantina")
+		expect(shortened("Ana", 30)).toBe("Ana")
 	})
 
 	test("nobody, or no words at all, is just you", () => {

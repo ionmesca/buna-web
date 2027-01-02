@@ -4,6 +4,7 @@
 // without an assistant leads to connecting one.
 import { api, querySpec, useAssistant, useBackendQuery } from "@/backend"
 import { agentOf, connectedTokensSchema, planningAgent } from "@/backend/schemas/settings"
+import { cn } from "@/design-system/cn"
 import { AgentLogo } from "@/design-system/components/AgentLogo"
 import { Button } from "@/design-system/primitives/button"
 import { useKitchen } from "@/domains/onboarding"
@@ -53,7 +54,10 @@ export function PlanAhead({
 		<Button
 			variant={variant}
 			onClick={planner?.go}
-			className={planner ? "min-h-12 desktop:min-h-11" : "invisible min-h-12 desktop:min-h-11"}
+			className={cn(
+				"min-h-12 max-w-full whitespace-normal desktop:min-h-11",
+				!planner && "invisible",
+			)}
 		>
 			{planner?.mark ? <AgentLogo mark={planner.mark} className="size-5" /> : null}
 			{planner?.words ?? "Plan ahead"}

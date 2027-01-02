@@ -1,7 +1,7 @@
 // What belongs to the talk that is on (pure). A sitting ends by itself after some quiet hours or with the day,
 // by the backend's own clock; Chat then opens on tonight, and History has what was said before.
 import { isActive, type LiveTurn } from "./machine"
-import { asSaid, type ThreadMessage, type ThreadPage } from "./timeline"
+import type { ThreadMessage, ThreadPage } from "./timeline"
 
 /** A talk that ends at midnight is not taken out of the hands of somebody still reading it. */
 const READING_MS = 30 * 60_000
@@ -50,11 +50,14 @@ export function thisSitting<T extends Talk>(talk: T): T {
 
 /** What each sitting began with, by its id: how people know their own talks. One whose beginning is no longer
  *  among these messages has none. */
-export function firstAsked(messages: readonly ThreadMessage[]): Map<string, string> {
+export function askedFirst(messages: readonly ThreadMessage[]): Map<string, string> {
 	const whole = new Set(messages.flatMap((m) => (m.startsSession && m.sessionId) || []))
 	const first = new Map<string, string>()
-	for (const { role, content, sessionId } of asSaid(messages))
-		if (role === "user" && content.trim() && sessionId && whole.has(sessionId))
-			if (!first.has(sessionId)) first.set(sessionId, content.trim())
+	for (const { role, content, sessionId, runId } of messages) {
+		// The first steps are ticked, and their turn is written by the backend.
+		if (role !== "user" || !content.trim() || runId?.startsWith("onboarding_")) continue
+		if (sessionId && whole.has(sessionId) && !first.has(sessionId))
+			first.set(sessionId, content.trim())
+	}
 	return first
 }

@@ -1,8 +1,9 @@
 // The top of the recipe (native RecipeBody.header): title, the facts, what the dish is, and why a
 // planned meal is here. Title on cream, never over the food.
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { longestWord } from "@/lib/longest-word"
 import type { Recipe } from "../data"
 import { shortDescription } from "../rules"
 import { Facts } from "./Facts"
@@ -26,13 +27,16 @@ export function NoteLine({ icon, children }: { icon: IconName; children: ReactNo
 	)
 }
 
-/** The page's one h1. On a phone a short name is set large, and a long one keeps the page in sight. */
+/** The page's one h1. On a phone a short name is set large, a long one keeps the page in sight, and one with a
+ *  long word (or large letters) is set as large as that word has room. */
 export function ReadTitle({ children }: { children: string }) {
 	const length = children.length
 	return (
 		<h1
+			style={{ "--word": longestWord(children) } as CSSProperties}
 			className={cn(
-				length <= 24 ? "text-[2.5rem]" : length <= 48 ? "text-[2rem]" : "text-[1.75rem]",
+				length <= 24 ? "[--most:2.5rem]" : length <= 48 ? "[--most:2rem]" : "[--most:1.75rem]",
+				"text-[length:min(var(--most),max(1.5rem,calc((100vw-2.5rem)/(var(--word)*0.58))))]",
 				"font-bold tracking-[-0.015em] text-balance wrap-break-word text-label-primary desktop:text-[2rem]",
 				// After the sizes: merging takes a size to bring its own line height.
 				"leading-[1.1] desktop:leading-[1.1]",

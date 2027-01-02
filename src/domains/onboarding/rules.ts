@@ -22,6 +22,12 @@ export function toggled(foods: readonly string[], food: string): string[] {
 const AROUND =
 	/^(?:no|allerg(?:ic|y) to|can(?:not|['’]?t) (?:eat|have)) | (?:allergy|intolerance)$/g
 
+/** Said along with a food, and none: "kiwi, please". */
+const POLITE = /^(?:please|thanks|thank you|ever|at all)$/
+const ALONG = /(?: (?:please|thanks|thank you|at all)|(?<!not|hardly) ever)+$/
+/** "Anything with lactose" is lactose; where more follows, all of it counts. */
+const ANYTHING = /^any(?:thing)? (?:with|containing) (?!traces$)(?=[\p{L}-]+$)/u
+
 /** A food without them. Where more is said than a food, every word counts: "no allergies other than nuts". */
 const bare = (part: string) => {
 	const food = part.replace(AROUND, "")
@@ -33,8 +39,9 @@ export function typedFoods(text: string): string[] {
 	const foods = text
 		.split(/[,;]/)
 		.map((part) => part.trim().replace(/\s+/g, " ").toLowerCase())
-		.filter((part) => part && !saysNothing(part))
-		.map((part) => capital(bare(part)))
+		.map((part) => part.replace(ALONG, ""))
+		.filter((part) => part && !POLITE.test(part) && !saysNothing(part))
+		.map((part) => capital(bare(part).replace(ANYTHING, "")))
 	return [...new Set(foods)]
 }
 
