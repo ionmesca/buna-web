@@ -1,8 +1,7 @@
 // Fake Settings functions: connected-app tokens, billing status, the agent's preflight, data export,
-// account deletion and the household's context documents. Shapes follow the backend (bearerAuth.ts,
-// billing.ts, agent/preflight.ts, dataExport.ts, users.ts, context/docs.ts). The raw token exists
-// only in the create answer, as on the backend. `users:getCurrentUser` is S1's fake
-// (docs/owners.md). Owner: S10.
+// and account deletion. Shapes follow the backend (bearerAuth.ts, billing.ts, agent/preflight.ts,
+// dataExport.ts, users.ts). The raw token exists only in the create answer, as on the backend.
+// `users:getCurrentUser` is S1's fake (docs/owners.md). Owner: S10.
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
@@ -50,86 +49,7 @@ function tokenRow(ctx: FakeContext, row: FakeDoc) {
 	}
 }
 
-// The household's four context documents (context/docs.ts): read them all with their versions, or
-// change one with up to ten operations at the version the caller last read. Onboarding's Looks
-// right writes the people and safety documents through it. A row is made on first touch.
-const DOC_KINDS = ["safety", "people", "household", "now"] as const
-type DocKind = (typeof DOC_KINDS)[number]
-export const DOC_CAPS: Record<DocKind, number> = {
-	safety: 1000,
-	people: 2500,
-	household: 1500,
-	now: 1000,
-}
-const SAFETY_LINE = /^- (Household|[^:\s][^:]*): .+$/u
-
-type DocOperation =
-	| { op: "append"; text: string }
-	| { op: "replace"; old_snippet: string; new_text: string }
-	| { op: "remove"; old_snippet: string }
-
-let contextRuns = 0
-
-function docRow(ctx: FakeContext, kind: DocKind): FakeDoc {
-	const found = ctx.db.all("contextDocs").find((row) => row.kind === kind)
-	if (found) return found
-	const id = ctx.db.insert("contextDocs", { kind, content: "", version: 1 })
-	return ctx.db.get(id) as FakeDoc
-}
-
-function applyOperation(content: string, operation: DocOperation): string {
-	if (operation.op === "append") return content ? `${content}\n${operation.text}` : operation.text
-	if (!content.includes(operation.old_snippet))
-		throw fakeDomainError("conflict", "old_snippet not found.")
-	if (operation.op === "replace") return content.replace(operation.old_snippet, operation.new_text)
-	return content.replace(operation.old_snippet, "")
-}
-
-function updateContext(
-	ctx: FakeContext,
-	args: { doc: DocKind; expectedVersion: number; operations: DocOperation[] },
-) {
-	const row = docRow(ctx, args.doc)
-	const version = Number(row.version)
-	if (args.expectedVersion !== version)
-		return {
-			ok: false,
-			error: {
-				code: "version_conflict",
-				message: `${args.doc} is at version ${version}, you expected ${args.expectedVersion}.`,
-			},
-		}
-	if (args.operations.length < 1 || args.operations.length > 10)
-		throw fakeDomainError("invalid_request", "operations must contain 1–10 entries.")
-	const content = args.operations.reduce(applyOperation, String(row.content))
-	if (content.length > DOC_CAPS[args.doc])
-		throw fakeDomainError("quota_exceeded", `This edit would put ${args.doc} over its cap.`)
-	if (args.doc === "safety")
-		for (const line of content.split("\n"))
-			if (line && !SAFETY_LINE.test(line))
-				throw fakeDomainError("invalid_request", `safety lines must each be "- <Name>: <rule>".`)
-	contextRuns += 1
-	const runId = `context_${contextRuns}`
-	ctx.db.patch(row._id, { content, version: version + 1 })
-	return {
-		doc: args.doc,
-		version: version + 1,
-		receipt: {
-			outcome: "applied",
-			operationId: runId,
-			recovery: { class: "reversible", undoHandle: runId },
-		},
-	}
-}
-
 export const settingsHandlers: FakeHandlers = {
-	"context/docs:read_context": (ctx: FakeContext) => ({
-		docs: DOC_KINDS.map((kind) => {
-			const row = ctx.db.all("contextDocs").find((doc) => doc.kind === kind)
-			return { kind, content: row?.content ?? "", version: row?.version ?? 1 }
-		}),
-	}),
-	"context/docs:update_context": updateContext,
 	// Every one of the caller's, live or not, as the backend answers.
 	"bearerAuth:listMyConnectionTokens": (ctx: FakeContext) =>
 		ctx.db

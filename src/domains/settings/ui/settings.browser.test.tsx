@@ -599,6 +599,71 @@ describe("this device and the household's preferences", () => {
 	})
 })
 
+describe("safety rules", () => {
+	const suggest = (suggestion: object) => (w: ReturnType<typeof createSettingsWorld>) => {
+		w.fake.db.insert("contextDocs", {
+			kind: "safety",
+			content: "- Mia: mild peanut allergy",
+			version: 2,
+		})
+		w.fake.db.insert("contextDocProposals", { ...suggestion, status: "pending" })
+	}
+	const SHELLFISH = { adds: ["- Chris: shellfish allergy"] }
+
+	test("a suggestion is counted on Food, accepted there, and Undo asks again", async () => {
+		const { screen } = await open("food", { before: suggest(SHELLFISH) })
+		const nav = screen.getByRole("navigation", { name: "Settings pages" })
+		await expect.element(nav.getByRole("link", { name: "Food 1" })).toBeVisible()
+		const safety = screen.getByRole("region", { name: "Safety" })
+		await expect.element(safety.getByText("Mia: mild peanut allergy")).toBeVisible()
+		const add = safety.getByRole("button", { name: "Add Chris: shellfish allergy" })
+		await add.click()
+		await expect.element(add).not.toBeInTheDocument()
+		await expect.element(safety.getByText("Chris: shellfish allergy")).toBeVisible()
+		await expect.element(nav.getByRole("link", { name: "Food", exact: true })).toBeVisible()
+		await page.getByRole("button", { name: "Undo" }).click()
+		await expect.element(add).toBeVisible()
+	})
+
+	test("dismissing leaves the rules as they were", async () => {
+		const { screen } = await open("food", { before: suggest(SHELLFISH) })
+		const safety = screen.getByRole("region", { name: "Safety" })
+		await safety.getByRole("button", { name: "Dismiss Chris: shellfish allergy" }).click()
+		const question = page.getByRole("alertdialog", { name: "Dismiss “Chris: shellfish allergy”?" })
+		await question.getByRole("button", { name: "Dismiss" }).click()
+		await expect.element(safety.getByText(/shellfish/)).not.toBeInTheDocument()
+		await expect.element(safety.getByText("Mia: mild peanut allergy")).toBeVisible()
+	})
+
+	test("a change shows the rule it replaces; without room there is no Add", async () => {
+		const MILD = "Mia: mild peanut allergy"
+		const change = { removes: [`- ${MILD}`], adds: ["- Mia: severe peanut allergy"] }
+		const { world, screen } = await open("food", { before: suggest(change) })
+		const safety = screen.getByRole("region", { name: "Safety" })
+		const yes = safety.getByRole("button", { name: `Change ${MILD} to Mia: severe peanut allergy` })
+		await expect.element(yes).toBeVisible()
+		expect(safety.element().querySelector("del")?.textContent).toBe(MILD)
+		const doc = world.fake.db.all("contextDocs").find((row) => row.kind === "safety")
+		world.fake.db.patch(String(doc?._id), { content: `- Chris: ${"no nuts ".repeat(122)}` })
+		world.fake.refresh()
+		await expect.element(safety.getByText(/^No room for this rule/)).toBeVisible()
+		await expect
+			.element(safety.getByRole("button", { name: /^(Add|Change)/ }))
+			.not.toBeInTheDocument()
+	})
+
+	test("the rules show even where the suggestions can't be read", async () => {
+		const { screen } = await open("food", {
+			before: (w) => {
+				suggest(SHELLFISH)(w)
+				w.fake.failQuery("context/docs:listSafetyProposals", new Error("no such function"))
+			},
+		})
+		await expect.element(screen.getByText("Mia: mild peanut allergy")).toBeVisible()
+		await expect.element(screen.getByRole("button", { name: "Retry" })).toBeVisible()
+	})
+})
+
 describe("account and setup", () => {
 	test("the photo sign-in gave stands for the person, and their letter when it won't load", async () => {
 		const photo = (image: string) => ({

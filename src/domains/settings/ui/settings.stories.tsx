@@ -21,6 +21,7 @@ import { MemberList } from "./MemberList"
 import { PreCheckoutDialog } from "./PlanCheckout"
 import { PlanSection } from "./PlanSection"
 import { ControlRow, Group, Lede, Row, SectionLinkRow } from "./parts"
+import { SafetyRules } from "./SafetyRules"
 import { GroupSkeleton, LoadError } from "./states"
 import { TokenDialog } from "./TokenDialog"
 
@@ -100,6 +101,14 @@ const people = (iAmOwner: boolean): Story => ({
 export const PeopleAsOwner = people(true)
 /** Chris, in Ana's household. */
 export const PeopleAsMember = people(false)
+
+/** What somebody here can't have, and a rule Buna suggests. */
+export const Safety: Story = {
+	render: inSettings(<SafetyRules />),
+	play: async () => {
+		await screen.findByText("Chris: shellfish allergy")
+	},
+}
 
 export const NewToken: Story = {
 	render: inSettings(

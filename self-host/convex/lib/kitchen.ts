@@ -3,8 +3,8 @@
 // them; one `kitchen` row keeps what a line can't: pictures, guesses, and the dinners still open.
 import type { FakeDoc } from "../../../src/backend/fake/db"
 import { recordChange } from "../../../src/backend/fake/handlers/change-log"
+import { DOC_CAPS } from "../../../src/backend/fake/handlers/context-docs"
 import { live } from "../../../src/backend/fake/handlers/plan-writes"
-import { DOC_CAPS } from "../../../src/backend/fake/handlers/settings"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
 import { type AgentHome, household } from "./agentHome"
 import { plainFood } from "./kitchenFood"
