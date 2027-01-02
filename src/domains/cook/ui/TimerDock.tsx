@@ -26,7 +26,7 @@ const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(-
 const lengthOf = (timer: StepTimer) => formatDurationRange(timer.fromMinutes, timer.seconds / 60)
 
 /** The second tap of a double tap comes within this, and this near the first. */
-const DOUBLE_TAP = { ms: 500, px: 40 }
+const DOUBLE_TAP = { ms: 500, px: 32 }
 
 /**
  * A started timer moves to its running place, so another chip's Start, its own Pause or the step behind the

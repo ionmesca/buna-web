@@ -230,6 +230,9 @@ describe("timers", () => {
 		"a second tap on Start after %i ms does nothing more; a later press does",
 		async (gap) => {
 			await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
+			const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+			// The chips come in from where the test before left them, and its last press has to be over.
+			await wait(700)
 			const start = page.getByRole("button", { name: /^Start Second side/ })
 			const { right, top, height } = start.element().getBoundingClientRect()
 			const at = { clientX: right - 32, clientY: top + height / 2 }
@@ -237,7 +240,6 @@ describe("timers", () => {
 				document
 					.elementFromPoint(at.clientX, at.clientY)
 					?.dispatchEvent(new MouseEvent("click", { ...at, detail: 1, bubbles: true }))
-			const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 			tap()
 			await wait(gap)
 			tap()
@@ -249,7 +251,6 @@ describe("timers", () => {
 			// The other one has moved under the finger, and a press of its own starts it.
 			tap()
 			await expect.element(page.getByRole("button", { name: /^Pause First side/ })).toBeVisible()
-			await wait(600) // so that the next test's first press is not this one's second
 		},
 	)
 
