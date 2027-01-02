@@ -41,6 +41,7 @@ export async function boot(
 	try {
 		return { status: "ready", runtime: await deps.create(config) }
 	} catch (error) {
+		globalThis.bunaTrouble?.("page", error)
 		return { status: "failed", message: error instanceof Error ? error.message : String(error) }
 	}
 }

@@ -13,6 +13,11 @@ export interface UserFacingError {
 	resource?: string
 }
 
+declare global {
+	/** public/trouble.js, in the builds that load it: hears of the faults the app itself catches. */
+	var bunaTrouble: ((how: "page" | "said", error: unknown, what?: string) => void) | undefined
+}
+
 export const ERROR_COPY = {
 	generic: "Something failed on our side, so try again in a minute.",
 	conflict: "This changed since you looked. Refresh and try again.",
@@ -33,6 +38,7 @@ function copyFor(code: string, message: unknown): string {
 	const showable = code === "quota_exceeded" ? Number.POSITIVE_INFINITY : SHOWABLE_MESSAGE
 	if (typeof message === "string" && message.length > 0 && message.length <= showable)
 		return message
+	globalThis.bunaTrouble?.("said", null, `code-${code}`)
 	return ERROR_COPY.generic
 }
 
@@ -67,11 +73,14 @@ export function toUserFacingError(
 				message: copyFor(data.error, data.error_description),
 				outcome: "rejected",
 			}
+		globalThis.bunaTrouble?.("said", error)
 		return { code: "server_error", message: ERROR_COPY.generic, outcome: "rejected" }
 	}
 	const name = error instanceof Error ? error.name : ""
 	const text = error instanceof Error ? error.message : String(error)
-	if (name === "AbortError" || error instanceof TypeError || TRANSPORT_LOSS.test(text))
+	const lost = name === "AbortError" || TRANSPORT_LOSS.test(text)
+	if (!lost) globalThis.bunaTrouble?.("said", error)
+	if (lost || error instanceof TypeError)
 		return { code: "connection_lost", message: ERROR_COPY.unknown, outcome: "unknown" }
 	return { code: "server_error", message: ERROR_COPY.generic, outcome: "rejected" }
 }
