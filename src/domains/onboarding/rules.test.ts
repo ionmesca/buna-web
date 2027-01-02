@@ -1,16 +1,7 @@
 // The foods somebody can't eat: how they are typed and read. Who sits at the table with them: table.test.ts.
 import { describe, expect, test } from "vitest"
 import { asRule, foodOf } from "@/lib/food-lines"
-import {
-	clashText,
-	FOODS,
-	foodsOnView,
-	localDate,
-	sharedFoods,
-	toCheck,
-	toggled,
-	typedFoods,
-} from "./rules"
+import { clashText, FOODS, foodsOnView, sharedFoods, toCheck, toggled, typedFoods } from "./rules"
 
 describe("foods", () => {
 	test("typed foods are split, tidied, written as the kitchen writes them, and never twice", () => {
@@ -119,9 +110,4 @@ test("who can't eat a dish, each once, and nobody's name for everyone", () => {
 	expect(
 		clashText([clash("Fish", "Leo"), clash("nuts"), clash("milk", "Leo"), clash("fish", "Leo")]),
 	).toBe("Leo: fish, milk\u00a0· Allergy: nuts")
-})
-
-test("today is the person's own, not UTC's", () => {
-	expect(localDate(new Date(2026, 9, 4, 23, 30))).toBe("2026-10-04")
-	expect(localDate(new Date(2026, 0, 1, 0, 5))).toBe("2026-01-01")
 })

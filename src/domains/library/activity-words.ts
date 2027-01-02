@@ -1,6 +1,7 @@
 // What an Activity line says (pure): "Claude" "planned 3 dinners for Thursday". A line about one dish keeps
 // it apart, because its name is the way to the recipe.
 import { type Day, dayLabel, daysBetween } from "@/lib/days"
+import { listed } from "@/lib/listed"
 import type { ActivityDish, ActivityEvent, ActivityWho } from "./types"
 
 /** What somebody did, around the one dish it was about. */
@@ -55,11 +56,9 @@ function about(
 	return { before: `${verb} ${pair ? `${first.title} and ${second.title}` : many(event)}${after}` }
 }
 
-const AND = new Intl.ListFormat("en-GB", { type: "conjunction" })
-
 /** "oat milk and lemons", "6 things". */
 function things({ names, count }: ActivityEvent): string {
-	if (names.length > 0 && names.length === count && count <= 3) return AND.format(names)
+	if (names.length > 0 && names.length === count && count <= 3) return listed(names)
 	return count === 1 ? "something" : `${count} things`
 }
 

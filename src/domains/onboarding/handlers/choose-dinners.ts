@@ -3,12 +3,11 @@
 import type { z } from "zod"
 import { type ActionHandler, fromWrite } from "@/actions"
 import { api } from "@/backend"
-import { relativeDay } from "@/lib/days"
+import { dayOf, relativeDay } from "@/lib/days"
 import type { chooseDinnersInput } from "../actions/inputs"
-import { localDate } from "../rules"
 
 const handler: ActionHandler<z.output<typeof chooseDinnersInput>> = {
-	async run(ctx, { dishKeys, leaveOut, oneEvening, fromDate = localDate(new Date()) }) {
+	async run(ctx, { dishKeys, leaveOut, oneEvening, fromDate = dayOf(Date.now()) }) {
 		const requestId = ctx.operationId
 		if (!dishKeys) {
 			const raw = await ctx.backend.action(api.kitchenDinners.letAgentChoose, {
@@ -29,7 +28,7 @@ const handler: ActionHandler<z.output<typeof chooseDinnersInput>> = {
 		if (oneEvening && !only)
 			return { ok: false, code: "version_conflict", message: "That meal is already planned." }
 		// It says where a single one went.
-		const where = only && !more.length ? relativeDay(only.date, localDate(new Date())) : null
+		const where = only && !more.length ? relativeDay(only.date, dayOf(Date.now())) : null
 		return fromWrite(raw, where ? `Added to ${where} · Dinner` : "Dinners planned")
 	},
 }

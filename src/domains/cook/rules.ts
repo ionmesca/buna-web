@@ -135,7 +135,6 @@ export type CookKeyIntent = "next" | "previous" | "timer" | "ingredients" | "ask
 export function cookKeyIntent(event: {
 	key: string
 	inField: boolean
-	onButton: boolean
 	modified?: boolean
 }): CookKeyIntent | null {
 	if (event.modified) return null

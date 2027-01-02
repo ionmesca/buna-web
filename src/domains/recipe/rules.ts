@@ -56,10 +56,6 @@ export function shortDescription(description: string | undefined): string | unde
 	return `${start.slice(0, start.lastIndexOf(" "))}…`
 }
 
-/** "milk", "milk and eggs", "milk, eggs and gluten". */
-export const listed = (items: readonly string[]) =>
-	items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`
-
 /** Protein, carbs and fat of a serving, with their share of its calories; the missing are left out. */
 export function macros(n: { proteinG?: number; carbsG?: number; fatG?: number } | undefined) {
 	const all = [

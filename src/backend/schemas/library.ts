@@ -1,6 +1,6 @@
 // Edge parse for Library reads whose backend return is `v.any()` or loosely typed (loose: unknown
 // fields pass, missing optional ones default). Shapes follow the backend source
-// (recipes.ts `cards`, collections.ts `list`/`members`, importJobs.ts `getVisibleJobs`
+// (recipes.ts `cards`, collections.ts `list`, importJobs.ts `getVisibleJobs`
 // raw rows and `getJob`'s review payload) and native's CookbookDTO / ImportModels. S5 owns it.
 import { z } from "zod/mini"
 
@@ -53,31 +53,6 @@ export type CollectionRow = z.output<typeof collectionRowSchema>
 /** `collections:list`: `{ ok: true, collections }`, or the in-band refusal envelope. */
 export const collectionsListSchema = z.union([
 	z.object({ ok: z.literal(true), collections: z.array(collectionRowSchema) }),
-	z.object({
-		ok: z.literal(false),
-		error: z.looseObject({ code: z.string(), message: z.string() }),
-	}),
-])
-
-/** One page of `collections:members`, newest member first. */
-export const collectionMembersPageSchema = z.union([
-	z.object({
-		ok: z.literal(true),
-		members: z.array(
-			z.looseObject({
-				recipeId: z.string(),
-				addedAt: optionalNumber,
-				recipe: z.looseObject({
-					id: z.string(),
-					title: z.string(),
-					imageUrl: optionalString,
-					thumbUrl: optionalString,
-				}),
-			}),
-		),
-		cursor: z.nullable(z.string()),
-		hasMore: z.boolean(),
-	}),
 	z.object({
 		ok: z.literal(false),
 		error: z.looseObject({ code: z.string(), message: z.string() }),

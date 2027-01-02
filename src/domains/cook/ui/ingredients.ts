@@ -4,6 +4,7 @@
 // Measure, in this device's units lens.
 
 import type { CookIngredient, CookRecipe, CookStep } from "@/backend/schemas/cook"
+import { humanizeName } from "@/backend/schemas/recipe"
 import { type Amount, formatAmount, stepWords, type UnitsLens } from "@/domains/measure"
 import { toolSizeText } from "@/lib/tool-size"
 import { ingredientsOf, placeName, placeOf } from "../parts"
@@ -23,15 +24,9 @@ export interface Chip {
 	ingredient?: CookIngredient
 }
 
-/** "olive-oil" → "Olive oil" (native RecipeIngredient.humanize): many rows carry only a slug. */
-const humanize = (raw: string) => {
-	const spaced = raw.replace(/[-_]/g, " ").replace(/\s+/g, " ").trim()
-	return spaced.charAt(0).toUpperCase() + spaced.slice(1)
-}
-
 /** The ingredient's warm name: its display name, else its name made readable, else its line. */
 export const ingredientName = (ing: CookIngredient) =>
-	ing.displayName?.trim() || humanize(ing.name ?? "") || ing.raw?.trim() || "Ingredient"
+	ing.displayName?.trim() || humanizeName(ing.name ?? "") || ing.raw?.trim() || "Ingredient"
 
 /** The list in the recipe's own parts ("Crust", "Filling"), lines without one first, as the recipe
  *  page has them. Each keeps its place in the recipe, which is how a step names it. */

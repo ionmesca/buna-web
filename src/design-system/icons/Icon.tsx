@@ -113,9 +113,3 @@ export function Icon({ name, active = false, size = "text", label, className }: 
 		</svg>
 	)
 }
-
-/** The manifest's accessible fallback name for an icon (icon-only buttons still set aria-label);
- *  the name itself until the catalogue has loaded. */
-export function iconLabel(name: IconName): string {
-	return artOf(name, catalogue)?.label ?? name
-}

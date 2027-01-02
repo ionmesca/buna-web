@@ -47,7 +47,6 @@ export interface Timeline {
 	/** What the person said since the voice last spoke; with `afterMs`, only words ending past it. */
 	userDraft(afterMs?: number): string
 	hasPendingUserSpeech(): boolean
-	lastUserEndMs(): number | undefined
 	replyStartMs(): number | undefined
 	/** The reply as far as the audio has played (segments starting at or before the time). */
 	replyText(revealedThroughMs?: number): string
@@ -103,7 +102,6 @@ export function createTimeline(): Timeline {
 			)
 		},
 		hasPendingUserSpeech: () => deltas.some((d) => d.speaker === "user" && d.text.trim() !== ""),
-		lastUserEndMs: () => deltas.findLast((d) => d.speaker === "user")?.endMs,
 		replyStartMs: () => (reply.length ? Math.min(...reply.map((d) => d.startMs)) : undefined),
 		replyText(revealedThroughMs = Number.POSITIVE_INFINITY) {
 			return joinTranscript(sorted(reply).filter((d) => d.startMs <= revealedThroughMs))

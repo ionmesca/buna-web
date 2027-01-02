@@ -53,8 +53,6 @@ export const onboardingStateSchema = z.pipe(
 	})),
 )
 
-export type OnboardingState = z.output<typeof onboardingStateSchema>
-
 /** `selfHost:claimOwner` and `selfHost:acceptInviteWithPassword`: refusals are in band, coded. */
 export const codedResultSchema = z.union([
 	z.looseObject({ ok: z.literal(true) }),

@@ -42,7 +42,6 @@ export function useCookKeys(
 			const intent = cookKeyIntent({
 				key: event.key,
 				inField: !cooking || asking || isField(target),
-				onButton: target.tagName === "BUTTON",
 				modified,
 			})
 			if (intent) {

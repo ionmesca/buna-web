@@ -1,13 +1,11 @@
 // The Plan's rolling forward window (native PlanForwardHorizon, owner ruling 2026-07-26): a reach
-// to the end always widens short of the cap, a prefetch gives up once a wider window finds
-// nothing new, a reach that arrives while a window is in flight is queued, never lost, and a
+// to the end always widens short of the cap, a reach that arrives while a window is in flight is queued, never lost, and a
 // failed extension rolls back to the last good width.
 import { expect, test } from "vitest"
 import {
 	HORIZON,
 	initialHorizon,
 	noteArrival,
-	requestPrefetch,
 	requestUserReach,
 	rollBackFailedExtension,
 } from "./machine"
@@ -23,8 +21,6 @@ test("the window starts at 7 days and a reach to the end widens it by 7", () => 
 test("a gap week never latches the window: a reach after an empty answer still widens", () => {
 	let state = requestUserReach(initialHorizon(), 4).state
 	state = noteArrival(state, 4).state // week two was empty: nothing new
-	expect(state.prefetchExhausted).toBe(true)
-	expect(requestPrefetch(state, 4).open).toBe(false)
 	const reach = requestUserReach(state, 4)
 	expect(reach.open).toBe(true)
 	// Past an empty week it looks all the way out at once, where the party in week three is.
@@ -59,7 +55,7 @@ test("a quiet household reaches the cap in three asks, not twenty-six", () => {
 })
 
 test("a reach that lands while a window is in flight is queued and issued on arrival", () => {
-	let state = requestPrefetch(initialHorizon(), 4).state
+	let state = requestUserReach(initialHorizon(), 4).state
 	const busy = requestUserReach(state, 4)
 	expect(busy.open).toBe(false)
 	state = busy.state

@@ -1,6 +1,5 @@
-// The Plan's rolling forward window (pure; native PlanForwardHorizon in PlanDTO.swift). Two asks
-// widen it: a person's reach to the end, which always widens short of the cap, and a speculative
-// prefetch, which stops once a wider window finds nothing new. One window is in flight at a time;
+// The Plan's rolling forward window (pure; native PlanForwardHorizon in PlanDTO.swift). A
+// person's reach to the end always widens it, short of the cap. One window is in flight at a time;
 // a reach that arrives meanwhile is remembered and issued when the window lands. A failed
 // extension rolls back to the last good width and keeps the rows already shown.
 //
@@ -15,8 +14,6 @@ export interface Horizon {
 	days: number
 	/** A wider window was asked for and has not answered yet. */
 	extending: boolean
-	/** A wider window came back with nothing new; gates the automatic prefetch only. */
-	prefetchExhausted: boolean
 	/** A person's reach arrived while a window was in flight. */
 	queuedReach: boolean
 	/** Upcoming rows before the current extension, to tell "found more" from "nothing there". */
@@ -36,7 +33,6 @@ export interface Step {
 export const initialHorizon = (): Horizon => ({
 	days: HORIZON.initial,
 	extending: false,
-	prefetchExhausted: false,
 	queuedReach: false,
 	countBefore: 0,
 	daysBefore: HORIZON.initial,
@@ -65,20 +61,13 @@ export function requestUserReach(h: Horizon, count: number): Step {
 	return widen(h, count)
 }
 
-export function requestPrefetch(h: Horizon, count: number): Step {
-	if (!canExtend(h) || h.prefetchExhausted || h.extending) return { state: h, open: false }
-	return widen(h, count)
-}
-
 /** A window answered with `count` upcoming rows. Opens again when a reach was waiting. */
 export function noteArrival(h: Horizon, count: number): Step {
 	if (!h.extending) return { state: h, open: false }
-	const nothingNew = count <= h.countBefore
 	const landed: Horizon = {
 		...h,
 		extending: false,
-		prefetchExhausted: h.prefetchExhausted || nothingNew,
-		foundNothing: nothingNew,
+		foundNothing: count <= h.countBefore,
 	}
 	if (!h.queuedReach) return { state: landed, open: false }
 	return widen(landed, count)

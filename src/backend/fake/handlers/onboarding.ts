@@ -1,6 +1,7 @@
 // Fake first session, shaped like the backend's agent/onboarding.ts (getState, submitStructuredTurn).
 // One household per fake, as everywhere in the fake. Tables use the backend's names so other packages'
 // fakes read the same rows (Chat's messages, the Plan's slots, the Shopping list).
+import { addDays } from "../../../lib/days"
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
@@ -26,12 +27,6 @@ const nextRun = (prefix: string) => {
 
 const live = (ctx: FakeContext, table: string) =>
 	ctx.db.all(table).filter((row) => row.deletedAt === undefined && row.archivedAt === undefined)
-
-function addDays(date: string, days: number): string {
-	const next = new Date(`${date}T00:00:00Z`)
-	next.setUTCDate(next.getUTCDate() + days)
-	return next.toISOString().slice(0, 10)
-}
 
 // ---------------------------------------------------------------- the first plan
 

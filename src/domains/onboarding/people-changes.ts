@@ -1,9 +1,8 @@
 // What was said about somebody and is on its way to the kitchen, on top of what the kitchen knows: every
 // page shows it at once, the way the kitchen will answer (no React, no backend).
+import { listed } from "@/lib/listed"
 import type { Kitchen, KitchenPerson } from "./data"
 import { seatKey } from "./rules"
-
-const LIST = new Intl.ListFormat("en", { type: "conjunction" })
 
 /** The signed-in person's key until they are written down. It means them afterwards, too. */
 export const YOU = "you"
@@ -102,7 +101,7 @@ export function unsavedText(kitchen: Pick<Kitchen, "people"> | null, unsaved: re
 	if (!kitchen) {
 		const lost = unsaved.filter(({ isGone }) => !isGone)
 		const foods = [...new Set(lost.flatMap(({ now }) => now?.addFoods ?? []))]
-		const text = `Couldn't save ${LIST.format(foods).toLowerCase()}. ${lost[0]?.why ?? ""}`.trim()
+		const text = `Couldn't save ${listed(foods).toLowerCase()}. ${lost[0]?.why ?? ""}`.trim()
 		return lost.length > 0 ? text : null
 	}
 	const { people } = kitchen
@@ -116,8 +115,8 @@ export function unsavedText(kitchen: Pick<Kitchen, "people"> | null, unsaved: re
 		names.set(foods, [...new Set([...(names.get(foods) ?? []), name])])
 	}
 	if (names.size === 0) return null
-	const all = [...names].map(([foods, who]) => `${foods} for ${LIST.format(who)}`)
-	return `Couldn't save ${LIST.format(all)}. ${here[0]?.why ?? ""}`.trim()
+	const all = [...names].map(([foods, who]) => `${foods} for ${listed(who)}`)
+	return `Couldn't save ${listed(all)}. ${here[0]?.why ?? ""}`.trim()
 }
 
 /** What couldn't be saved, and why the last press led nowhere: neither hides the other. */

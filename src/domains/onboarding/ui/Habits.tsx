@@ -2,9 +2,9 @@
 // stays, crossed out, until the page is left: one more tap brings it back.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
+import { type Pictured, usePicture } from "@/design-system/components/use-picture"
 import { Icon } from "@/design-system/icons/Icon"
 import { type SaveTyped, SomethingElse } from "./SomethingElse"
-import { type Pictured, usePicture } from "./use-picture"
 
 export interface Habit extends Pictured {
 	key: string

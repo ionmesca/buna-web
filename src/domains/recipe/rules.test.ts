@@ -3,7 +3,6 @@ import {
 	historyEntries,
 	householdLine,
 	inSections,
-	listed,
 	macros,
 	mealGates,
 	missingIngredients,
@@ -45,11 +44,6 @@ test("a long description stops at a sentence well into it, or else at a word", (
 	const cut = shortDescription("soup ".repeat(80))
 	expect(cut).toMatch(/ soup…$/)
 	expect(cut?.length).toBeLessThanOrEqual(321)
-})
-
-test("a list in words", () => {
-	expect(listed(["Milk"])).toBe("Milk")
-	expect(listed(["Milk", "Eggs", "Gluten"])).toBe("Milk, Eggs and Gluten")
 })
 
 test("macros weigh by their calories, and what is unknown is left out", () => {

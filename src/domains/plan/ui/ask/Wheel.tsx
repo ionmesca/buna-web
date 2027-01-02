@@ -2,11 +2,12 @@
 // turn as they roll: one that is cut out of its picture stands on its own plate, any other photo is a full
 // circle. The last place is for something else: a clean plate with a plus.
 import "./ask.css"
-import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useImperativeHandle, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { IconButton } from "@/design-system/components/IconButton"
 import { SkeletonBlock, useSkeletonGrace } from "@/design-system/components/Skeleton"
+import { usePicture } from "@/design-system/components/use-picture"
 import { Icon } from "@/design-system/icons/Icon"
 import type { OfferedDish } from "../../offer"
 import { Roll } from "./roll"
@@ -33,22 +34,21 @@ const SomethingElse = () => (
 
 /** Cut out where there is such a picture, else its photo; the plate alone when neither opens. */
 function Dish({ dish }: { dish: OfferedDish }) {
-	const [lost, setLost] = useState<string[]>([])
-	const src = [dish.cutoutUrl, dish.imageUrl].find((url) => url && !lost.includes(url))
-	if (!src) return <CleanPlate />
+	const shown = usePicture(dish)
+	if (!shown) return <CleanPlate />
 	const picture = (
 		<FadeImage
-			key={src}
-			src={src}
+			key={shown.src}
+			src={shown.src}
 			alt=""
 			loading="eager"
-			pale={dish.drawn && src === dish.imageUrl}
-			onError={() => setLost([...lost, src])}
-			{...(src === dish.cutoutUrl ? { waiting: null } : {})}
+			pale={dish.drawn && !shown.isCutout}
+			onError={shown.onError}
+			{...(shown.isCutout ? { waiting: null } : {})}
 		/>
 	)
 	// A cut-out has room around the dish, so it reaches out of its place.
-	return src === dish.cutoutUrl ? (
+	return shown.isCutout ? (
 		<span className="relative block size-full scale-130">{picture}</span>
 	) : (
 		<ImageFrame className="size-full rounded-full">{picture}</ImageFrame>
