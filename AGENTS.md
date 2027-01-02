@@ -31,7 +31,7 @@ data, deployment names or secrets here. What crosses is the generated contract i
 - `bun run check-dist`: production build, then what may ship (no fakes, no test hooks, lazy rooms)
 - `bun run gen`: regenerate every generated file from committed inputs
 - `bun run storybook`: shared UI, whole screens and each domain's parts on :6006
-- `VITE_FAKE_BACKEND=1 bun run dev`: the app on the demo household; `?demo=door|imports|empty|errors|slow|offline|many|free|plus`
+- `VITE_FAKE_BACKEND=1 bun run dev`: the app on the demo household; `?demo=new|door|tonight|imports|empty|errors|slow|offline|many|free|plus`
   switches its scene for the tab
 
 CI runs `check`, `check-dist` and `check:ds` on every pull request.

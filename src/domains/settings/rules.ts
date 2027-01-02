@@ -50,15 +50,6 @@ export function memberMenu(
 	return member.role === "owner" ? ["remove"] : ["make_owner", "remove"]
 }
 
-/**
- * Where an agent connects: the backend's site URL plus /mcp. The hosted app gives the address that
- * reads as Buna; a copy of this app served anywhere else always names its own backend.
- */
-export function mcpAddress(siteUrl: string, pageOrigin?: string): string {
-	if (pageOrigin === "https://app.heybuna.com") return "https://heybuna.com/mcp"
-	return `${siteUrl.replace(/\/+$/, "")}/mcp`
-}
-
 /** The booleans a key card reads (from `selfHost:setupStatus`). */
 export interface KeyFlags {
 	agentKeySet: boolean

@@ -1,7 +1,7 @@
 /**
  * The seeded household has been through onboarding (S1). Without this, the
  * session gate sends a household with no meal, no chat message and no onboarding answer to
- * /onboarding/welcome, and every signed-in spec would land there.
+ * /onboarding/who, and every signed-in spec would land there.
  *
  * It takes the one public path that records an onboarding answer, the Skip turn:
  * `agent/onboarding:submitStructuredTurn { skipped: true, horizonDays: 1 }`. A deterministic

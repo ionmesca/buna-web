@@ -2,72 +2,20 @@
 // stand in the header beside the title, then Share (only when the list has a live public link) and the
 // units control naming the lens in force. Phone: Groceries / Pantry is one switch across the page, Share
 // stands beside the room's name, and grouping, units and Clear are behind that name (shopping-options.ts).
-import { useEffect, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
-import { IconButton } from "@/design-system/components/IconButton"
 import { RollingCount } from "@/design-system/components/RollingCount"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
-import { showToast } from "@/design-system/components/Toast"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { READING_INSET } from "@/design-system/layout"
-import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { type UnitsLens, UnitsMenu, unitsLensOptions } from "@/domains/measure"
 import type { Grouping } from "../rules"
 import type { ShoppingTab } from "../search"
+import { ShareButton } from "./Share"
 
 export type Frame = "desktop" | "mobile"
 
 const LENSES = new Map(unitsLensOptions("list").map((option) => [option.lens, option]))
-
-async function share(url: string) {
-	if (typeof navigator.share === "function") {
-		try {
-			await navigator.share({ title: "Shopping list", url })
-			return
-		} catch (error) {
-			if (error instanceof DOMException && error.name === "AbortError") return
-		}
-	}
-	try {
-		await navigator.clipboard.writeText(url)
-		showToast({ message: "Link copied" })
-	} catch {
-		showToast({ message: "Couldn't copy the link" })
-	}
-}
-
-/** How long a press waits for a link still on its way: about as long as a browser lets a page open
- *  the share sheet after a press. */
-const LINK_WAIT_MS = 4000
-
-/** Share. Pressed before the link is known, it shares as soon as it is. */
-function ShareButton({ url, frame }: { url: string | undefined; frame: Frame }) {
-	const [asked, setAsked] = useState(false)
-	useClosedWhenHidden(setAsked)
-	useEffect(() => {
-		if (!asked) return
-		if (url) {
-			setAsked(false)
-			return void share(url)
-		}
-		const late = setTimeout(() => {
-			setAsked(false)
-			showToast({ message: "Couldn't copy the link" })
-		}, LINK_WAIT_MS)
-		return () => clearTimeout(late)
-	}, [asked, url])
-	return (
-		<IconButton
-			icon="share"
-			aria-label="Share list"
-			{...(frame === "desktop"
-				? { register: "chrome", size: "desktop" }
-				: { register: "round", size: "touch" })}
-			onClick={() => (url ? void share(url) : setAsked(true))}
-		/>
-	)
-}
 
 export function HeaderControls({
 	frame,
@@ -79,7 +27,7 @@ export function HeaderControls({
 }: {
 	frame: Frame
 	tab: ShoppingTab
-	/** The list's public link: null for none, undefined while it is on its way. */
+	/** The list's public link: null for none here, undefined while it is on its way. */
 	shareUrl: string | null | undefined
 	/** The list has lines, so there are amounts to show. */
 	filled: boolean

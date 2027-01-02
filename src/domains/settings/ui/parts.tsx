@@ -1,9 +1,10 @@
 // Settings' building blocks (native SettingsScaffold / SettingsAtoms): a labelled group of rows on
-// a card with an optional footer, the row itself, a link row that runs an action and a role pill.
+// a card with an optional footer, the row itself, a link row that runs an action, numbered steps and a role pill.
 // Loading and error states are in states.tsx, copying in copy.tsx.
 import { type ComponentProps, type MouseEvent, type ReactNode, useId } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
+import { StepNumber } from "@/design-system/components/StepNumber"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 
 export function Group({
@@ -181,6 +182,20 @@ export function SectionLinkRow({
 				trailing={ROW_CHEVRON}
 			/>
 		</ActionLink>
+	)
+}
+
+/** What to do, one after the other, each with its number. */
+export function StepList({ steps }: { steps: string[] }) {
+	return (
+		<ol className="flex flex-col gap-lg">
+			{steps.map((step, index) => (
+				<li key={step} className="flex gap-md text-body text-label-primary">
+					<StepNumber className="self-start">{index + 1}</StepNumber>
+					<span className="min-w-0 flex-1 text-pretty">{step}</span>
+				</li>
+			))}
+		</ol>
 	)
 }
 

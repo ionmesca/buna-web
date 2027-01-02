@@ -34,6 +34,8 @@ export {
 	type ShoppingSearch,
 	type ShoppingTab,
 } from "./search"
+/** How many lines wait on a list nobody has ticked anything on, for the Plan before the first dinner. */
+export { FreshList } from "./ui/FreshList"
 export { SharedListScreen } from "./ui/SharedListScreen"
 export { ShoppingCount } from "./ui/ShoppingCount"
 export { ShoppingScreen, type ShoppingScreenProps } from "./ui/ShoppingScreen"

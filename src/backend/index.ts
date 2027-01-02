@@ -4,6 +4,7 @@
 // `createBackendRuntime(runtimeConfig())` and wraps the app in <BackendProvider>.
 
 export type { GenericId as Id } from "convex/values"
+export { agentAddress } from "./agent-address"
 export { api } from "./api.gen"
 export {
 	assistantAvailable,

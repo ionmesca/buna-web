@@ -12,6 +12,7 @@ export function WeekView({
 	rows,
 	state,
 	filtered,
+	settled,
 	glow,
 	clearFilters,
 }: {
@@ -20,12 +21,14 @@ export function WeekView({
 	rows: PlanMeal[]
 	state: WeekState
 	filtered: boolean
+	/** Past meals are read, too: without any here, they say what an empty Plan shows. */
+	settled: boolean
 	glow(row: PlanMeal): number | null
 	clearFilters(): void
 }) {
-	if (window.status === "loading") return <PlanLoading />
 	if (window.status === "error")
 		return <PlanError message={window.error.message} retry={window.retry} />
+	if (window.status === "loading" || !settled) return <PlanLoading />
 	// A failed widening offers Retry wherever the view has no end of its own to show it.
 	const failed = window.data.reachFailed ? <ReachFailed retry={window.data.reach} /> : null
 	if (state.kind !== "meals")

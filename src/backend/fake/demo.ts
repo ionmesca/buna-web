@@ -13,8 +13,17 @@ import {
 import { demoReply, scriptedTurns } from "../../../fixtures/household/chat"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
 import { seedManyRecipes } from "../../../fixtures/household/demo/many"
+import {
+	connectAgent,
+	onlyAna,
+	pickedAgent,
+	seedStarters,
+	suggestDinners,
+} from "../../../fixtures/household/first-kitchen"
+import { withListOfDinners } from "../../../fixtures/household/first-list"
 import { pickerRecipeFakes } from "../../../fixtures/household/plan"
 import { seedClaimedInstance, seedDeviceCode } from "../../../fixtures/household/session"
+import { dayOf } from "../../lib/days"
 import { realClock } from "../clock"
 import { observeConnection } from "../query"
 import type { BackendRuntime } from "../seams"
@@ -29,15 +38,20 @@ import { createScriptedChat } from "./scriptedChat"
 const DEMO_PASSWORD = "demo-password"
 /** How long the demo's payment takes to reach the backend. */
 const LANDS_AFTER_MS = 3000
+/** How long the made-up agent of `new` takes to connect and set up. */
+const ANSWERS_AFTER_MS = 5000
 
-/** full: the household as it is. door: the same on Buna's hosted app, signed out; any address gets in
- *  with 123456. imports: with an import in every state. empty: nothing in it yet.
+/** full: the household as it is. new: signed up a moment ago, nothing in it, and an agent that answers.
+ *  door: the same evening a moment earlier, at the sign-in page; any address gets in with 123456. tonight:
+ *  nothing is planned after today. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
  *  connection drops once the page is up. many: about 150 recipes, for judging speed. free, plus: the
  *  household on Buna's hosted plans. */
 const SCENES = [
 	"full",
+	"new",
 	"door",
+	"tonight",
 	"imports",
 	"empty",
 	"errors",
@@ -93,19 +107,29 @@ export function createDemo(
 	usedUp?: Allowance,
 ) {
 	// The Plan's picker reads stand in until the Library's own recipe fakes are here; theirs win.
+	const handlers = { ...pickerRecipeFakes, ...fakeHandlers }
+	const fresh = scene === "new" || scene === "door"
 	const fake = createFakeBackend({
 		latencyMs,
-		handlers: { ...pickerRecipeFakes, ...fakeHandlers },
+		handlers: fresh ? withListOfDinners(handlers) : handlers,
 	})
 	const household = seedHousehold(fake.db)
-	if (scene === "door") {
+	if (fresh || scene === "tonight") {
 		fake.db.insert("instance", { edition: "cloud" })
 		seedBillingStatus(fake.db, household, "free", Date.now())
 	} else seedClaimedInstance(fake.db, household, { now: Date.now() })
-	if (scene !== "empty")
+	if (fresh) {
+		onlyAna(fake.db, household)
+		seedStarters(fake.db)
+	} else if (scene !== "empty")
 		seedDemoHousehold(fake.db, household, Date.now(), {
 			everyImport: scene === "imports",
 		})
+	if (scene === "tonight") {
+		const today = dayOf(Date.now())
+		for (const slot of fake.db.all("mealSlots"))
+			if (String(slot.date) > today) fake.db.delete(slot._id)
+	}
 	if (scene === "many") seedManyRecipes(fake.db, household.householdId)
 	seedDeviceCode(fake.db, Date.now())
 	// A plain error, as a crash on the server arrives, so each room says it in its own words.
@@ -137,6 +161,24 @@ export function createDemo(
 	return { fake, runtime }
 }
 
+/** A few seconds after a message for an agent is copied, a made-up one has done what it says: connected and
+ *  set the kitchen up, or suggested the next dinners. Nothing leaves the page. */
+function answerMessages(fake: ReturnType<typeof createFakeBackend>) {
+	const copy = navigator.clipboard?.writeText.bind(navigator.clipboard)
+	if (!copy) return
+	navigator.clipboard.writeText = async (text) => {
+		await copy(text)
+		const connects = text.startsWith("Connect Buna")
+		if (!connects && !text.startsWith("Plan our dinners")) return
+		setTimeout(() => {
+			const ctx = { db: fake.db, now: Date.now }
+			if (connects) connectAgent(ctx, pickedAgent())
+			else suggestDinners(ctx, dayOf(Date.now()))
+			fake.refresh()
+		}, ANSWERS_AFTER_MS)
+	}
+}
+
 export function createDemoRuntime(): BackendRuntime {
 	const scene = sceneFromUrl()
 	forgetOtherScenes(scene)
@@ -146,6 +188,7 @@ export function createDemoRuntime(): BackendRuntime {
 	const usedUp =
 		limit === "messages" || limit === "imports" || limit === "recipes" ? limit : undefined
 	const { fake, runtime } = createDemo(scene, undefined, usedUp)
+	if (scene === "new" || scene === "door" || scene === "tonight") answerMessages(fake)
 	// Back from checkout: the provider tells the backend a moment after the person is here.
 	const checkout = asked.get("checkout")
 	if (checkout === "pack_success")

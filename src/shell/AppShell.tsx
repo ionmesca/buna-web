@@ -35,7 +35,6 @@ import { TabCapsule } from "./TabCapsule"
 import { shellUi, useShellUi, voiceHostProps } from "./ui-store"
 import { useRouterForActions } from "./use-router-for-actions"
 
-const WITHOUT_ASSISTANT = [PlanAheadSheet]
 const GLOBAL: ReadonlySet<string> = new Set(["global"])
 
 function useShortcuts(on: boolean) {
@@ -130,24 +129,16 @@ const closePalette = couldNotOpen(() => shellUi.close("palette"))
 const closePlanAhead = couldNotOpen(() => shellUi.close("planAhead"))
 const closeShortcuts = couldNotOpen(() => shellUi.close("shortcuts"))
 
-/** Without the assistant, Plan ahead is a sheet for the person's own agent. */
-function OwnAgentSheet() {
-	const { planAhead } = useShellUi()
-	useIdlePreload(WITHOUT_ASSISTANT)
-	return <PlanAheadSheet when={planAhead} onLoadError={closePlanAhead} />
-}
-
-/** The palette and the Shortcuts sheet load after first paint (after-paint.ts): when idle, or on
+/** The palette, the Shortcuts sheet and Plan ahead's load after first paint (after-paint.ts): when idle, or on
  *  their first open, whichever comes first. One that cannot load says so (LoadTrouble). */
 function Overlays() {
 	const ui = useShellUi()
-	const assistant = useAssistant()
 	useIdlePreload(AFTER_PAINT[useFrame()])
 	return (
 		<>
 			<CommandPalette when={ui.palette} onLoadError={closePalette} />
 			<ShortcutsSheet when={ui.shortcuts} onLoadError={closeShortcuts} />
-			{assistant ? null : <OwnAgentSheet />}
+			<PlanAheadSheet when={ui.planAhead} onLoadError={closePlanAhead} />
 			<NameTips beforeEscape={beforeEscape} />
 			<ReconnectPill />
 			<LoadTrouble />

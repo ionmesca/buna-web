@@ -25,6 +25,9 @@ export interface Amount {
 	/** The same measure in the backend's canonical unit (what the importer actually measured). */
 	amountCanonical?: number
 	unitCanonical?: string
+	/** What the line weighs when it is measured by the cup, the stick or the packet; `about` when
+	 *  that is a pack's usual size and not one the recipe states. */
+	weight?: { grams: number; about?: boolean }
 }
 
 /** The record's own word for its system, when it names one we can act on ("unknown" is not one). */
@@ -35,8 +38,14 @@ function recordedSystem(raw: string | undefined): UnitSystem | undefined {
 	return undefined
 }
 
+/** The weight to read a line in. Spoons stay spoons, whatever is in them. */
+const weightOf = ({ unit, unitNormalized, weight }: Omit<Amount, "value">) =>
+	isSpoon((unitNormalized ?? unit ?? "").trim()) ? undefined : weight
+
 /** The measure to show in `system`, or undefined to leave the stored one alone. */
 function convertedMeasure(amount: Amount, scale: number, system: UnitSystem): Measure | undefined {
+	const weight = system === "metric" ? weightOf(amount) : undefined
+	if (weight) return { amount: weight.grams * scale, unit: "g" }
 	if (amount.unitKind === "count") return undefined
 	const stored = (amount.unitNormalized ?? amount.unit ?? "").trim()
 	if (!stored || isSpoon(stored)) return undefined
@@ -64,14 +73,19 @@ export function writtenIn(
 	amounts: readonly Omit<Amount, "value">[],
 	steps: readonly { text: string }[] = [],
 ): UnitSystem | "original" | undefined {
-	const systems = new Set(
+	const weighs = (sticks: boolean) =>
+		amounts.some((it) => weightOf(it) && /^sticks?$/i.test(it.unit?.trim() ?? "") === sticks)
+	const systems = new Set<UnitSystem>(
 		amounts.flatMap(({ unit, unitNormalized, unitKind, unitSystem }) => {
 			const written = (unitNormalized ?? unit ?? "").trim()
 			if (unitKind === "count" || !written || isSpoon(written)) return []
 			return recordedSystem(unitSystem) ?? systemOf(written) ?? []
 		}),
 	)
-	if (systems.size > 0) return systems.size > 1 ? "original" : [...systems][0]
+	// A stick of butter is only ever a US measure. A pack is neither, but metric says what it weighs.
+	if (weighs(true)) systems.add("us")
+	if (systems.size > 1 || (!systems.has("us") && weighs(false))) return "original"
+	if (systems.size > 0) return [...systems][0]
 	// "1 can" that the import weighed still converts, so it can be read in either.
 	const weighed = amounts.find((it) => it.unitKind !== "count" && it.unit && it.unitCanonical)
 	return weighed?.unitCanonical
@@ -122,7 +136,11 @@ export function formatAmount(amount: Amount, options: { lens: UnitsLens; scale?:
 	if (options.lens !== "original") {
 		const pair = convertedMeasure(amount, scale, options.lens)
 		const said = pair && handy(pair)
-		if (said) return kitchenText(said)
+		const weight = options.lens === "metric" ? weightOf(amount) : undefined
+		const about = weight?.about ? "about " : ""
+		// The weight of the recipe's own line is its own number: a stick is 113 g, not 115.
+		const own = scale === 1 && !!weight && !about && weight.grams < 1000
+		if (said) return about + kitchenText(said, own)
 	}
 	const unit = amount.unit?.trim()
 	const own = unit && !unitRepeatsName(unit, amount.name) ? unit : ""

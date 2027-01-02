@@ -1,158 +1,127 @@
-// The onboarding rules: one sentence in, the table out (ported from the v5 prototype's readHouse),
-// the title it earns, the people lines Buna remembers, and the first plan's window and next move.
+// The foods somebody can't eat: how they are typed and read. Who sits at the table with them: table.test.ts.
 import { describe, expect, test } from "vitest"
+import { asRule, foodOf } from "@/lib/food-lines"
 import {
-	firstPlanWindow,
-	nextPlanMove,
-	peopleDocAppend,
-	readHouse,
-	tableTitle,
-	toSetUpInput,
+	clashText,
+	FOODS,
+	foodsOnView,
+	localDate,
+	sharedFoods,
+	toCheck,
+	toggled,
+	typedFoods,
 } from "./rules"
 
-describe("readHouse", () => {
+describe("foods", () => {
+	test("typed foods are split, tidied, written as the kitchen writes them, and never twice", () => {
+		expect(typedFoods(" kiwi, raw   Celery,; Kiwi ")).toEqual(["Kiwi", "Raw celery"])
+		expect(typedFoods("no mushrooms, allergic to sesame, peanut allergy, can't eat milk")).toEqual([
+			"Mushrooms",
+			"Sesame",
+			"Peanut",
+			"Milk",
+		])
+		expect(typedFoods("eggs only baked, nuts (severe)")).toEqual([
+			"Eggs only baked",
+			"Nuts (severe)",
+		])
+		expect(typedFoods(" ")).toEqual([])
+	})
+
 	test.each([
-		["Me and Anna-Lena", ["You", "Anna-Lena"]],
-		["Me, José and Élodie", ["You", "José", "Élodie"]],
-		["me, josé and anna-lena", ["You", "José", "Anna-Lena"]],
-		["Me and Zoë. Zoë’s vegetarian.", ["You", "Zoë"]],
-	])("names are read whole, accents and hyphens kept: %s", (text, names) => {
-		expect(readHouse(text).people.map((person) => person.name)).toEqual(names)
+		"None, no allergies, nothing",
+		"no food allergies",
+		"No known food allergies",
+		"no nut allergy",
+		"no allergies at all",
+		"none of us",
+		"No allergies that we know of.",
+		"no allergies we’re aware of",
+		"no known allergies to speak of, thanks",
+		"no allergies as far as I know",
+	])("%s is an answer, and no food", (text) => {
+		expect(typedFoods(text)).toEqual([])
 	})
 
-	test("a note finds an accented name", () => {
-		expect(readHouse("Me and José. José’s late on Fridays.").people[1]).toEqual({
-			name: "José",
-			note: "Late on Fridays",
-		})
+	test.each([
+		["no nuts allergy", "Nuts"],
+		["no allergies other than nuts", "No allergies other than nuts"],
+		["no food allergies but kiwi", "No food allergies but kiwi"],
+		["no allergies besides nuts", "No allergies besides nuts"],
+		["no known allergies aside from peanuts", "No known allergies aside from peanuts"],
+		["no food allergies beyond sesame", "No food allergies beyond sesame"],
+		["no allergies although nuts make her ill", "No allergies although nuts make her ill"],
+		["no allergies to anything but nuts", "No allergies to anything but nuts"],
+		["Nothing with nuts", "Nothing with nuts"],
+	])("%s says something", (text, food) => {
+		expect(typedFoods(text)).toEqual([food])
 	})
 
-	test("the prototype's sample: four at the table, Sam's note kept", () => {
-		const house = readHouse("Me, Sam, Mia and Leo. Sam’s late on Thursdays.")
-		expect(house.people).toEqual([
-			{ name: "You", you: true },
-			{ name: "Sam", note: "Late on Thursdays" },
-			{ name: "Mia" },
-			{ name: "Leo" },
+	test("a food, a diet and somebody's own words read the way they are meant, there and back", () => {
+		for (const [food, line] of [
+			["Nuts", "No nuts"],
+			["Vegetarian", "Vegetarian"],
+		] as const) {
+			expect(asRule(food)).toBe(line)
+			expect(foodOf(line)).toBe(food)
+		}
+		expect(asRule("Eggs only baked")).toBe("Eggs only baked")
+		expect(asRule("Reacts to everything")).toBe("Reacts to everything")
+		expect(foodOf("No nuts unless cooked")).toBeUndefined()
+		expect(asRule("No allergies besides nuts")).toBe("No allergies besides nuts")
+		expect(foodOf("No allergies besides nuts")).toBeUndefined()
+	})
+
+	test("the chips are the six, then what somebody typed", () => {
+		expect(foodsOnView(["Nuts", "Kiwi"])).toEqual([...FOODS, "Kiwi"])
+	})
+
+	test("a chip goes on and off", () => {
+		expect(toggled(["Nuts"], "Milk")).toEqual(["Nuts", "Milk"])
+		expect(toggled(["Nuts", "Milk"], "Nuts")).toEqual(["Milk"])
+	})
+
+	test("what a person has to check reads as it stands on the page, once, and not when it is gone", () => {
+		const kitchen = {
+			people: [
+				{ cantEat: ["Bread"], rules: ["Eggs only baked"] },
+				{ cantEat: [], rules: ["Eggs only baked"] },
+			],
+			householdCantEat: [],
+			householdRules: ["Careful with nuts", "Grandma: no kiwi unless cooked", "Tom: no offal"],
+		}
+		const rule = (who: string, what: string) => ({ who, what })
+		const notLookedFor = [
+			rule("Sam", "Bread"),
+			rule("Sam", "Eggs only baked"),
+			rule("Mia", "Eggs only baked"),
+			rule("Grandma", "no kiwi unless cooked"),
+			rule("Tom", "Offal"),
+			rule("Mia", "Taken away a moment ago"),
+		]
+		expect(toCheck({ ...kitchen, notLookedFor })).toEqual([
+			"Bread",
+			"Eggs only baked",
+			"Grandma: no kiwi unless cooked",
+			"Tom: no offal",
 		])
 	})
-
-	test("lower-case lists still name people, so a phone keyboard's typing counts", () => {
-		expect(readHouse("me, sam and mia").people.map((p) => p.name)).toEqual(["You", "Sam", "Mia"])
-		expect(readHouse("Just me").people).toEqual([{ name: "You", you: true }])
-	})
-
-	test("days, pronouns and family titles are not people; a title before a name is that person", () => {
-		const house = readHouse("Me and Grandma Elena. On Tuesday we eat early. Dad cooks Fridays.")
-		expect(house.people.map((p) => p.name)).toEqual(["You", "Elena", "Dad"])
-	})
-
-	test("a note goes to the one person its sentence names, and never to two", () => {
-		const house = readHouse("Me, Ana and Chris. Ana is vegetarian. Chris and Ana share lunch.")
-		expect(house.people).toEqual([
-			{ name: "You", you: true },
-			{ name: "Ana", note: "Vegetarian" },
-			{ name: "Chris" },
-		])
-	})
-
-	test("empty or wordless text is just you", () => {
-		expect(readHouse("").people).toEqual([{ name: "You", you: true }])
-		expect(readHouse("   ...  ").people).toEqual([{ name: "You", you: true }])
-	})
-
-	test("the same name twice is one person", () => {
-		expect(readHouse("Me and Mia. Mia, Mia!").people.map((p) => p.name)).toEqual(["You", "Mia"])
-	})
 })
 
-test("the title counts the table in words and never ends in a period", () => {
-	expect(tableTitle(1)).toBe("Cooking for one")
-	expect(tableTitle(4)).toBe("Cooking for four")
-	expect(tableTitle(12)).toBe("Cooking for 12")
+test("what all of them can't eat is what everyone can't", () => {
+	expect(sharedFoods([{ cantEat: ["Nuts", "Milk"] }, { cantEat: ["Milk"] }])).toEqual(["Milk"])
+	expect(sharedFoods([{ cantEat: ["Nuts"] }, {}])).toEqual([])
+	expect(sharedFoods([])).toEqual([])
 })
 
-describe("toSetUpInput", () => {
-	test("you become the signed-in person's first name, and everyone else keeps theirs", () => {
-		const house = readHouse("Me, Sam and Mia. Sam’s late on Thursdays.")
-		expect(toSetUpInput(house, "Ana Pop", [{ item: "Peanuts", who: "Mia" }])).toEqual({
-			people: [{ name: "Ana" }, { name: "Sam", note: "Late on Thursdays" }, { name: "Mia" }],
-			keepOff: [{ item: "Peanuts", who: "Mia" }],
-		})
-	})
-
-	test("a per-person pick for you is written under your name", () => {
-		const house = readHouse("Just me")
-		expect(toSetUpInput(house, "Ana", [{ item: "Sesame", who: "You" }]).keepOff).toEqual([
-			{ item: "Sesame", who: "Ana" },
-		])
-	})
-
-	test("your own name typed again is you, not a second person", () => {
-		const house = readHouse("Me and Ana")
-		expect(toSetUpInput(house, "Ana", []).people).toEqual([{ name: "Ana" }])
-	})
-
-	test("without a name for you, you are written as Me", () => {
-		expect(toSetUpInput(readHouse("Just me"), "", []).people).toEqual([{ name: "Me" }])
-	})
+test("who can't eat a dish, each once, and nobody's name for everyone", () => {
+	const clash = (allergy: string, person?: string) => ({ person, allergy })
+	expect(
+		clashText([clash("Fish", "Leo"), clash("nuts"), clash("milk", "Leo"), clash("fish", "Leo")]),
+	).toBe("Leo: fish, milk\u00a0· Allergy: nuts")
 })
 
-describe("peopleDocAppend", () => {
-	test("one section per new person, with their note under it", () => {
-		expect(peopleDocAppend("", [{ name: "Ana" }, { name: "Sam", note: "Late on Thursdays" }])).toBe(
-			"## Ana\n\n## Sam\nLate on Thursdays",
-		)
-	})
-
-	test("people the doc already has are left alone; nothing new is null", () => {
-		const doc = "## Ana\nLikes: soup"
-		expect(peopleDocAppend(doc, [{ name: "Ana" }, { name: "Mia" }])).toBe("## Mia")
-		expect(peopleDocAppend(doc, [{ name: "ana" }])).toBeNull()
-	})
-})
-
-describe("firstPlanWindow", () => {
-	test("three days from the person's own today, in their calendar", () => {
-		// 23:30 on 4 October in Bucharest is still 4 October there (20:30 UTC).
-		const late = new Date(2026, 9, 4, 23, 30)
-		expect(firstPlanWindow(late)).toEqual({ fromDate: "2026-10-04", days: 3 })
-	})
-})
-
-describe("nextPlanMove", () => {
-	const sources = { householdRecipes: 0, catalogDinners: 0, webSearch: false }
-
-	test("nothing to plan from: bring recipes", () => {
-		expect(nextPlanMove({ sources, turn: null, asked: false })).toEqual({ kind: "bring" })
-	})
-
-	test("recipes somewhere and no turn asked yet: ask for cards", () => {
-		expect(
-			nextPlanMove({ sources: { ...sources, catalogDinners: 12 }, turn: null, asked: false }),
-		).toEqual({ kind: "suggest" })
-		expect(
-			nextPlanMove({ sources: { ...sources, householdRecipes: 2 }, turn: null, asked: false }),
-		).toEqual({ kind: "suggest" })
-	})
-
-	test("cards came back: show them", () => {
-		const turn = { runId: "r1", cards: [{ id: "c1" }] }
-		expect(nextPlanMove({ sources, turn, asked: true })).toEqual({ kind: "cards" })
-	})
-
-	test("asked, and no card fits what the table keeps off: say so and offer recipes", () => {
-		const turn = { runId: "r1", cards: [] }
-		expect(nextPlanMove({ sources: { ...sources, catalogDinners: 4 }, turn, asked: true })).toEqual(
-			{ kind: "none_fit" },
-		)
-	})
-
-	test("an empty turn from before this visit is not an answer; ask again once there are recipes", () => {
-		const turn = { runId: "r0", cards: [] }
-		expect(
-			nextPlanMove({ sources: { ...sources, householdRecipes: 3 }, turn, asked: false }),
-		).toEqual({ kind: "suggest" })
-		expect(nextPlanMove({ sources, turn, asked: false })).toEqual({ kind: "bring" })
-	})
+test("today is the person's own, not UTC's", () => {
+	expect(localDate(new Date(2026, 9, 4, 23, 30))).toBe("2026-10-04")
+	expect(localDate(new Date(2026, 0, 1, 0, 5))).toBe("2026-01-01")
 })

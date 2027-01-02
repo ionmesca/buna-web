@@ -47,9 +47,18 @@ function listRecipes(ctx: FakeContext, args: Record<string, unknown>) {
 		.filter((row) => args.includeDeleted === true || row.deletedAt === undefined)
 	const { items, hasMore, cursor } = page(rows, args.cursor, args.limit)
 	const recipes = args.lean
-		? items.map((row) => Object.fromEntries(LEAN.filter((k) => k in row).map((k) => [k, row[k]])))
+		? items.map((row) => ({
+				...Object.fromEntries(LEAN.filter((k) => k in row).map((k) => [k, row[k]])),
+				...cutoutOf(ctx, row),
+			}))
 		: items
 	return { recipes, hasMore, cursor }
+}
+
+/** The catalog has the dish by itself for each of its recipes. */
+function cutoutOf(ctx: FakeContext, row: FakeDoc) {
+	const entry = ctx.db.all("catalogEntries").find((one) => one.sourceUrl === row.sourceUrl)
+	return row.sourceUrl && entry?.cutoutUrl ? { cutoutUrl: entry.cutoutUrl } : {}
 }
 
 function recipeWrite(

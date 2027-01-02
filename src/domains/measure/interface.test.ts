@@ -17,6 +17,17 @@ test("amounts read in kitchen fractions, in the recipe's own units or converted"
 	expect(formatAmount({ value: 1, unit: "cup" }, { lens: "metric" })).toBe("240 ml")
 })
 
+test("what is measured by the stick or the cup reads in grams in metric, and as written otherwise", () => {
+	const butter = { value: 1, unit: "stick", name: "butter", weight: { grams: 113 } }
+	expect(formatAmount(butter, { lens: "metric" })).toBe("113 g")
+	expect(formatAmount(butter, { lens: "metric", scale: 2 })).toBe("225 g")
+	expect(formatAmount(butter, { lens: "original" })).toBe("1 stick")
+	expect(formatAmount(butter, { lens: "us" })).toBe("1 stick")
+	const cheese = { value: 4, unit: "package", weight: { grams: 908, about: true } }
+	expect(formatAmount(cheese, { lens: "metric" })).toBe("about 910 g")
+	expect(formatAmount(cheese, { lens: "us" })).toBe("4 packages")
+})
+
 test("a Shopping line reads in decimals and converts the same way", () => {
 	expect(formatGroceryAmount(0.5, "cup", "original")).toBe("0.5 cup")
 	expect(formatGroceryAmount(1500, "g", "us")).toBe("3.3 lb")
@@ -45,6 +56,7 @@ describe("what a recipe is written in", () => {
 		["counts and spoons alone", [eggs, { unit: "tbsp", unitKind: "volume" }], undefined],
 		["cups and a weighed can", [cup, weighed], "us"],
 		["a weighed can alone", [weighed], "metric"],
+		["a stick of butter and eggs", [eggs, { unit: "stick", weight: { grams: 113 } }], "us"],
 	])("%s", (_, amounts, written) => {
 		expect(writtenIn(amounts)).toBe(written)
 	})

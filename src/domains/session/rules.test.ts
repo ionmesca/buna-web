@@ -1,18 +1,8 @@
 // Session's pure rules: where a person may go (the gate), where sign-in returns them (`next`),
 // what a sign-up form must hold before it is sent, and the copy for every claim and invite refusal.
 import { describe, expect, test } from "vitest"
-import {
-	checkSignUp,
-	claimRefusal,
-	closedInvite,
-	gateFor,
-	heldMembership,
-	inviteRefusal,
-	membershipFrom,
-	onboardingFrom,
-	placeRefusal,
-	safeNext,
-} from "./rules"
+import { checkSignUp, claimRefusal, closedInvite, inviteRefusal, placeRefusal } from "./form-rules"
+import { gateFor, heldMembership, membershipFrom, onboardingFrom, safeNext } from "./rules"
 
 describe("safeNext keeps sign-in's return path on this app", () => {
 	test("a same-origin path with its search and hash survives", () => {
@@ -120,7 +110,7 @@ describe("the gate", () => {
 	test("enters at once where this device kept the account's screens", () => {
 		const restoring = { session: "presumed", households: "unknown", onboarding: "unknown" } as const
 		expect(gateFor({ ...restoring, path: "/plan", href: "/plan" })).toEqual({ kind: "enter" })
-		const step = "/onboarding/welcome"
+		const step = "/onboarding/who"
 		expect(gateFor({ ...restoring, path: step, href: step })).toEqual({ kind: "wait" })
 	})
 
@@ -161,10 +151,10 @@ describe("the gate", () => {
 	test("a household that needs onboarding is sent there, but onboarding and Settings stay open", () => {
 		expect(gateFor({ ...signedIn, onboarding: "needed", path: "/plan", href: "/plan" })).toEqual({
 			kind: "onboarding",
-			to: "/onboarding/welcome",
+			to: "/onboarding/who",
 		})
 		for (const path of [
-			"/onboarding/welcome",
+			"/onboarding/who",
 			"/onboarding/table",
 			"/settings/account",
 			"/save/banana-bread",

@@ -26,9 +26,12 @@ export function BagBeside({
 	Beside,
 	dish,
 	onDish,
+	share,
 }: {
 	bag: BagFacts
 	Beside: Beside
+	/** The first list says that it can be shared. */
+	share: ReactNode
 	/** The one dish whose things the list shows in colour. */
 	dish: string | null
 	onDish(dish: string | null): void
@@ -41,22 +44,32 @@ export function BagBeside({
 				<p className="min-h-8.5 text-display text-label-primary">
 					{full ? "That's everything" : total ? <Count {...{ done, total }} /> : null}
 				</p>
+				{share}
 				<DishRings dishes={dishes} chosen={dish} onChoose={onDish} />
 			</div>
 		</Beside>
 	)
 }
 
-export function BagHeader({ bag: { places, done, total } }: { bag: BagFacts }) {
+export function BagHeader({
+	bag: { places, done, total },
+	share,
+}: {
+	bag: BagFacts
+	share: ReactNode
+}) {
 	const full = done === total
 	return (
 		<div className="flex items-center justify-between gap-lg px-xl pb-sm desktop:max-w-[45rem] desktop:px-lg">
-			<p className="flex min-w-0 flex-col">
-				<span className="text-display text-label-primary">
-					{full ? "All in the bag" : <Count {...{ done, total }} />}
-				</span>
-				{full ? null : <span className="text-body text-label-secondary">in the bag</span>}
-			</p>
+			<div className="flex min-w-0 flex-col items-start gap-md">
+				<p className="flex flex-col">
+					<span className="text-display text-label-primary">
+						{full ? "All in the bag" : <Count {...{ done, total }} />}
+					</span>
+					{full ? null : <span className="text-body text-label-secondary">in the bag</span>}
+				</p>
+				{share}
+			</div>
 			<Bag
 				{...{ places, full }}
 				className="w-43 max-w-1/2 shrink-0 [@media(max-height:30rem)]:w-28"
