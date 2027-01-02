@@ -41,7 +41,7 @@ const TOOLS: StepTool[][] = [
 	[{ key: "springform-tin", name: "Springform tin", size: "23 cm" }],
 	[
 		{ key: "food-processor", name: "Food processor or blender" },
-		{ key: "baking-tin", name: "Baking tin", size: "2 × 23 × 33 cm" },
+		{ key: "baking-tin", name: "Baking tin", size: "2, each 23 × 33 cm" },
 		{ key: "no-picture-yet", name: "Tagine" },
 	],
 ]
