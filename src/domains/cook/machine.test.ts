@@ -46,6 +46,68 @@ describe("steps", () => {
 	})
 })
 
+describe("a recipe corrected while it is being cooked", () => {
+	const from = ["Mix", "Rest", "Heat", "Fry", "Serve"]
+	const now = (step: number, to: string[]) =>
+		cookReducer(cooking({ step }), { type: "recipeChanged", from, to })
+
+	test("the cook stays at its step, wherever it stands now", () => {
+		const shorter = ["Mix", "Heat", "Fry", "Serve"]
+		expect(now(3, shorter)).toMatchObject({ step: 2, stepCount: 4 })
+		expect(now(0, shorter).step).toBe(0)
+		expect(now(3, ["Mix", "Rest", "Heat well", "Fry", "Serve"]).step).toBe(3)
+		expect(now(3, ["Mix", "Rest", "Heat", "Fry slowly", "Serve"]).step).toBe(3)
+	})
+
+	test("a step taken out gives way to the next one, and the last to the one before", () => {
+		expect(now(1, ["Mix", "Heat", "Fry", "Serve"]).step).toBe(1)
+		expect(now(0, ["Rest", "Heat", "Fry", "Serve"]).step).toBe(0)
+		expect(now(4, ["Mix", "Rest", "Heat", "Fry"]).step).toBe(3)
+	})
+
+	test("a step that was added can be reached", () => {
+		const state = now(4, [...from, "Eat"])
+		expect(cookReducer(state, { type: "next" }).step).toBe(5)
+	})
+
+	test("a recipe written anew keeps the number", () => {
+		expect(now(3, ["Stir", "Wait", "Cook", "Plate"]).step).toBe(3)
+		expect(now(4, ["Stir", "Wait"]).step).toBe(1)
+	})
+
+	test("one step taken out and another added never give two timers one name", () => {
+		let state = cooking({ step: 2 })
+		for (const stepIndex of [1, 2])
+			state = cookReducer(state, {
+				type: "startTimer",
+				timer: { ...rice, id: `${stepIndex}:a`, stepIndex },
+				now: T0,
+			})
+		const to = ["Mix", "Heat", "Fry", "Serve", "Eat"]
+		state = cookReducer(state, { type: "recipeChanged", from, to })
+		expect(state.step).toBe(1)
+		expect(state.timers.map((t) => timerStep(t, "dish-a"))).toEqual([undefined, 1])
+	})
+
+	test("timers go with their steps, and one whose step is gone runs on", () => {
+		const other = { ...rice, id: "dish-b/0:rice", endsAt: T0 }
+		let state = cooking({ step: 3, timers: [other] })
+		const timers = [rice, { ...rice, id: "1:a", stepIndex: 1 }, { ...sauce, id: "2:a" }]
+		for (const timer of timers) state = cookReducer(state, { type: "startTimer", timer, now: T0 })
+		state = cookReducer(state, {
+			type: "recipeChanged",
+			from,
+			to: ["Mix", "Heat", "Fry", "Serve"],
+		})
+		expect(state.timers.map((t) => [t.id, timerStep(t, "dish-a")])).toEqual([
+			["dish-b/0:rice", undefined],
+			["dish-a/0:rice", 0],
+			[expect.stringMatching(/^gone:.*dish-a\/1:a$/), undefined],
+			["dish-a/1:a", 1],
+		])
+	})
+})
+
 describe("timers", () => {
 	test("a timer counts down from its end time, however long the page slept", () => {
 		const state = cookReducer(cooking(), { type: "startTimer", timer: rice, now: T0 })
