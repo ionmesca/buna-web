@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { repoRoot } from "./lib/repo.ts"
+import { reason } from "./lib/self-host.ts"
 
 const prod = process.argv.includes("--prod")
 /** Each batch goes as one command-line argument; Windows takes about 32,000 characters. */
@@ -42,7 +43,7 @@ for (const batch of batches) {
 	)
 	if (run.exitCode !== 0) {
 		console.error(`self-host:catalog: stopped after ${added} recipes:`)
-		console.error(run.stderr.toString().trim().split("\n").slice(-3).join("\n"))
+		console.error(reason(run.stderr.toString()))
 		process.exit(1)
 	}
 	const answer = JSON.parse(run.stdout.toString()) as { added: number; skipped: number }
