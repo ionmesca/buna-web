@@ -177,7 +177,9 @@ describe("WebRTC transport against a loopback GPT-Live", () => {
 		expect(await transport.sampleInputLevel()).toBeNull()
 		transport.send({ type: "session.close", event_id: "bye" })
 		await vi.waitFor(() => expect(endpoint.received.map((e) => e.event_id)).toContain("bye"))
-		expect(remote.readyState).toBe("open")
+		// Waited for: on a busy machine Chromium still said "connecting" here, on a channel that had opened and
+		// brought the message. One that was closed never says "open" again.
+		await vi.waitFor(() => expect(remote.readyState).toBe("open"))
 	})
 
 	test("a failed connection surfaces the native `voice disconnected` error once", async () => {
