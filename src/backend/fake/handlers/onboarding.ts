@@ -1,8 +1,6 @@
-// Fake first plan, shaped like the backend's: agent/onboarding.ts (getState, submitStructuredTurn)
-// and catalog.ts stats. One household per fake, as everywhere in the fake. Tables use
-// the backend's names so other packages' fakes read the same rows (Chat's messages, the Plan's
-// slots, the Shopping list). What onboarding borrows from other owners is test-local
-// (fixtures/household/onboarding-fakes.ts).
+// Fake first session, shaped like the backend's agent/onboarding.ts (getState, submitStructuredTurn).
+// One household per fake, as everywhere in the fake. Tables use the backend's names so other packages'
+// fakes read the same rows (Chat's messages, the Plan's slots, the Shopping list).
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
@@ -80,8 +78,11 @@ function pickRecipes(ctx: FakeContext, quick: QuickSet, days: number): FakeDoc[]
 					.toLowerCase()
 					.replace(/[^a-z0-9]+/g, "-"),
 				ingredients: entry.ingredients,
+				steps: entry.steps,
+				servings: entry.servings,
 				allergens: entry.allergens,
 				sourceUrl: entry.sourceUrl,
+				times: entry.times,
 				imageUrl: entry.thumbnailUrl,
 			})
 		const recipe = ctx.db.get(recipeId)
@@ -109,7 +110,7 @@ function submitStructuredTurn(ctx: FakeContext, args: QuickSet) {
 	ctx.db.insert("agentOnboardingProfiles", { ...quick, updatedAt: now })
 	ctx.db.insert("agentChatMessages", {
 		role: "user",
-		content: `cooking for ${quick.headcount ?? 1}`,
+		content: quick.skipped ? "skipped quick setup" : `cooking for ${quick.headcount ?? 1}`,
 		runId,
 		createdAt: now,
 	})
@@ -138,8 +139,9 @@ function submitStructuredTurn(ctx: FakeContext, args: QuickSet) {
 			allowedActions: ["inspect", "accept"],
 		}
 	})
-	const reply =
-		results.length < days
+	const reply = quick.skipped
+		? "I kept it careful since I don't know the house yet. Tell me anytime."
+		: results.length < days
 			? "These limits thin out my usual picks, so I'm looking further afield for the rest of the week."
 			: "I picked a first dinner and built outward from there."
 	ctx.db.insert("agentChatMessages", {
@@ -170,9 +172,4 @@ export const onboardingHandlers: FakeHandlers = {
 		}
 	},
 	"agent/onboarding:submitStructuredTurn": submitStructuredTurn,
-	"catalog:stats": (ctx: FakeContext) => ({
-		total: ctx.db
-			.all("catalogEntries")
-			.filter((row) => row.status === "approved" && row.mealType === "dinner").length,
-	}),
 }

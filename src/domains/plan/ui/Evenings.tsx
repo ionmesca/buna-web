@@ -1,9 +1,11 @@
 // The coming evenings, beside the list on the desktop (the shell's card for what rests there) and as a
 // strip over it on a phone and in a narrow window, where each day opens as a sheet. Tonight comes first.
-import { type ComponentType, type ReactNode, useState } from "react"
+import type { ComponentType, ReactNode } from "react"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { type Day, dayLabel } from "@/lib/days"
+import { eveningBeside } from "../asked"
 import type { Evening } from "../evenings"
+import { useAsking } from "./ask/asking"
 import { usePlanHost } from "./context"
 import { DayStrip } from "./DayStrip"
 import { EveningTable } from "./EveningTable"
@@ -14,19 +16,19 @@ const nameOf = (day: Day, today: Day) => (day === today ? "Tonight" : dayLabel(d
 
 export function EveningBeside({ evenings, Beside }: { evenings: Evening[]; Beside: Beside }) {
 	const { today } = usePlanHost()
-	const [day, setDay] = useState<Day | null>(null)
-	// A day that is over is no longer among them: tonight again.
-	const chosen = evenings.find((evening) => evening.day === day) ?? evenings[0]
+	const asking = useAsking()
+	const chosen = eveningBeside(evenings, asking)
+	const moved = asking.chosen !== null || asking.filled !== null
 	if (!chosen) return <Beside title="Tonight">{null}</Beside>
 	return (
 		<Beside title={nameOf(chosen.day, today)}>
-			<div className="flex flex-1 flex-col justify-center px-xl py-lg">
-				<EveningTable evening={chosen} served={day !== null} />
+			<div className="flex flex-1 flex-col justify-center py-lg">
+				<EveningTable evening={chosen} served={moved} />
 			</div>
 			<DayStrip
 				evenings={evenings}
 				chosen={chosen.day}
-				onChoose={setDay}
+				onChoose={asking.choose}
 				className="mx-auto max-w-125 shrink-0 px-xl pt-sm pb-xl"
 			/>
 		</Beside>
@@ -52,7 +54,8 @@ export function EveningSheet({ evening, onClose }: { evening: Evening; onClose()
 				<DrawerHeader>
 					<DrawerTitle>{nameOf(evening.day, today)}</DrawerTitle>
 				</DrawerHeader>
-				<div className="pb-lg">
+				{/* To the sheet's edges: the dishes on offer go on past them. */}
+				<div className="-mx-[var(--sheet-inset,var(--spacing-lg))] pb-lg">
 					<EveningTable evening={evening} />
 				</div>
 			</DrawerContent>

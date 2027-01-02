@@ -7,7 +7,6 @@ import {
 	type BillingLinks,
 	type Loadable,
 	querySpec,
-	runtimeConfig,
 	useBackend,
 	useBackendQuery,
 } from "@/backend"
@@ -22,7 +21,6 @@ import {
 } from "@/backend/schemas/household"
 import { connectedTokensSchema } from "@/backend/schemas/settings"
 import { shareCredentialSchema } from "@/backend/schemas/shopping"
-import { mcpAddress } from "./rules"
 
 export type {
 	HouseholdSummary,
@@ -141,13 +139,4 @@ export function usePlan(): Loadable<PlanStatus | null> {
 /** Where a plan owner pays or manages the plan; null where this app sells nothing. */
 export function useBillingLinks(): BillingLinks | null {
 	return useBackend().billing ?? null
-}
-
-/** Where agents connect (a placeholder on the fake backend). */
-export function useMcpAddress(): string {
-	const config = runtimeConfig()
-	return mcpAddress(
-		config.status === "ready" ? config.convexSiteUrl : "https://api.example.org",
-		window.location.origin,
-	)
 }

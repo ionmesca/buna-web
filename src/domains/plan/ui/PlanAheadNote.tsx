@@ -3,22 +3,18 @@
 // planned after …" is said to screen readers only.
 import { cn } from "@/design-system/cn"
 import { listItem } from "@/design-system/components/ListMotion"
-import { Button } from "@/design-system/primitives/button"
-import { usePlanHost } from "./context"
 import { READING } from "./layout"
+import { PlanAhead } from "./PlanAhead"
 
 /** `after` is the last day of the list it ends and moves with. */
 export function PlanAheadNote({ after }: { after: string }) {
-	const { askAgent, ownAgent } = usePlanHost()
 	return (
 		<div
 			{...listItem("#plan-ahead")}
 			className={cn("flex flex-col items-center px-xl pt-xxl pb-sm", READING)}
 		>
 			<span className="sr-only">Nothing planned after {after}</span>
-			{askAgent ? (
-				<Button onClick={askAgent}>{ownAgent ? "Plan ahead" : "Ask Buna to plan ahead"}</Button>
-			) : null}
+			<PlanAhead variant="ordinary" />
 		</div>
 	)
 }

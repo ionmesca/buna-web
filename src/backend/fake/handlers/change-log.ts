@@ -1,6 +1,7 @@
 // Fake change log: writes record what they changed under a run id, and `changeLog:undoRunPublic`
 // puts it back, newest first. Same envelopes as the backend: `nothing_to_undo` for an unknown or
 // already undone run, and an applied receipt naming the inverse run.
+import type { FakeDoc } from "../db"
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { sequenced } from "../sequence"
 
@@ -13,10 +14,22 @@ export function recordChange(
 	runId: string,
 	entityId: string,
 	before: Record<string, unknown>,
+	isUndo = false,
 ): void {
 	const absent = Object.keys(before).filter((key) => before[key] === undefined)
-	ctx.db.insert(TABLE, { runId, entityId, before, absent, undone: false })
+	ctx.db.insert(TABLE, { runId, entityId, before, absent, undone: false, isUndo })
 }
+
+/** Who eats here and what they can't. Put back in part, or under what was said since, somebody's allergy
+ *  could be lost: only the last of these changes can be undone. */
+const isKitchen = (row: FakeDoc) =>
+	/^(?:contextDocs|kitchenPeople|kitchenSetups)_/u.test(String(row.entityId))
+
+const conflict = (rows: readonly FakeDoc[], all: readonly FakeDoc[]) =>
+	rows.some(isKitchen) &&
+	all
+		.slice(all.findLastIndex((row) => row._id === rows.at(-1)?._id) + 1)
+		.some((row) => isKitchen(row) && !row.undone && !row.isUndo)
 
 let inverseCounter = 0
 
@@ -29,6 +42,14 @@ export const changeLogHandlers: FakeHandlers = {
 				error: {
 					code: "nothing_to_undo",
 					message: "Nothing reversible is recorded under this run id (unknown, or already undone).",
+				},
+			}
+		if (conflict(rows, ctx.db.all(TABLE)))
+			return {
+				ok: false,
+				error: {
+					code: "undo_conflict",
+					message: "Later changes overwrote this run's edits, so nothing could be safely reverted.",
 				},
 			}
 		inverseCounter += 1
@@ -47,6 +68,7 @@ export const changeLogHandlers: FakeHandlers = {
 				inverse,
 				entityId,
 				Object.fromEntries(Object.keys(before).map((key) => [key, current[key]])),
+				true,
 			)
 			ctx.db.patch(entityId, before)
 			ctx.db.patch(row._id, { undone: true, undoneBy: inverse })

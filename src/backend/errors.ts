@@ -25,8 +25,9 @@ export const ERROR_COPY = {
 	unknown: "Lost connection, so this may not have saved. Check before you try again.",
 } as const
 
-/** Longest server message shown verbatim; longer ones are developer prose, not copy. */
-const SHOWABLE_MESSAGE = 120
+/** Longest server message shown verbatim; longer ones are developer prose, not copy. The kitchen's own
+ *  "Buna can't tell who else it is about. Change it in the household's notes." has 123. */
+const SHOWABLE_MESSAGE = 140
 const CONFLICT_CODES = new Set(["version_conflict", "conflict", "undo_conflict"])
 const TRANSPORT_LOSS =
 	/connection lost|network ?error|failed to fetch|load failed|networkerror|timed? ?out|offline/i

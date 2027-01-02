@@ -14,9 +14,9 @@ const TELLS = { suggested: ", suggested", cooked: ", cooked", planned: "", empty
 function DayButton({ evening, on, onPress }: { evening: Evening; on?: boolean; onPress(): void }) {
 	const { today } = usePlanHost()
 	const { day, state, meal } = evening
-	// Kept while it is on screen, a suggestion's sticker is pressed on; the ones already there lie still.
+	// A dinner that lands while the strip is on screen is pressed on; the ones already there lie still.
 	const [first] = useState(state)
-	const stuck = first === "suggested" && state === "planned"
+	const stuck = first !== "planned" && state === "planned"
 	return (
 		<button
 			type="button"

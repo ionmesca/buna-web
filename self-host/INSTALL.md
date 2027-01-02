@@ -37,8 +37,13 @@ stops when the computer does, and phones on your network can't reach it.
 In one terminal, start the backend and leave it running (it stops when this command stops):
 
 ```sh
-npx convex dev                 # makes a local backend; in a terminal, pick "Start without an account"
+npx convex dev
 ```
+
+Pick "Start without an account", then say yes to "Continue?". Without a terminal, as when an agent runs
+it, it asks nothing. If you are logged in to Convex, it asks for a project instead: stop it, and run
+`CONVEX_AGENT_MODE=anonymous npx convex dev` (in PowerShell, `$env:CONVEX_AGENT_MODE="anonymous"` first). If it
+ever offers to link this Buna to your account, say no. Wait until it says `Convex functions ready!`.
 
 In a second terminal:
 
@@ -46,7 +51,9 @@ In a second terminal:
 bun run self-host:setup        # builds the app, puts it on that backend, prints your claim link
 ```
 
-Open the claim link, enter your name, email and a password, and you own this Buna.
+Open the claim link, enter your name, email and a password, and you own this Buna. It is at the address
+setup printed, usually http://127.0.0.1:3211. To use it again later, run `npx convex dev` in this folder;
+if it shows another address than before, run setup again.
 
 ## Route B: Convex cloud (free plan, for your household)
 
@@ -76,7 +83,8 @@ For people who already run a home server. Convex's backend is open source and ru
 1. Follow Convex's self-hosting guide to start the backend and its dashboard:
    https://github.com/get-convex/convex-backend/tree/main/self-hosted. Put it behind HTTPS.
 2. Generate an admin key there (`docker compose exec backend ./generate_admin_key.sh`) and write both
-   values in this repo's `.env.local`, which git ignores. The person types or pastes the key into the
+   values in this repo's `.env.local`, which git ignores. If you tried route A here first, remove the
+   `CONVEX_DEPLOYMENT` line from it. The person types or pastes the key into the
    file themselves:
 
    ```sh
@@ -125,7 +133,7 @@ under +, adds your own.
 
 ## Connect your own agent
 
-In the app: Settings › Agents, press **Connect an agent**, pick yours, **Create key**, and paste what it copies where it
+In the app: Settings › Agents, pick yours under **Connect an agent**, **Create key**, and paste what it copies where it
 says. The person does this themselves, or pastes it to you: the key opens their household. Then **Plan
 ahead** in the app has the words to send. What an agent can do: [AGENTS-RECIPES.md](AGENTS-RECIPES.md).
 
@@ -139,7 +147,7 @@ On route B, add `--prod` to every command below (`npx convex run --prod …`, `n
 | Add someone to the household | Settings › Household › Create invite link, then send them the link |
 | Someone forgot their password | `npx convex run admin:setPassword '{"email":"…","password":"…"}'`, run by the person in their own terminal; it signs them out everywhere |
 | Back up everything | `npx convex export --path buna-backup.zip` |
-| Update to a newer Buna | `git pull && bun install && bun run self-host:setup`; with your own web host, then upload `dist/` again |
+| Update to a newer Buna | `git pull && bun install && bun run self-host:setup`; with your own web host, then upload `dist/` again. On route A, `npx convex dev` must be running and say `Convex functions ready!` before setup |
 | Add recipes from a newer catalog | `bun run self-host:catalog` after `git pull` |
 | A new claim link (nobody claimed yet, or everyone in the household deleted their account) | `npx convex run admin:claimLink` |
 

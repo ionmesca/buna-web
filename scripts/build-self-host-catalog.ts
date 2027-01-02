@@ -4,7 +4,10 @@
 // on heybuna.com, which serves every catalog photo.
 //
 //   bun scripts/build-self-host-catalog.ts --records <buna-catalog checkout>/records
-import { readdirSync, readFileSync, writeFileSync } from "node:fs"
+//
+// Refreshes the recipes already in the file, in its order. The private catalog holds more; to add one,
+// name it: --add <slug>,<slug>
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { repoRoot } from "./lib/repo.ts"
 
@@ -29,8 +32,10 @@ interface CatalogRecord {
 		text: string
 		ingredientIndices?: number[]
 		timers?: Array<{ label?: string; minutes?: number }>
+		tip?: string
 	}>
-	tips?: string[]
+	/** Some say which step they are about. */
+	tips?: Array<string | { text: string; step?: number }>
 	source: { url?: string; name?: string }
 	nutrition?: {
 		perServing?: { kcal?: number; proteinG?: number; carbsG?: number; fatG?: number }
@@ -47,6 +52,9 @@ if (!dir) {
 const defined = <T extends object>(value: T) =>
 	Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
 
+const rounded = (value: number | undefined, decimals: number) =>
+	value == null ? undefined : Number(value.toFixed(decimals))
+
 /** The checked name, amount and unit beside the line; "piece" is how the records say "just count them". */
 const ingredient = (item: CatalogRecord["ingredients"][number]) =>
 	defined({
@@ -54,13 +62,19 @@ const ingredient = (item: CatalogRecord["ingredients"][number]) =>
 		name: item.name,
 		amount: item.amount ?? undefined,
 		unit: item.amount && item.unit !== "piece" ? (item.unit ?? undefined) : undefined,
-		notes: item.prep,
+		notes: item.prep || undefined,
 	})
 
-const recipes = readdirSync(dir)
-	.filter((name) => name.endsWith(".json"))
+const out = join(repoRoot, "self-host/catalog/recipes.json")
+const published = (JSON.parse(readFileSync(out, "utf8")) as Array<{ imageUrl: string }>).map(
+	({ imageUrl }) => imageUrl.slice(PHOTOS.length + 1, -".webp".length),
+)
+const addAt = process.argv.indexOf("--add")
+const added = addAt > 0 ? (process.argv[addAt + 1] ?? "").split(",").filter(Boolean) : []
+
+const recipes = [...new Set([...published, ...added])]
 	.sort()
-	.map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")) as CatalogRecord)
+	.map((slug) => JSON.parse(readFileSync(join(dir, `${slug}.json`), "utf8")) as CatalogRecord)
 	.map((record) => {
 		const n = record.nutrition?.perServing
 		return defined({
@@ -84,18 +98,23 @@ const recipes = readdirSync(dir)
 					text: step.text,
 					uses: uses.length ? uses : undefined,
 					timers: timers.length ? timers : undefined,
+					tip: step.tip || undefined,
 				})
 			}),
-			tips: record.tips ?? [],
+			tips: (record.tips ?? []).map((tip) => (typeof tip === "string" ? tip : tip.text)),
 			source: defined({ url: record.source.url, label: record.source.name }),
 			imageUrl: `${PHOTOS}/${record.slug}.webp`,
 			nutrition: n
-				? defined({ calories: n.kcal, proteinG: n.proteinG, carbsG: n.carbsG, fatG: n.fatG })
+				? defined({
+						calories: rounded(n.kcal, 0),
+						proteinG: rounded(n.proteinG, 1),
+						carbsG: rounded(n.carbsG, 1),
+						fatG: rounded(n.fatG, 1),
+					})
 				: undefined,
 		})
 	})
 
-const out = join(repoRoot, "self-host/catalog/recipes.json")
 // One recipe a line: small, and a changed recipe is one changed line.
 writeFileSync(out, `[\n${recipes.map((recipe) => JSON.stringify(recipe)).join(",\n")}\n]\n`)
 console.log(`build-self-host-catalog: ${recipes.length} recipes -> self-host/catalog/recipes.json`)

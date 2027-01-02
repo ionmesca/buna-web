@@ -2,9 +2,9 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "e14d204da1e82677c4499bf2412c68c453758694"
+    "commit": "84e9520d532cd212cdabb84df0440c7c6a676b40"
   },
-  "sha256": "a386c3e564a299d686c3b3826c4bd8d1b3a3f480d516b9acf1964f0f2616135f",
+  "sha256": "b929b83e9db9e36b1bafca2ff7db9c01391890acf3363410de3e18049b37ea7c",
   "functions": [
     {
       "identifier": "activityEvents.js:list",
@@ -11930,6 +11930,29 @@
               "value": {
                 "type": "object",
                 "value": {
+                  "clashes": {
+                    "fieldType": {
+                      "type": "array",
+                      "value": {
+                        "type": "object",
+                        "value": {
+                          "allergy": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          },
+                          "person": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": true
+                          }
+                        }
+                      }
+                    },
+                    "optional": true
+                  },
                   "cutoutUrl": {
                     "fieldType": {
                       "type": "union",
@@ -12581,6 +12604,15 @@
             },
             "optional": true
           },
+          "gone": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "householdId": {
             "fieldType": {
               "type": "string"
@@ -12593,6 +12625,15 @@
               "value": {
                 "type": "object",
                 "value": {
+                  "addFoods": {
+                    "fieldType": {
+                      "type": "array",
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "optional": true
+                  },
                   "cantEat": {
                     "fieldType": {
                       "type": "array",
@@ -12602,11 +12643,32 @@
                     },
                     "optional": true
                   },
+                  "key": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  },
                   "name": {
                     "fieldType": {
                       "type": "string"
                     },
                     "optional": false
+                  },
+                  "removeFoods": {
+                    "fieldType": {
+                      "type": "array",
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "optional": true
+                  },
+                  "was": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
                   }
                 }
               }
@@ -12623,6 +12685,29 @@
             "fieldType": {
               "tableName": "users",
               "type": "id"
+            },
+            "optional": true
+          },
+          "seen": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "what": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "who": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  }
+                }
+              }
             },
             "optional": true
           }
@@ -12653,6 +12738,15 @@
       "args": {
         "type": "object",
         "value": {
+          "addFoods": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "authExpiresAt": {
             "fieldType": {
               "type": "number"
@@ -12724,6 +12818,15 @@
           "picture": {
             "fieldType": {
               "type": "string"
+            },
+            "optional": true
+          },
+          "removeFoods": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
             },
             "optional": true
           },
@@ -12868,6 +12971,15 @@
               "type": "string"
             },
             "optional": false
+          },
+          "leaveOut": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
           },
           "requestId": {
             "fieldType": {

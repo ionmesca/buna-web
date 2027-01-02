@@ -29,7 +29,7 @@ export interface FakeBackend {
 	hold(): () => void
 	/** The next write to `name` throws `error` without applying. */
 	failNext(name: string, error: unknown): void
-	/** The next write to `name` applies, then its answer is lost (a connection drop). */
+	/** The next write to `name` applies, then its answer is lost (a connection drop). Twice loses two. */
 	dropNextAnswer(name: string): void
 	/** Every run of query `name` throws `error` until called again with undefined. */
 	failQuery(name: string, error: unknown): void
@@ -99,7 +99,7 @@ export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
 	const live = createLiveQueries(db, now, options.handlers ?? fakeHandlers, options.latencyMs ?? 0)
 	const gate = createGate(options.latencyMs ?? 0, live.inflight)
 	const failures = new Map<string, unknown>()
-	const drops = new Set<string>()
+	const drops: string[] = []
 
 	async function write(ref: Ref, args: Args = {}, optimistic?: Optimistic) {
 		const name = getFunctionName(ref)
@@ -113,7 +113,10 @@ export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
 				throw error
 			}
 			const result = live.runWrite(name, args)
-			if (drops.delete(name)) throw new Error("Connection lost while the request was in flight")
+			if (drops.includes(name)) {
+				drops.splice(drops.indexOf(name), 1)
+				throw new Error("Connection lost while the request was in flight")
+			}
 			return result
 		} finally {
 			if (layer) live.removeLayer(layer)
@@ -149,7 +152,7 @@ export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
 		setConnection: (state) => gate.setConnected(state === "connected"),
 		hold: () => gate.hold(),
 		failNext: (name, error) => failures.set(name, error),
-		dropNextAnswer: (name) => drops.add(name),
+		dropNextAnswer: (name) => void drops.push(name),
 		failQuery: (name, error) => live.failQuery(name, error),
 		settle: () => live.settle(),
 		refresh: () => live.refresh(),

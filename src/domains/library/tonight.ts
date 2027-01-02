@@ -1,5 +1,6 @@
 // What the Library puts forward on its own: the rows over Everything (Quick tonight, Not cooked for a
 // while, Want to Try) and the dish in the cookie. Pure; both read only the recipes at hand.
+import { isDinner } from "@/lib/dinner"
 import { collectionMembers } from "./shelves"
 import type { Collection, LibraryRecipe } from "./types"
 
@@ -11,11 +12,6 @@ const QUICK_MINUTES = 20
 const ROW = { least: 3, most: 7 }
 const RESTED_DAYS = 30
 const JUST_COOKED_DAYS = 7
-/** Nobody's dinner, by its tags or its name: a Library's recipes don't say which meal they are for. */
-const NOT_DINNER =
-	/\b(porridge|oats|granola|berr(y|ies)|(breakfast|dessert|snack|drink|smoothie|pancake|waffle|muffin|cookie|brownie|cheesecake|crumble|ice[ -]cream)s?)\b/i
-
-const isDinner = ({ title, tags }: LibraryRecipe) => !NOT_DINNER.test([title, ...tags].join(" "))
 const cookedSince = ({ lastMadeAt = 0 }: LibraryRecipe, days: number, now: number) =>
 	now - lastMadeAt < days * DAY
 

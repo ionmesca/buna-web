@@ -4,7 +4,7 @@ import { api } from "@/backend"
 import { dayOf, relativeDay } from "@/lib/days"
 import type { replaceSlotInput } from "../inputs"
 import { mealTypeLabel } from "../rows"
-import { addMealCall } from "../writes"
+import { addMealCall, isSkipped } from "../writes"
 import { isConflict, MOVED, readDay } from "./read-day"
 import { onSlot } from "./slot-queue"
 
@@ -12,7 +12,7 @@ type Input = z.output<typeof replaceSlotInput>
 
 /**
  * Adds a meal (native PlanViewModel.addMeal): reads what the day and meal hold now, then either
- * claims the empty place (expectAbsent) or appends a dish echoing the ones there. A conflict means
+ * claims the empty place (expectAbsent), takes that of a skipped one or appends a dish echoing the ones there. A conflict means
  * someone wrote first: read again and try once more, then say so. Never a false success.
  */
 const handler: ActionHandler<Input> = {
@@ -21,7 +21,7 @@ const handler: ActionHandler<Input> = {
 		return onSlot(`${date}:${mealType}`, async (): Promise<Done> => {
 			for (let attempt = 0; attempt < 2; attempt++) {
 				const occupants = (await readDay(ctx, date)).filter((r) => r.mealType === mealType)
-				if (input.expectAbsent && occupants.length > 0)
+				if (input.expectAbsent && !isSkipped(occupants))
 					return { ok: false, code: "version_conflict", message: "That meal is already planned." }
 				const call = addMealCall(input.slot, occupants)
 				if (call.kind === "refuse")

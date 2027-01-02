@@ -967,7 +967,8 @@ test("Remove takes one dish off the evening: a second tap never takes the one th
 	expect(dishes()).toBe(before - 1)
 	await new Promise((resolve) => setTimeout(resolve, 900))
 	press()
-	await expect.element(table.getByText("Nothing planned")).toBeVisible()
+	// Nothing is left on it, so it asks.
+	await expect.element(table.getByTestId("dinner-ask")).toBeVisible()
 })
 
 test("the meal's sheet says the allergy first, and It's fine leaves the sheet open on the meal", async () => {

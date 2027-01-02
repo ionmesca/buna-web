@@ -66,6 +66,18 @@ test("a taken day and slot gains another dish, echoing the ones there by id", ()
 	})
 })
 
+test("a dinner comes in the place of a skipped one, and does not bring it back", () => {
+	const skipped = {
+		...tuesdayDinner([{ dishId: "a", title: "Tacos", recipeId: "r1" }]),
+		status: "skipped",
+	}
+	const call = addMealCall({ date: TUE, mealType: "dinner", title: "Salad" }, rowsFromSlot(skipped))
+	expect(call).toMatchObject({
+		kind: "append",
+		args: { slotId: "s1", slot: { status: "accepted", dishes: [{ title: "Salad" }] } },
+	})
+})
+
 test("an add that cannot address every dish already there refuses, and so does a ninth dish", () => {
 	const legacy = rowsFromSlot({ ...tuesdayDinner([{ dishId: "legacy", title: "Stew" }]) })
 	expect(addMealCall({ date: TUE, mealType: "dinner", title: "Bread" }, legacy)).toEqual({

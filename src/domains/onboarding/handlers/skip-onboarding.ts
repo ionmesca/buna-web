@@ -4,21 +4,16 @@
 import type { z } from "zod"
 import type { ActionHandler } from "@/actions"
 import { api } from "@/backend"
-import { firstPlanTurnSchema } from "@/backend/schemas/onboarding"
 import type { skipOnboardingInput } from "../actions/inputs"
-import { firstPlanWindow } from "../rules"
+import { localDate } from "../rules"
 
-type Input = z.output<typeof skipOnboardingInput>
-
-const handler: ActionHandler<Input> = {
+const handler: ActionHandler<z.output<typeof skipOnboardingInput>> = {
 	async run(ctx, input) {
-		const window = firstPlanWindow(new Date())
-		const raw = await ctx.backend.mutation(api.agent.onboarding.submitStructuredTurn, {
+		await ctx.backend.mutation(api.agent.onboarding.submitStructuredTurn, {
 			skipped: true,
-			fromDate: input.fromDate ?? window.fromDate,
-			horizonDays: window.days,
+			fromDate: input.fromDate ?? localDate(new Date()),
+			horizonDays: 3,
 		})
-		firstPlanTurnSchema.parse(raw)
 		return { ok: true, summary: "Skipped for now" }
 	},
 }

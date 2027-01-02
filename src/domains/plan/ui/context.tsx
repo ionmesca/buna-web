@@ -41,13 +41,13 @@ export interface PlanHost {
 	run(name: string, input: unknown): Promise<ActionResult>
 	/** What is still to buy for a recipe (the Shopping domain's own line), beside its time. */
 	ToBuy?: ComponentType<{ recipeId: string; title: string; navigate(to: string): void }>
+	/** How many lines wait on a list nobody has ticked anything on yet (the Shopping domain's own count). */
+	FreshList?: ComponentType<{ children(lines: number): ReactNode }>
 	/** Client-side navigation to a same-origin path. */
 	navigate(to: string): void
 	/** The agent plans ahead: opens Ask with "Plan the next few days" typed in, unsent, or copies a
 	 *  prompt for the person's own agent on an install without Buna's assistant. */
 	askAgent?: () => void
-	/** No Buna assistant here: Plan ahead hands the planning to the person's own agent. */
-	ownAgent?: boolean
 }
 
 const Context = createContext<PlanHost | null>(null)

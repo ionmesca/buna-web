@@ -861,7 +861,7 @@ describe("claim", () => {
 		await fillClaim(screen)
 		await expectNoAxeViolations(screen.container)
 		await screen.getByRole("button", { name: "Claim this Buna" }).click()
-		expect(await went).toBe("/onboarding/welcome")
+		expect(await went).toBe("/onboarding/who")
 		expect(auth.getSnapshot()).toMatchObject({ status: "signedIn", user: { email: OWNER.email } })
 	})
 
@@ -884,7 +884,7 @@ describe("claim", () => {
 		await field(screen, "Password").click()
 		await userEvent.keyboard("{Enter}")
 		release()
-		expect(await went).toBe("/onboarding/welcome")
+		expect(await went).toBe("/onboarding/who")
 		await fake.settle() // a second claim, had one been sent, was held with the first
 		expect(claims).toBe(1)
 		expect(go).toHaveBeenCalledTimes(1)
@@ -927,7 +927,7 @@ describe("claim", () => {
 		// B's first. Released, they land in that order.
 		await new Promise((resolve) => setTimeout(resolve, 0))
 		release()
-		expect(await b.went).toBe("/onboarding/welcome")
+		expect(await b.went).toBe("/onboarding/who")
 		await expect
 			.element(tabA.getByRole("heading", { name: "This Buna was just claimed" }))
 			.toBeVisible()
@@ -1264,7 +1264,7 @@ describe("the gate", () => {
 				<GateView gate={{ kind: "signIn", next: "/plan" }} go={go}>
 					never
 				</GateView>
-				<GateView gate={{ kind: "onboarding", to: "/onboarding/welcome" }} go={go}>
+				<GateView gate={{ kind: "onboarding", to: "/onboarding/who" }} go={go}>
 					never
 				</GateView>
 				<GateView gate={{ kind: "enter" }} go={go}>
@@ -1274,7 +1274,7 @@ describe("the gate", () => {
 		))
 		await expect.element(screen.getByText("The app")).toBeVisible()
 		expect(go).toHaveBeenCalledWith("/sign-in?next=%2Fplan")
-		expect(go).toHaveBeenCalledWith("/onboarding/welcome")
+		expect(go).toHaveBeenCalledWith("/onboarding/who")
 		expect(screen.container.textContent).not.toContain("never")
 		await screen.unmount()
 

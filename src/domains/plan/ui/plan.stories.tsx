@@ -13,6 +13,8 @@ import { monthOf } from "../month"
 import type { MealStatus, PlanMeal } from "../rows"
 import type { FilterId } from "../rules"
 import { AddMealSheet } from "./AddMealSheet"
+import { AskingProvider } from "./ask/asking"
+import { DinnerAsk } from "./ask/DinnerAsk"
 import { CalendarMonth } from "./CalendarMonth"
 import { CookedMost } from "./CookedMost"
 import { type PlanHost, PlanHostProvider } from "./context"
@@ -20,6 +22,7 @@ import { UpcomingDays } from "./DayList"
 import { DayStrip } from "./DayStrip"
 import { EveningTable } from "./EveningTable"
 import { FeedbackControl } from "./FeedbackControl"
+import { KeepThese } from "./KeepThese"
 import { byDay } from "./listed-days"
 import { MealMenus } from "./MealMenu"
 import { MealRow } from "./MealRow"
@@ -47,13 +50,17 @@ function useMeals(): PlanMeal[] | null {
 	return [...plan.today, ...plan.upcoming, ...history.flatMap((day) => day.meals)]
 }
 
+interface Ways {
+	run?: PlanHost["run"]
+	/** Nobody has cooked here yet, and this many lines wait on the list. */
+	toBuy?: number
+}
+
 function WithMeals({
 	children,
 	run = async () => refused as never,
-}: {
-	children(rows: PlanMeal[], today: string): React.ReactNode
-	run?: PlanHost["run"]
-}) {
+	toBuy = 0,
+}: Ways & { children(rows: PlanMeal[], today: string): React.ReactNode }) {
 	const today = useToday()
 	const rows = useMeals()
 	const host: PlanHost = {
@@ -67,15 +74,32 @@ function WithMeals({
 		run,
 		navigate: nothing,
 		askAgent: nothing,
+		FreshList: ({ children }) => children(toBuy),
 	}
 	if (!rows) return null
-	return <PlanHostProvider host={host}>{children(rows, today)}</PlanHostProvider>
+	const known = {
+		rows: toBuy ? rows.filter((row) => row.status !== "cooked") : rows,
+		past: [],
+		nights: evenings(rows, today),
+		filters: [],
+		loaded: true,
+		remembered: true,
+		newcomer: toBuy > 0,
+	}
+	return (
+		<PlanHostProvider host={host}>
+			<AskingProvider meals={known} today={today} onFilled={nothing}>
+				{children(rows, today)}
+			</AskingProvider>
+		</PlanHostProvider>
+	)
 }
 
 const inPlan =
-	(children: (rows: PlanMeal[], today: string) => React.ReactNode, run?: PlanHost["run"]) => () => (
+	(children: (rows: PlanMeal[], today: string) => React.ReactNode, ways: Ways = {}) =>
+	() => (
 		<DemoParts>
-			<WithMeals run={run}>{children}</WithMeals>
+			<WithMeals {...ways}>{children}</WithMeals>
 		</DemoParts>
 	)
 
@@ -191,6 +215,50 @@ export const Evenings: Story = {
 			</Gallery>
 		)
 	}),
+}
+
+/** What is for dinner: alone on an empty Plan, under the last planned day, and in the card of an evening. */
+export const DinnerAsks: Story = {
+	render: inPlan((_, today) => (
+		<Gallery>
+			{(["page", "list", "card"] as const).map((size) => (
+				<State key={size} name={size}>
+					<DinnerAsk day={today} size={size} />
+				</State>
+			))}
+		</Gallery>
+	)),
+	play: async () => {
+		await waitFor(() =>
+			expect(screen.getAllByRole("button", { name: /^Have it tonight$/ })).toHaveLength(3),
+		)
+	},
+}
+
+/** Before the first dinner here the list comes first; and one press keeps everything an agent suggested. */
+export const FirstEvening: Story = {
+	render: inPlan(
+		(rows, today) => {
+			const tonight = evenings(rows, today).find((one) => one.state === "planned")
+			const suggested = rows.filter((row) => row.status === "suggested")
+			return (
+				<Gallery>
+					<State name="The shopping list first">
+						{tonight ? <EveningTable evening={{ ...tonight, day: today }} served /> : null}
+					</State>
+					<State name="Keep these">
+						<KeepThese rows={suggested} />
+					</State>
+				</Gallery>
+			)
+		},
+		{ toBuy: 14 },
+	),
+	play: async () => {
+		await waitFor(() =>
+			expect(screen.getByRole("link", { name: "Shopping list 14" })).toBeVisible(),
+		)
+	},
 }
 
 export const Calendar: Story = {
@@ -336,7 +404,7 @@ export const AddingAMeal: Story = {
 				onAdded={nothing}
 			/>
 		),
-		() => new Promise<never>(nothing),
+		{ run: () => new Promise<never>(nothing) },
 	),
 	play: async () => {
 		await userEvent.click(await screen.findByRole("button", { name: "Add Lentil curry" }))

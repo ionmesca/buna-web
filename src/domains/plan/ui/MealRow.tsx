@@ -18,6 +18,7 @@ import { recipeHref } from "../links"
 import { type PlanMeal, rowLine, STATUS_WORD } from "../rows"
 import { rowState } from "../rules"
 import { ClashLine } from "./Allergy"
+import { useAskFollows } from "./ask/asking"
 import { MealBody, useMealChange, usePlanHost } from "./context"
 import { READING } from "./layout"
 import { MealMenu, mealArea } from "./MealMenu"
@@ -146,16 +147,18 @@ export function MealRow({ row, withDay = false, changedAt }: MealRowProps) {
 	// Swapped in place: the row is the same meal of the day with another dish in it.
 	useFadeOnChange(ref, row.recipeId ?? row.title)
 	const litAt = useMealChange(row, changedAt)
+	const follows = useAskFollows() && !host.eveningBeside
 	// A change that lands off screen (an add under the fold) comes into view before it glows, once
 	// and only while fresh: a row remounted later (a filter, History and back) never scrolls again.
 	useEffect(() => {
 		if (changedAt == null || changedAt === scrolledFor || Date.now() - changedAt > FRESH_MS) return
 		scrolledFor = changedAt
+		if (follows) return
 		ref.current?.scrollIntoView({
 			block: "center",
 			behavior: prefersReducedMotion() ? "instant" : "smooth",
 		})
-	}, [changedAt])
+	}, [changedAt, follows])
 	return (
 		<ChangeHighlight changedAt={litAt} className={READING}>
 			<div

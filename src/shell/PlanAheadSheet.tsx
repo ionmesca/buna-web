@@ -1,10 +1,11 @@
-// Plan ahead without Buna's assistant: the words to send the person's own agent, whose meals then
+// Plan ahead with the person's own agent: the words to send the person's own agent, whose meals then
 // arrive as suggestions to confirm. While no agent has connected, the way to connect one, and adding a
 // meal by hand beside it.
+import { useState } from "react"
 import { useRunner } from "@/actions"
 import { SkeletonText } from "@/design-system/components/Skeleton"
 import { showToast } from "@/design-system/components/Toast"
-import { Button } from "@/design-system/primitives/button"
+import { Button, buttonVariants } from "@/design-system/primitives/button"
 import {
 	Drawer,
 	DrawerClose,
@@ -19,12 +20,15 @@ import type { OwnAgent } from "@/domains/settings"
 import { writeClipboard } from "@/lib/copy-text"
 import { shellUi, useShellUi } from "./ui-store"
 
-function Ask({ name, request }: { name: string; request: string }) {
+function Ask({ name, request, opens }: OwnAgent) {
+	const [sent, setSent] = useState(false)
 	const copy = async () => {
-		if (await writeClipboard(request)) {
-			shellUi.close("planAhead")
-			showToast({ message: "Copied" })
-		} else showToast({ message: "Couldn't copy. Select the text and copy it yourself." })
+		if (!(await writeClipboard(request)))
+			return void showToast({ message: "Couldn't copy. Select the text and copy it yourself." })
+		showToast({ message: "Copied" })
+		if (!opens) return shellUi.close("planAhead")
+		setSent(true)
+		window.open(opens, "_blank", "noopener")
 	}
 	return (
 		<>
@@ -38,9 +42,22 @@ function Ask({ name, request }: { name: string; request: string }) {
 				</p>
 			</DrawerSection>
 			<DrawerFooter>
-				<Button variant="affirmative" size="block" onClick={() => void copy()}>
-					Copy
-				</Button>
+				{sent && opens ? (
+					// Safari lets nothing open after the copy, and anyone may come back for the chat.
+					<a
+						href={opens}
+						target="_blank"
+						rel="noopener"
+						className={buttonVariants({ variant: "affirmative", size: "block" })}
+						onClick={() => void writeClipboard(request)}
+					>
+						{`Open ${name}`}
+					</a>
+				) : (
+					<Button variant="affirmative" size="block" onClick={() => void copy()}>
+						{opens ? `Copy and open ${name}` : "Copy"}
+					</Button>
+				)}
 			</DrawerFooter>
 		</>
 	)

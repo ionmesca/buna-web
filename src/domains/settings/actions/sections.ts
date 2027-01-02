@@ -42,9 +42,10 @@ export function isSettingsSection(value: unknown): value is SettingsSection {
 	return typeof value === "string" && (SETTINGS_SECTIONS as readonly string[]).includes(value)
 }
 
-/** The page an older address stands for now. */
-export function movedSection(value: string): SettingsSection | undefined {
-	return Object.hasOwn(MOVED, value) ? MOVED[value] : undefined
+/** The page at an address: its own, or for an older address the page it leads to now. */
+export function settingsSectionAt(address: string): SettingsSection | undefined {
+	if (isSettingsSection(address)) return address
+	return Object.hasOwn(MOVED, address) ? MOVED[address] : undefined
 }
 
 /** The page's title. */
