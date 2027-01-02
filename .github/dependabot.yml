@@ -1,0 +1,27 @@
+# One pull request a week for the small package updates and one for the GitHub Actions. A package's next
+# major version is taken by hand. Dependabot sends no security fixes for Bun: run `bun audit` (docs/maintaining.md).
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: deps
+    groups:
+      packages:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: deps
+    groups:
+      actions:
+        patterns: ["*"]
