@@ -196,7 +196,9 @@ function useWheelScroll(options: WheelOptions, parts: WheelParts, geometry: Whee
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a step chosen by anything but a hand
 	useLayoutEffect(() => {
-		if (!placed.current || origin.current === "scroll") return
+		// Its own scroll has put the place at the step already; a corrected recipe moves the step on from there.
+		const scrolled = origin.current === "scroll" && place.current?.step === step
+		if (!placed.current || scrolled) return
 		place.current = { step }
 		go(origin.current === "pointer" && !reduced)
 	}, [step])

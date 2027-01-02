@@ -22,7 +22,8 @@ import { cookKey, local, type Store } from "./sitting"
 export interface SessionStart {
 	recipeId: string
 	meal: MealAddress | undefined
-	stepCount: number
+	/** The steps' words, as the recipe has them now. */
+	steps: readonly string[]
 	/** The dish on screen: its timers are named for it. */
 	dishKey: string
 	/** A 0-based step from the URL; wins over the remembered one. */
@@ -35,7 +36,8 @@ export function useCookSession(start: SessionStart) {
 	const store = start.store ?? local
 	const key = cookKey(start.recipeId, start.meal)
 	const [state, dispatch] = useReducer(cookReducer, undefined, () => {
-		const restored = restoreCook(store.get(key), { ...start, now: clock.now() })
+		const stepCount = start.steps.length
+		const restored = restoreCook(store.get(key), { ...start, stepCount, now: clock.now() })
 		return start.step === undefined
 			? restored
 			: cookReducer(restored, { type: "goto", step: start.step })
@@ -70,6 +72,16 @@ export function useCookSession(start: SessionStart) {
 		},
 		[keep],
 	)
+	// Corrected while it is being cooked: the cook stays at its step. Before the screen is drawn, so a step
+	// that is gone is never shown.
+	const steps = useRef(start.steps)
+	useLayoutEffect(() => {
+		const from = steps.current
+		const to = start.steps
+		steps.current = to
+		if (from.length !== to.length || from.some((text, i) => text !== to[i]))
+			send({ type: "recipeChanged", from, to })
+	}, [start.steps, send])
 	return { state, send, end, key, ended, ...alarms }
 }
 
