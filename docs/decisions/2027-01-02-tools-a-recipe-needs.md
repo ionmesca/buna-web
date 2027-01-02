@@ -12,8 +12,9 @@ kitchen, and a recipe saved from the web had no such line at all. The recipe's p
   its size and how many. Never a bowl, a knife, a pan or the oven. A recipe with nothing special shows
   nothing, and most are like that.
 - **It stands between the ingredients and the steps.** It stood over the ingredients first, and pushed down what people open
-  a recipe for. Right before the steps is where a cook gets things out. Four or more go on to a second row; of 501 catalog
-  recipes five need more than two, and none more than four.
+  a recipe for. Right before the steps is where a cook gets things out. On a phone they stay in one row: three
+  share its width, and four or more scroll sideways with the next one showing; a second row pushed the steps off the screen. On a computer they fit.
+  Of 501 catalog recipes five need more than two, and none more than four.
 - **In Cook the same tools stand over the ingredients, in the step where each comes up first.** It is out from then on, so
   later steps don't repeat it. One takes a row; two or more stand beside each other.
 - **Everyday pots, pans and trays never show, in Cook either.** They did at first, and it read as chance: "large skillet"
