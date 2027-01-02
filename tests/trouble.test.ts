@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs"
 import { createContext, runInContext } from "node:vm"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { troubleTags } from "../scripts/lib/trouble-tag.ts"
+import { authAnswerFrom } from "../src/backend/auth-answers.ts"
 import { toUserFacingError } from "../src/backend/errors.ts"
 import vercel from "../vercel.json" with { type: "json" }
 
@@ -11,12 +12,13 @@ const SCRIPT = readFileSync("public/trouble.js", "utf8")
 const APP = "https://app.test"
 
 /** A browser just real enough to run the file in, with a page at `path`. */
-function openPage(path = "/plan") {
+function openPage(path = "/plan", config?: object) {
 	const listeners: Record<string, (event: unknown) => void> = {}
 	const timers: Array<() => void> = []
 	const root = { childElementCount: 1 }
 	const told: Array<Record<string, unknown>> = []
 	const window: Record<string, unknown> = {
+		BUNA_CONFIG: config,
 		document: {
 			currentScript: { dataset: { to: "https://backend.test/web/trouble" } },
 			getElementById: () => root,
@@ -34,9 +36,17 @@ function openPage(path = "/plan") {
 		root,
 		told,
 		caught: window.bunaTrouble as NonNullable<typeof globalThis.bunaTrouble>,
-		/** Something the page hears of, and everything it put off meanwhile. */
+		/** Two things one right after the other, before anything they set off. */
+		hearsBoth(first: [string, unknown], second: [string, unknown]) {
+			for (const [type, event] of [first, second]) listeners[type]?.(event)
+		},
+		/** Something the page hears of, and what it does at once after. */
 		hears(type: string, event: unknown = {}) {
 			listeners[type]?.(event)
+			for (const run of timers.splice(0)) run()
+		},
+		/** Ten seconds more. */
+		waits() {
 			for (const run of timers.splice(0)) run()
 		},
 	}
@@ -113,6 +123,15 @@ describe("what the page sends when something breaks", () => {
 		for (let at = 0; at < 40; at++)
 			page.caught("said", errorAt("x is not a function", `${APP}/assets/app-x.js:1:${at >> 1}`))
 		expect(page.told).toHaveLength(10)
+		page.caught("page", errorAt("x is not iterable"))
+		expect(page.told).toHaveLength(11)
+	})
+
+	it("sends an error's name only when it is the name of a kind of error", () => {
+		const page = openPage()
+		page.caught("said", { name: "Anna's peanut allergy" })
+		page.caught("page", Object.assign(new Error("x"), { name: "QuotaExceededError" }))
+		expect(page.told.map(({ name }) => name)).toEqual(["Error", "QuotaExceededError"])
 	})
 })
 
@@ -127,10 +146,39 @@ describe("a page with nothing on it", () => {
 			colno: 9,
 		}
 		page.hears("error", syntax)
+		expect(page.told).toEqual([])
+		page.waits()
 		page.hears("load")
 		expect(page.told).toEqual([
 			{ how: "blank", name: "Error", at: ["app-x.js:1:9"], screen: "/plan" },
 		])
+	})
+
+	it("is not one that is still on its way", () => {
+		const page = openPage()
+		page.root.childElementCount = 0
+		page.hears("unhandledrejection", { reason: errorAt("x is not a function", COOK) })
+		page.root.childElementCount = 1
+		page.waits()
+		expect(page.told).toMatchObject([{ how: "quiet" }])
+	})
+
+	it("is told of at once when somebody leaves it", () => {
+		const page = openPage()
+		page.root.childElementCount = 0
+		page.hears("error", { error: errorAt("x is not a function", COOK) })
+		page.hears("pagehide")
+		expect(page.told).toMatchObject([{ how: "blank", what: "not-a-function" }])
+	})
+
+	it("is told of once, with its error, when the page finishes loading right after it", () => {
+		const page = openPage()
+		page.root.childElementCount = 0
+		page.hearsBoth(["error", { error: errorAt("x is not a function", COOK) }], ["load", {}])
+		page.waits()
+		page.waits()
+		expect(page.told).toMatchObject([{ how: "blank", what: "not-a-function" }])
+		expect(page.told).toHaveLength(1)
 	})
 
 	it("is told of when no error says why", () => {
@@ -161,6 +209,20 @@ describe("which faults the app passes on", () => {
 		]
 		for (const error of ours) toUserFacingError(error)
 		expect(heard.mock.calls).toEqual(ours.map((error) => ["said", error]))
+		heard.mockClear()
+		toUserFacingError(new ConvexError({ code: "not_ready" }))
+		expect(heard.mock.calls).toEqual([["said", null, "code-not_ready"]])
+	})
+
+	it("and of a sign-in it has no better answer for, not of a wrong password", () => {
+		const heard = vi.fn()
+		vi.stubGlobal("bunaTrouble", heard)
+		authAnswerFrom({ error: { status: 401 } })
+		authAnswerFrom({ error: { status: 429 } })
+		authAnswerFrom({ error: {} })
+		expect(heard).not.toHaveBeenCalled()
+		authAnswerFrom({ error: { status: 500 } })
+		expect(heard.mock.calls).toEqual([["said", null, "code-auth_failed"]])
 	})
 })
 
@@ -178,6 +240,7 @@ describe("which builds load it", () => {
 		expect(troubleTags({ ...hosted, VITE_BUNA_TROUBLE: "off" })).toEqual([])
 		expect(troubleTags({ VITE_CONVEX_URL: hosted.VITE_CONVEX_URL })).toEqual([])
 		expect(troubleTags({ VITE_BUNA_TROUBLE: "on" })).toEqual([])
+		expect(openPage("/plan", { convexUrl: "https://own.convex.cloud" }).caught).toBeUndefined()
 		expect(readFileSync("index.html", "utf8")).not.toContain("trouble")
 	})
 })

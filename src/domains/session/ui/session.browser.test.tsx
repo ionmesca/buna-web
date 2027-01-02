@@ -375,11 +375,15 @@ describe("hosted social sign-in", () => {
 		await expectNoAxeViolations(screen.container)
 	})
 
-	test("provider callback refusal is explained on sign-in", async () => {
+	test("provider callback refusal is explained on sign-in, and the host's log hears of it once", async () => {
+		const heard = vi.fn()
+		vi.stubGlobal("bunaTrouble", heard)
 		const { screen } = await show(hosted(), (go) => <SignInScreen authError go={go} />)
 		await expect
 			.element(screen.getByRole("alert"))
 			.toHaveTextContent("Signing in didn't work, so try again in a minute.")
+		expect(heard.mock.calls).toEqual([["said", null, "code-auth_refused"]])
+		vi.unstubAllGlobals()
 	})
 
 	test("self-host sign-in and join keep their password doors without social buttons", async () => {

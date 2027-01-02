@@ -93,6 +93,12 @@ export function SignInScreen({
 		go(target)
 	}, [session.status, go, target])
 
+	// Refused includes somebody who changed their mind at Google or Apple, so it has a code of its own.
+	const broke = unfinished ? "code-auth_unfinished" : authError ? "code-auth_refused" : null
+	useEffect(() => {
+		if (broke) globalThis.bunaTrouble?.("said", null, broke)
+	}, [broke])
+
 	const alert = unfinished ? AUTH_COPY.unfinished : authError ? AUTH_COPY.generic : oneTap.alert
 	return (
 		<SignInPage

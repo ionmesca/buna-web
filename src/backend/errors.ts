@@ -37,6 +37,7 @@ function copyFor(code: string, message: unknown): string {
 	const showable = code === "quota_exceeded" ? Number.POSITIVE_INFINITY : SHOWABLE_MESSAGE
 	if (typeof message === "string" && message.length > 0 && message.length <= showable)
 		return message
+	globalThis.bunaTrouble?.("said", null, `code-${code}`)
 	return ERROR_COPY.generic
 }
 
