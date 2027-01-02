@@ -12,8 +12,8 @@ what there is to ask. What Buna planned was a stack of rows with words in them, 
   evening, or once tonight's is cooked, that is tomorrow's. With nothing planned it asks "What's for dinner?". Somebody
   who has never asked anything has "What can you do?" first. The words are the app's own (`opening.ts`), no model writes them.
 - **The thread is one sitting**, the one Buna answers from. A sitting ends after some quiet hours or with the day, by the
-  backend's clock; whoever wrote in the last half hour keeps it in front of them until they write again. What was
-  said before is in History, under what was asked first.
+  backend's clock; whoever wrote in the last half hour keeps what they asked in front of them for that long, and what
+  could not be sent stays until it is. What was said before is in History, under what was asked first.
 - **New chat is offered when there is something to leave.**
 - **A planned dinner is a plate** with its day's sticker, a tap from its evening. What followed from it (the list) is one
   quiet line. One run has one Undo, at its end; undone, its plates go pale where they stand.

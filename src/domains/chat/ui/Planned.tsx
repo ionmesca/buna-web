@@ -21,7 +21,7 @@ function pictureOf(change: ChatChange, dishes: readonly Dish[]): RoundPicture | 
 }
 
 function Plate({ change, runId, undone }: { change: ChatChange; runId: string; undone: boolean }) {
-	const gone = undone || change.undone
+	const gone = undone || change.undone === true
 	const dishes = useDishes()
 	const found = dishes.status === "ready" ? pictureOf(change, dishes.data) : undefined
 	// It keeps the picture it came with: an undone dinner is no longer on the plan to be looked up.

@@ -271,3 +271,20 @@ test("someone else, or another household, takes over: the live turn goes, its st
 	store.undoEnded("run_ana", true)
 	expect(store.read().undone).toEqual(new Set())
 })
+
+test("the demo saves a question at once, and Stop settles it as the backend does", async () => {
+	const fake = createFakeBackend({ now: () => FAKE_NOW })
+	const chat = createScriptedChat(scriptedTurns(fake.client, [{ reply: "Soup." }], true), {
+		paced: true,
+	})
+	const saved = () => fake.db.all("agentChatMessages").map((m) => m.executionState)
+	const stop = new AbortController()
+	const turn = chat.send(
+		{ message: "Dinner?", clientTurnId: "ct_1" },
+		{ onEvent: () => {}, signal: stop.signal },
+	)
+	await expect.poll(saved).toEqual(["running"])
+	stop.abort()
+	expect(await turn).toEqual({ status: "aborted", sent: true })
+	await expect.poll(saved).toEqual(["settled"])
+})

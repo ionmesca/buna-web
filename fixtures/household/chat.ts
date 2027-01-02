@@ -294,7 +294,8 @@ export function scriptedTurns(
 			{ type: "text-delta", id: "t0", delta: next.reply.slice(half) },
 			{ type: "finish" },
 		])
-		return drafted ? { wire, landed } : wire
+		const stopped = () => void recordChatTurn(client, { ...turn, reply: undefined, stopped: true })
+		return drafted ? { wire, landed, stopped } : wire
 	}
 	return Object.assign(script, { persisted })
 }

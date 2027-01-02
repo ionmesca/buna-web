@@ -116,7 +116,9 @@ function cardRows(
 		? [{ kind: "results", key: `${key}:results`, results: cards.results }]
 		: []
 	groupChanges(cards.changes, runId).forEach((group, index) => {
-		const undone = group.changes.every((c) => c.undone) || input.undone.has(group.runId)
+		// The backend says nothing of a receipt without a logged change; the others then speak for the run.
+		const said = group.changes.filter((c) => c.undone !== undefined)
+		const undone = (said.length > 0 && said.every((c) => c.undone)) || input.undone.has(group.runId)
 		const undoing = !undone && input.undoing.has(group.runId)
 		rows.push({
 			kind: "changes",

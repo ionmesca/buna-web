@@ -107,6 +107,8 @@ export type FakeTurn = {
 	clientTurnId: string
 	runId: string
 	reply?: string
+	/** Stopped before it was answered. */
+	stopped?: boolean
 	reasoning?: string
 	appliedActions?: Raw[]
 	results?: Raw[]
@@ -187,7 +189,7 @@ function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 	// The reply belongs to its question's sitting, also where that was filed meanwhile.
 	const question = ctx.db.all(MESSAGES).find((m) => m.clientTurnId === clientTurnId)
 	const sessionId = question ? question.sessionId : ensureSession(ctx, at)
-	const executionState = turn.reply === undefined ? "running" : "settled"
+	const executionState = turn.reply === undefined && !turn.stopped ? "running" : "settled"
 	if (question) ctx.db.patch(question._id, { executionState })
 	else
 		ctx.db.insert(MESSAGES, {

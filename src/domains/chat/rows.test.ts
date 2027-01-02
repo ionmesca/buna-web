@@ -172,6 +172,19 @@ test("a refusal before Buna ran keeps the bubble and offers Retry; a failure aft
 	expect(last && "retry" in last ? last.retry : undefined).toBeUndefined()
 })
 
+test("a run is undone once every receipt the backend knows of is", () => {
+	const told = (...undone: (boolean | undefined)[]) => {
+		const appliedActions = undone.map((u) => ({
+			kind: "plan_slot",
+			...(u === undefined ? {} : { undone: u }),
+		}))
+		return rows(page([asked, { ...answered, appliedActions }])).at(-1)
+	}
+	expect(told(true, undefined)).toMatchObject({ undone: true })
+	expect(told(true, false)).toMatchObject({ undone: false })
+	expect(told(undefined, undefined)).toMatchObject({ undone: false })
+})
+
 test("a run undone on this page reads as undone", () => {
 	const list = rows(page([asked, answered]), [], { undone: ["r1"] })
 	expect(list.at(-1)).toMatchObject({ kind: "changes", undone: true })
@@ -297,6 +310,17 @@ describe("one sitting at a time", () => {
 		const done = endTurn(streaming("Friday is lentil curry."), { status: "finished" })
 		const over = page([asked, answered], { sessionExpiresAt: HOUR })
 		expect(rows(over, [done], { now: done.sentAt + 9 * HOUR })).toEqual([])
+	})
+
+	test("words that never went out stay with Retry, for History does not have them", () => {
+		const unsent = endTurn(startTurn({ message: "Hello", clientTurnId: "ct_9" }, HOUR), {
+			status: "failed",
+			code: "x",
+			message: "Not sent.",
+			outcome: "rejected",
+		})
+		const over = page(talk, { sessionExpiresAt: HOUR })
+		expect(kinds(rows(over, [unsent], { now: 9 * HOUR }))).toEqual(["user", "failed"])
 	})
 
 	test("after New chat there is none, and a backend that keeps no sittings has one long one", () => {

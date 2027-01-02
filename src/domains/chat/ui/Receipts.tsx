@@ -20,7 +20,7 @@ interface ReceiptProps {
 }
 
 function PrimaryCard({ change, runId, undone }: ReceiptProps) {
-	const gone = undone || change.undone
+	const gone = undone || change.undone === true
 	const receipt = receiptOf(change, gone)
 	return (
 		<Tappable
@@ -49,7 +49,7 @@ function PrimaryCard({ change, runId, undone }: ReceiptProps) {
 /** What followed from it, said quietly: the list that changed with the plan, something remembered. Only what
  *  went wrong says more than one line. */
 function QuietRow({ change, runId, undone }: ReceiptProps) {
-	const gone = undone || change.undone
+	const gone = undone || change.undone === true
 	const receipt = receiptOf(change, gone)
 	const wrong = receipt.status === "attention"
 	return (

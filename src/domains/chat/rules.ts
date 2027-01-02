@@ -33,7 +33,8 @@ export interface ChatChange {
 	imageUrl?: string
 	items: ReceiptItem[]
 	/** The backend says this change has since been reversed (History rows carry it). */
-	undone: boolean
+	/** Absent where the backend has nothing logged for it, which is not the same as still standing. */
+	undone?: boolean | undefined
 }
 
 type Raw = Record<string, unknown>
@@ -87,7 +88,7 @@ export function changeFromWire(raw: Raw, turnRunId?: string): ChatChange {
 		runId,
 		kind: typeof raw.kind === "string" ? raw.kind : "",
 		items: receiptItems(raw.shoppingItems ?? raw.items),
-		undone: raw.undone === true,
+		undone: typeof raw.undone === "boolean" ? raw.undone : undefined,
 	}
 	for (const field of OPTIONAL_FIELDS) {
 		const value = str(raw[field])

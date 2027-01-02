@@ -33,7 +33,8 @@ export function thisSitting<T extends Talk>(talk: T): T {
 	const left = new Set(page.messages.filter((m) => !isHere(m)).map((m) => m.clientTurnId))
 	const mine = live.filter(
 		(turn) =>
-			isActive(turn) || now - turn.sentAt < READING_MS || !(isPast || left.has(turn.clientTurnId)),
+			// One that never reached the backend is in no History: it stays until it is sent or the page closes.
+			isActive(turn) || now - turn.sentAt < READING_MS || !left.has(turn.clientTurnId),
 	)
 	const turns = new Set(mine.map((turn) => turn.clientTurnId))
 	const asked = page.messages.filter((m) => m.clientTurnId && turns.has(m.clientTurnId))

@@ -250,7 +250,7 @@ function status(change: ChatChange, family: Family, undone: boolean): [ReceiptSt
 }
 
 /** The one line a room's ReceiptStrip carries once the receipt is opened (native chipSummary). */
-export function chipSummary(change: ChatChange, undone = change.undone): string {
+export function chipSummary(change: ChatChange, undone = change.undone === true): string {
 	const family = familyOf(change)
 	const op = operationOf(change)
 	const heading = title(change, family, op, undone)
@@ -276,7 +276,7 @@ export function chipSummary(change: ChatChange, undone = change.undone): string 
 }
 
 /** How one change reads on its card. `undone` is the run's state (the backend's flag, or this page's Undo). */
-export function receiptOf(change: ChatChange, undone = change.undone): Receipt {
+export function receiptOf(change: ChatChange, undone = change.undone === true): Receipt {
 	const family = familyOf(change)
 	const op = operationOf(change)
 	const [statusKind, statusLabel] = status(change, family, undone)
