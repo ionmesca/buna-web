@@ -7,10 +7,10 @@ import { memo, type ReactNode, useMemo, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { TipNote } from "@/design-system/components/TipNote"
-import { Icon } from "@/design-system/icons/Icon"
 import { placeInWords, placeName, type StepPlace } from "../parts"
 import { IngredientRow, IngredientTile } from "./IngredientRow"
 import type { Chip, ReadStep } from "./ingredients"
+import { StepTools } from "./StepTools"
 
 export interface StepCardProps {
 	step: ReadStep
@@ -75,18 +75,11 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 					asked={asked}
 					onAsk={current && onAsk ? () => onAsk(index) : undefined}
 				/>
+				<StepTools tools={step.tools} quiet={QUIET} picture={PICTURE} />
 				<StepIngredients chips={chips} onOpen={(ing, use) => props.onIngredient(index, ing, use)} />
 				{step.stillFor ? (
 					<p className={cn("text-subtitle", QUIET)}>
 						Other numbers in this step are still for {step.stillFor}.
-					</p>
-				) : null}
-				{step.equipment?.length ? (
-					<p className={cn("flex items-start gap-sm text-subtitle", QUIET)}>
-						<span className="flex h-[1lh] shrink-0 items-center">
-							<Icon name="equipment" />
-						</span>
-						<span>{step.equipment.join(" · ")}</span>
 					</p>
 				) : null}
 				{step.tip ? (

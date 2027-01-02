@@ -1,4 +1,4 @@
-// Cook's parts: the steps (current, to come, with a tip, equipment, many ingredients), the
+// Cook's parts: the steps (current, to come, with a tip, tools, many ingredients), the
 // ingredients panel and the questions beside the steps, the timer dock with its timers running, ending and done, the hand-off to the
 // next dish and each state without a recipe. Done's feedback is Plan's (Plan / Feedback).
 import type { Meta, StoryObj } from "@storybook/react-vite"
@@ -13,7 +13,7 @@ import { CookStack, type CookStackProps } from "./CookStack"
 import { CookFailed, CookNotFound, CookSkeleton, NoSteps } from "./CookStates"
 import { Handoff } from "./Handoff"
 import { IngredientsPanel } from "./IngredientsPanel"
-import { stepChips } from "./ingredients"
+import { type StepTool, stepChips } from "./ingredients"
 import { Kbd } from "./Kbd"
 import { StepCard } from "./StepCard"
 import { TimerDock, type TimerDockProps } from "./TimerDock"
@@ -36,6 +36,15 @@ const cooking = (children: (recipe: CookRecipe) => React.ReactNode) => () => (
 const LONG =
 	"Turn the heat right down, lay the lid ajar and leave the sauce to bubble as slowly as it will go, stirring from the bottom every ten minutes and adding a splash of the pasta water whenever it looks dry, until the meat has fallen apart and the fat has gone clear at the edges."
 
+/** One, several with long names, and one whose picture is not there. */
+const TOOLS: StepTool[][] = [
+	[{ key: "springform-tin", name: "Springform tin", size: "23 cm" }],
+	[
+		{ key: "food-processor", name: "Food processor or blender" },
+		{ key: "baking-tin", name: "Baking tin", size: "2, each 23 × 33 cm" },
+		{ key: "no-picture-yet", name: "Tagine" },
+	],
+]
 /** On step 1: the rest wait in a quieter ink. Then the awkward ones: a long step, every ingredient. */
 export const StepCards: Story = {
 	render: cooking((recipe) => {
@@ -50,7 +59,7 @@ export const StepCards: Story = {
 				{steps.map((step, index) => (
 					<StepCard
 						key={step.text}
-						step={step}
+						step={{ ...step, tools: TOOLS[index] ?? [] }}
 						index={index}
 						place={placeOf(steps, index)}
 						current={index === 0 || index >= recipe.steps.length}

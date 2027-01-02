@@ -330,3 +330,26 @@ describe("a recipe in parts, measured in sticks and cups", () => {
 		expect(alsoText(butter, "metric", 1)).toBe("about 1 stick")
 	})
 })
+
+test("a step names a tool where it comes up first, in the units on show", () => {
+	const cake = cookRecipeSchema.parse({
+		_id: "r10",
+		steps: [{ text: "Line it." }, { text: "Blend." }, { text: "Pour it in." }],
+		kitchenTools: [
+			{
+				key: "springform-tin",
+				name: "Springform tin",
+				size: { value: [9], unit: "inch" },
+				needed: true,
+				steps: [0, 2],
+			},
+			{ key: "food-processor", name: "Food processor", needed: true, steps: [1] },
+			{ key: "frying-pan", name: "Frying pan", needed: false, steps: [2] },
+		],
+	})
+	expect(stepsRead(cake, "metric", 1).map(({ tools }) => tools)).toEqual([
+		[{ key: "springform-tin", name: "Springform tin", size: "23\u00a0cm" }],
+		[{ key: "food-processor", name: "Food processor" }],
+		[],
+	])
+})

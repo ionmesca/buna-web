@@ -1,5 +1,6 @@
 // The recipe as the Read page, Cook and Done read it: what `recipeSchema` (recipe.ts) makes of a
 // `recipes` row. Shapes follow native RecipeDetail.swift.
+import type { KitchenTool } from "./kitchen-tools"
 
 export type ImportReadiness = "extracted" | "needs_review" | "cook_ready"
 
@@ -106,6 +107,8 @@ export interface Recipe {
 	nutrition?: Nutrition
 	ingredients: RecipeIngredient[]
 	steps: RecipeStep[]
+	/** The tins, pans and machines the steps name. */
+	tools: KitchenTool[]
 	/** The preparation graph as stored, only when it is usable (available, valid, not stale). */
 	preparation?: Record<string, unknown>
 	allergens?: Allergens
