@@ -71,6 +71,20 @@ export const IngredientsList: Story = {
 				lastNote="A squeeze more lime next time."
 				linked={new Set([0, 1])}
 			/>
+			<IngredientsPanel
+				recipe={{
+					...recipe,
+					ingredients: recipe.ingredients.map((it, i) => ({
+						...it,
+						section: i < 3 ? "For the dal" : "On top",
+					})),
+				}}
+				lens="metric"
+				scale={1}
+				servings={4}
+				lastNote={undefined}
+				linked={new Set([0, 3])}
+			/>
 		</Gallery>
 	)),
 }
