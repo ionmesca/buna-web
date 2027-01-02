@@ -347,7 +347,7 @@ test("a step names a tool where it comes up first, in the units on show", () => 
 		],
 	})
 	expect(stepsRead(cake, "metric", 1).map(({ tools }) => tools)).toEqual([
-		[{ key: "springform-tin", name: "Springform tin", size: "23 cm" }],
+		[{ key: "springform-tin", name: "Springform tin", size: "23\u00a0cm" }],
 		[{ key: "food-processor", name: "Food processor" }],
 		[],
 	])
