@@ -35,6 +35,7 @@ import {
 } from "./navigation"
 import { addStarterRecipe, addStarterRecipes } from "./starters"
 
+export { cuisineName } from "./cuisine-name"
 export { useRecipeSeed } from "./data"
 export { useLibraryMatches } from "./matches"
 export { CollectionPicker } from "./ui/CollectionPicker"
