@@ -25,12 +25,25 @@ const humanize = (raw: string) => {
 export const ingredientName = (ing: CookIngredient) =>
 	ing.displayName?.trim() || humanize(ing.name ?? "") || ing.raw?.trim() || "Ingredient"
 
+/** The list in the recipe's own parts ("Crust", "Filling"), lines without one first, as the recipe
+ *  page has them. Each keeps its place in the recipe, which is how a step names it. */
+export function inParts(ingredients: readonly CookIngredient[]) {
+	const parts = new Map<string | undefined, { ing: CookIngredient; i: number }[]>()
+	for (const [i, ing] of ingredients.entries()) {
+		const title = ing.section?.trim() || undefined
+		parts.set(title, [...(parts.get(title) ?? []), { ing, i }])
+	}
+	return [...parts]
+		.map(([title, indices]) => ({ title, indices }))
+		.sort((a, b) => Number(a.title !== undefined) - Number(b.title !== undefined))
+}
+
 export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) {
 	if (ing.amount === undefined) return undefined
-	const amount = { value: ing.amount, unit: ing.unit, name: ing.name }
+	const amount = { value: ing.amount, unit: ing.unit, name: ing.name, weight: ing.weight }
 	const text = formatAmount(amount, { lens, scale }) || undefined
 	// Buna's estimate, not the source's (docs/decisions/2026-11-20-import-estimated-amounts.md).
-	return text && ing.amountEstimated ? `about ${text}` : text
+	return text && ing.amountEstimated && !text.startsWith("about ") ? `about ${text}` : text
 }
 
 /** A step as it is read in this cook. */
@@ -45,7 +58,7 @@ export function stepsRead(recipe: CookRecipe, lens: UnitsLens, scale: number): R
 		const uses = (step.ingredientIndices ?? []).flatMap((index) => {
 			const ing = recipe.ingredients[index]
 			if (ing?.amount === undefined) return []
-			return [{ value: ing.amount, unit: ing.unit, name: ingredientName(ing) }]
+			return [{ value: ing.amount, unit: ing.unit, name: ingredientName(ing), weight: ing.weight }]
 		})
 		const { text, kept } = stepWords(step.text, uses, { lens, scale })
 		const tip = step.tip ? stepWords(step.tip, uses, { lens, scale }) : undefined
@@ -71,6 +84,13 @@ const fold = (text: string) =>
 		.map((word) => word.replace(/s$/, ""))
 		.join(" ")
 
+/** What a step's share of a line weighs: half of the cup, half of its grams. */
+function shareOfWeight(use: IngredientUse, ing: CookIngredient, unit: string) {
+	if (!ing.weight || !ing.amount || use.amount === undefined) return undefined
+	if (fold(unit) !== fold(ing.unit ?? "")) return undefined
+	return { ...ing.weight, grams: (ing.weight.grams * use.amount) / ing.amount }
+}
+
 /** One preparation use of a listed ingredient (native preparationChips): its own amount, scaled. */
 function chipForUse(use: IngredientUse, ing: CookIngredient, lens: UnitsLens, scale: number): Chip {
 	const label = ingredientName(ing)
@@ -95,14 +115,15 @@ function chipForUse(use: IngredientUse, ing: CookIngredient, lens: UnitsLens, sc
 	// ("2" garlic cloves).
 	if (unit && fold(unit) === name)
 		return { ...base, amount: number, name: use.amount * scale === 1 ? unit : label }
-	if (unit && !name.split(/\s+/).includes(fold(unit)))
+	if (unit && !name.split(/\s+/).includes(fold(unit))) {
+		const weight = shareOfWeight(use, ing, unit)
+		const amount = { value: use.amount, unit, name: ing.name ?? label, weight }
 		return {
 			...base,
-			amount:
-				formatAmount({ value: use.amount, unit, name: ing.name ?? label }, { lens, scale }) ||
-				number,
+			amount: formatAmount(amount, { lens, scale }) || number,
 			name: optional(label),
 		}
+	}
 	return { ...base, amount: number, name: optional(label) }
 }
 

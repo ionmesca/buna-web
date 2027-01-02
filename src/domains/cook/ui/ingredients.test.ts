@@ -6,7 +6,7 @@
 import { describe, expect, test } from "vitest"
 import { cookRecipeSchema } from "@/backend/schemas/cook"
 import { aisleIcon } from "@/design-system/art/aisles"
-import { linkedIndices, servingsLine, stepChips, stepsRead } from "./ingredients"
+import { inParts, linkedIndices, servingsLine, stepChips, stepsRead } from "./ingredients"
 
 const fresh = { available: true, valid: true, stale: false }
 
@@ -181,5 +181,52 @@ test("a step's words follow the servings and the units, and it says when a numbe
 	expect(stepsRead(dough, "us", 2)[1]).toMatchObject({
 		text: "Bake at 400°F.",
 		tip: "Up to 425°F in a small oven.",
+	})
+})
+
+describe("a recipe in parts, measured in sticks and cups", () => {
+	const cake = cookRecipeSchema.parse({
+		_id: "r9",
+		title: "Cheesecake",
+		ingredients: [
+			{ name: "Butter", amount: 1, unit: "stick", section: "Crust", weight: { grams: 113 } },
+			{ name: "Sugar", amount: 2, unit: "tbsp", section: "Crust" },
+			{ name: "Sugar", amount: 1, unit: "cup", section: "Filling", weight: { grams: 200 } },
+			{ name: "Crackers", amount: 1, unit: "sleeve", weight: "heavy" },
+		],
+		steps: [
+			{ text: "Brown the butter.", ingredientIndices: [0] },
+			{ text: "Rub ½ cup of the sugar with the zest.", ingredientIndices: [2] },
+		],
+	})
+
+	test("says the grams, in the chip and in the step's words", () => {
+		expect(stepChips(cake, 0, "metric", 1)[0]?.amount).toBe("113 g")
+		expect(stepChips(cake, 0, "original", 1)[0]?.amount).toBe("1 stick")
+		expect(stepsRead(cake, "metric", 1)[1]?.text).toBe("Rub 100 g of the sugar with the zest.")
+	})
+
+	test("a step's own share of a cup weighs its share of the grams", () => {
+		const shared = {
+			...cake,
+			preparation: {
+				ingredientUses: [{ id: "a", ingredientIndex: 2, stepIndex: 1, amount: 0.5, unit: "cup" }],
+				components: [],
+				componentUses: [],
+				implicitUses: [],
+			},
+		}
+		expect(stepChips(shared, 1, "metric", 1)[0]?.amount).toBe("100 g")
+		expect(stepChips(shared, 1, "us", 1)[0]?.amount).toBe("½ cup")
+	})
+
+	test("lists each part with its own lines; one without a part comes first", () => {
+		expect(
+			inParts(cake.ingredients).map(({ title, indices }) => [title, indices.map(({ i }) => i)]),
+		).toEqual([
+			[undefined, [3]],
+			["Crust", [0, 1]],
+			["Filling", [2]],
+		])
 	})
 })

@@ -46,8 +46,13 @@ const ingredientSchema = z.looseObject({
 	unit: z.optional(z.string()),
 	notes: z.optional(z.string()),
 	category: z.optional(z.string()),
+	section: z.catch(z.optional(z.string()), undefined),
 	imageUrl: z.optional(z.string()),
 	amountEstimated: z.catch(z.optional(z.boolean()), undefined),
+	weight: z.catch(
+		z.optional(z.object({ grams: num, about: z.catch(z.optional(z.boolean()), undefined) })),
+		undefined,
+	),
 })
 
 const implicitUseSchema = z.looseObject({

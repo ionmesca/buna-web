@@ -6,7 +6,7 @@ import type { CookRecipe } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import type { UnitsLens } from "@/domains/measure"
-import { amountText, ingredientName, servingsLine, stepsRead } from "./ingredients"
+import { amountText, ingredientName, inParts, servingsLine, stepsRead } from "./ingredients"
 
 export interface IngredientsPanelProps {
 	recipe: CookRecipe
@@ -35,35 +35,43 @@ export function IngredientsPanel({
 				</div>
 			) : null}
 			{recipe.ingredients.length ? (
-				<ul aria-label="Ingredients" className="-mx-sm mt-md flex flex-col">
-					{recipe.ingredients.map((ing, i) => (
-						<li
-							// biome-ignore lint/suspicious/noArrayIndexKey: ingredients are addressed by position
-							key={i}
-							aria-current={linked?.has(i) ? "true" : undefined}
-							className={cn(
-								"flex min-h-12 items-center gap-md rounded-row px-sm py-1.5 transition-[background-color] duration-(--dur-color) ease-out",
-								linked?.has(i) && "bg-muted",
-							)}
-						>
-							<IngredientThumb
-								size={36}
-								category={ing.category}
-								imageUrl={ing.imageUrl}
-								className={linked?.has(i) ? "bg-card" : undefined}
-							/>
-							<span className="flex min-w-0 flex-1 flex-col">
-								<span className="text-body text-label-primary">{ingredientName(ing)}</span>
-								{ing.notes ? (
-									<span className="text-footnote text-label-secondary">{ing.notes}</span>
-								) : null}
-							</span>
-							<span className="tabular shrink-0 text-body font-semibold text-label-primary">
-								{amountText(ing, lens, scale)}
-							</span>
-						</li>
+				<div className="mt-md">
+					{inParts(recipe.ingredients).map(({ title, indices }) => (
+						<div key={title ?? ""}>
+							{title ? (
+								<h3 className="pt-sm pb-xs text-subtitle-strong text-label-primary">{title}</h3>
+							) : null}
+							<ul aria-label={title ?? "Ingredients"} className="-mx-sm flex flex-col">
+								{indices.map(({ ing, i }) => (
+									<li
+										key={i}
+										aria-current={linked?.has(i) ? "true" : undefined}
+										className={cn(
+											"flex min-h-12 items-center gap-md rounded-row px-sm py-1.5 transition-[background-color] duration-(--dur-color) ease-out",
+											linked?.has(i) && "bg-muted",
+										)}
+									>
+										<IngredientThumb
+											size={36}
+											category={ing.category}
+											imageUrl={ing.imageUrl}
+											className={linked?.has(i) ? "bg-card" : undefined}
+										/>
+										<span className="flex min-w-0 flex-1 flex-col">
+											<span className="text-body text-label-primary">{ingredientName(ing)}</span>
+											{ing.notes ? (
+												<span className="text-footnote text-label-secondary">{ing.notes}</span>
+											) : null}
+										</span>
+										<span className="tabular shrink-0 text-body font-semibold text-label-primary">
+											{amountText(ing, lens, scale)}
+										</span>
+									</li>
+								))}
+							</ul>
+						</div>
 					))}
-				</ul>
+				</div>
 			) : (
 				<p className="mt-md text-subtitle text-label-secondary">No ingredients listed</p>
 			)}

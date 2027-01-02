@@ -105,9 +105,12 @@ function foodOf(before: string, sentence: string, rest: string, uses: readonly A
 
 /** An amount of an ingredient the import weighed is weighed alike: ½ cup of its 1 cup, 125 g. */
 function asWeighed(amount: Amount, use: Amount | undefined): Amount {
-	const { amountCanonical, unitCanonical } = use ?? {}
+	const { amountCanonical, unitCanonical, weight } = use ?? {}
 	const [part, whole] = [smallest(amount), use && smallest(use)]
-	if (!amountCanonical || !unitCanonical || !part || part.unit !== whole?.unit) return amount
+	if (!part || part.unit !== whole?.unit) return amount
+	if (weight)
+		return { ...amount, weight: { ...weight, grams: (weight.grams * part.value) / whole.value } }
+	if (!amountCanonical || !unitCanonical) return amount
 	return { ...amount, unitCanonical, amountCanonical: (amountCanonical * part.value) / whole.value }
 }
 
