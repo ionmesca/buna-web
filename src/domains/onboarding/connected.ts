@@ -13,7 +13,8 @@ export interface ComeIn {
 
 /** The agent that is in, or null while none is. A site Buna knows proves whose agent it is. One
  *  without a known site counts for an agent Buna knows no site of. Any other counts only when it came while
- *  this was asked: they may have connected another one than they picked. */
+ *  this was asked: they may have connected another one than they picked. At a site that isn't the picked one's
+ *  it goes by its own name. */
 export function connectedAs(
 	{ key, name, mark }: PlanningAgent,
 	tokens: readonly ConnectedToken[],
@@ -23,7 +24,12 @@ export function connectedAs(
 	const picked = { name, mark: key === "buna" ? undefined : key }
 	if (tokens.some((token) => agentOf(token)?.mark === mark)) return picked
 	const came = tokens.find((token) => !before.includes(token.id))
-	return came ? (agentOf(came) ?? picked) : null
+	if (!came) return null
+	const isOther = mark !== undefined && came.provenHost !== null
+	return (
+		agentOf(came) ??
+		(isOther ? { name: came.label, mark: logoOf({ ...came, name: came.label }) } : picked)
+	)
 }
 
 /** Whose logo an agent goes by of which only the name is known, as it gave it itself: the one that every

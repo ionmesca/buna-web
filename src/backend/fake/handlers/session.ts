@@ -11,7 +11,7 @@
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
-import { callerId } from "./household"
+import { callerId, membersHere } from "./household"
 
 type Coded = { ok: true; [key: string]: unknown } | { ok: false; code: string; message: string }
 
@@ -204,6 +204,7 @@ export const sessionHandlers: FakeHandlers = {
 			name: user.name ?? null,
 			email: user.email ?? null,
 			image: user.image ?? null,
+			picture: membersHere(ctx.db).find((row) => row.userId === userId)?.picture ?? null,
 		}
 	},
 	"users:ensureMyHousehold": (ctx: FakeContext) => {

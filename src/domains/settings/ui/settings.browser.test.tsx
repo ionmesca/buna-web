@@ -665,7 +665,7 @@ describe("safety rules", () => {
 })
 
 describe("account and setup", () => {
-	test("the photo sign-in gave stands for the person, and their letter when it won't load", async () => {
+	test("the photo sign-in gave stands for the person, and their animal when it won't load", async () => {
 		const photo = (image: string) => ({
 			before: (w: ReturnType<typeof createSettingsWorld>) =>
 				w.fake.db.patch(w.seeded.userIds.ana, { image }),
@@ -676,8 +676,11 @@ describe("account and setup", () => {
 		await screen.unmount()
 
 		const broken = (await open("account", photo("data:image/png;base64,broken"))).screen
-		await expect.element(broken.getByText("A", { exact: true })).toBeVisible()
-		await vi.waitFor(() => expect(broken.container.querySelector("img")).toBeNull())
+		await vi.waitFor(() =>
+			expect(broken.container.querySelector("img")?.getAttribute("src")).toBe(
+				"/art/people/sheep.webp",
+			),
+		)
 	})
 
 	test.each([

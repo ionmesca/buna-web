@@ -10,6 +10,8 @@ export const memberSchema = z.looseObject({
 	name: z.nullish(z.string()),
 	email: z.nullish(z.string()),
 	image: z.nullish(z.string()),
+	/** Which of Buna's own pictures they go by without an image. */
+	picture: z.nullish(z.string()),
 	role: roleSchema,
 	joinedAt: z.optional(z.number()),
 })

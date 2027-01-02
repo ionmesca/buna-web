@@ -71,6 +71,7 @@ function Members({ household, members }: { household: Household; members: Member
 						<InviteList
 							invites={rows}
 							prepared={prepared.status === "ready" ? prepared.data : []}
+							taken={members.flatMap(({ picture }) => picture ?? [])}
 							now={now}
 						/>
 					)}

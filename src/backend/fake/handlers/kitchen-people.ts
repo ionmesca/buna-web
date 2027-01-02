@@ -8,14 +8,10 @@ import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
 import { recordChange } from "./change-log"
-import { callerId, userName } from "./household"
+import { callerId, membersHere, userName } from "./household"
 import { renameAssumed } from "./kitchen-assumed"
 import { noteClashes } from "./kitchen-clashes"
-
-/** In the order they are handed out: the next free one, never by a person's name or looks. */
-const ANIMALS = "sheep pig duck rabbit hen cow hedgehog snail squirrel toucan crab turtle".split(
-	" ",
-)
+import { freeAnimal } from "./member-pictures"
 
 export interface KitchenPerson {
 	key: string
@@ -98,10 +94,6 @@ export const withoutLines = (content: string, whose: Whose, all = false): string
 
 const rows = (ctx: FakeContext) => ctx.db.all("kitchenPeople")
 
-export function freeAnimal(taken: readonly string[]): string {
-	return ANIMALS.find((animal) => !taken.includes(animal)) ?? String(ANIMALS[taken.length % 12])
-}
-
 /** The signed-in person: the name on their own row, else the first word of their account's, which stays
  *  theirs to change in Settings. The notes may call them any of these. */
 export function meIn(ctx: FakeContext): { userId: string | null; name: string; is: Whose } {
@@ -145,11 +137,18 @@ export function peopleIn(ctx: FakeContext): KitchenPerson[] {
 		(name, index) =>
 			!me.is(name) && !household(name) && named.findIndex((each) => same(each, name)) === index,
 	)
-	const taken = rows(ctx).map((row) => String(row.picture))
+	const members = membersHere(ctx.db)
+	const taken = [...rows(ctx), ...members].map((row) => String(row.picture))
+	// A member keeps the picture they go by everywhere else.
+	const memberOf = (name: string, index: number) =>
+		members.find((row) =>
+			index === 0 ? row.userId === me.userId : same(String(row.displayName.split(" ")[0]), name),
+		)
 	return [me.name, ...others].map((name, index) => {
 		const row = rows(ctx).find((each) => same(String(each.name), name))
-		const picture = row ? String(row.picture) : freeAnimal(taken)
-		if (!row) taken.push(picture)
+		const own = row ?? memberOf(name, index)
+		const picture = own ? String(own.picture) : freeAnimal(taken)
+		if (!own) taken.push(picture)
 		return {
 			key: row ? String(row.key) : index === 0 ? YOU : `new-${name.toLowerCase()}`,
 			name,

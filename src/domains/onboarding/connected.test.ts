@@ -55,8 +55,16 @@ test("another one than they picked, connected while the page waits, is called by
 		name: "Claude Code",
 		mark: "claudeCode",
 	})
-	// Without a site Buna knows, it is the one they picked.
-	expect(connectedAs(agentOf("claude"), tokens(fromElsewhere), [])).toMatchObject({
+	// From a site that says nothing about it, it goes by what it calls itself; without any site, it is the
+	// one they picked.
+	const robot = { ...fromElsewhere, label: "Kitchen bot" }
+	expect(connectedAs(agentOf("claude"), tokens(robot), [])).toEqual({ name: "Kitchen bot" })
+	const cursor = { id: "t4", label: "Cursor", provenHost: "cursor.com" }
+	expect(connectedAs(agentOf("claude"), tokens(cursor), [])).toEqual({
+		name: "Cursor",
+		mark: "cursor",
+	})
+	expect(connectedAs(agentOf("claude"), tokens({ id: "t5", label: "My app" }), [])).toEqual({
 		name: "Claude",
 		mark: "claude",
 	})
