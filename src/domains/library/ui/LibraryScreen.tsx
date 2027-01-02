@@ -95,6 +95,7 @@ export function LibraryScreen(props: LibraryScreenProps) {
 		view: search.view ?? "grid",
 		onView: (view) => set({ view }),
 		cookie: cookie.button,
+		loading: library.status === "loading",
 	}
 	const tab: LibraryTab = search.tab ?? "yours"
 	const yours = tab === "yours"

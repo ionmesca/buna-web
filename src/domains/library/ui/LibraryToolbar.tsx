@@ -13,6 +13,9 @@ import { SurpriseMe, type SurpriseMeProps } from "./SurpriseMe"
 
 export type LibraryView = "grid" | "list"
 
+/** The ground of a button that is not there yet: still, as the search field beside it. */
+const PLACE = "size-(--touch-target) shrink-0 rounded-full bg-muted desktop:size-8"
+
 export interface LibrarySearchFieldProps {
 	query: string
 	onQuery(query: string): void
@@ -21,6 +24,8 @@ export interface LibrarySearchFieldProps {
 	onFilter(filter: LibraryFilter): void
 	/** Once there are enough recipes to pick from. */
 	cookie?: SurpriseMeProps
+	/** The recipes are on their way: the funnel and the cookie have their places already. */
+	loading?: boolean
 }
 
 export interface LibraryToolbarProps extends LibrarySearchFieldProps {
@@ -53,7 +58,7 @@ function useTyped(query: string, onQuery: (query: string) => void) {
 
 /** The search field, the door to the filters, and the cookie that picks from what they leave. */
 export function LibrarySearchField(props: LibrarySearchFieldProps & { className?: string }) {
-	const { facets, filter, onFilter, cookie, className } = props
+	const { facets, filter, onFilter, cookie, loading, className } = props
 	const [query, onQuery] = useTyped(props.query, props.onQuery)
 	return (
 		<>
@@ -88,7 +93,14 @@ export function LibrarySearchField(props: LibrarySearchFieldProps & { className?
 					/>
 				) : null}
 			</div>
-			<LibraryFilters facets={facets} filter={filter} onFilter={onFilter} />
+			{loading ? (
+				<>
+					<span aria-hidden className={PLACE} />
+					<span aria-hidden className={PLACE} />
+				</>
+			) : (
+				<LibraryFilters facets={facets} filter={filter} onFilter={onFilter} />
+			)}
 			{cookie ? <SurpriseMe {...cookie} /> : null}
 		</>
 	)
