@@ -6,6 +6,7 @@
 import type { FakeDb, FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { memberPictures } from "./member-pictures"
 
 /** The signed-in person, by the fake's convention. */
 export function callerId(db: FakeDb): string | null {
@@ -68,9 +69,17 @@ export const userName = (db: FakeDb, userId: unknown) => {
 }
 
 export function memberRows(db: FakeDb, householdId: string) {
-	return db
-		.all("householdMembers")
-		.filter((m) => m.householdId === householdId)
+	const members = db.all("householdMembers").filter((m) => m.householdId === householdId)
+	const joinedAt = (m: FakeDoc) => (m.joinedAt as number | undefined) ?? m._creationTime
+	const pictures = memberPictures(
+		db,
+		members.map((m) => ({
+			userId: m.userId,
+			name: userName(db, m.userId),
+			joinedAt: joinedAt(m),
+		})),
+	)
+	return members
 		.map((m) => {
 			const user = db.get(String(m.userId))
 			return {
@@ -80,9 +89,10 @@ export function memberRows(db: FakeDb, householdId: string) {
 				name: user?.name ?? null,
 				email: user?.email ?? null,
 				image: user?.image ?? null,
+				picture: pictures.get(m.userId) ?? null,
 				role: m.role,
 				isDefault: m.isDefault === true,
-				joinedAt: (m.joinedAt as number | undefined) ?? m._creationTime,
+				joinedAt: joinedAt(m),
 				inviteId: null,
 			}
 		})
@@ -91,6 +101,12 @@ export function memberRows(db: FakeDb, householdId: string) {
 				Number(b.role === "owner") - Number(a.role === "owner") ||
 				a.displayName.localeCompare(b.displayName),
 		)
+}
+
+/** The members of the household the caller is in now. */
+export function membersHere(db: FakeDb) {
+	const here = defaultMembership(db)?.householdId
+	return here ? memberRows(db, String(here)) : []
 }
 
 export function setDefault(db: FakeDb, userId: string, householdId: string) {

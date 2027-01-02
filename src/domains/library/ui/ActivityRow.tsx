@@ -39,7 +39,7 @@ function Face({ who, people }: { who: ActivityWho; people: ActivityPeople }) {
 				<Icon name="chat" size="sm" />
 			</span>
 		)
-	return <Avatar name={who.name ?? ""} photo={people.photoOf(who.userId)} size={40} />
+	return <Avatar name={who.name ?? ""} {...people.faceOf(who.userId)} size={40} />
 }
 
 const opens = (recipeId: string, beside: Beside | undefined) => ({

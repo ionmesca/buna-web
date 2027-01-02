@@ -11,6 +11,7 @@ export const currentUserSchema = z.pipe(
 			name: z.nullish(z.string()),
 			email: z.nullish(z.string()),
 			image: z.nullish(z.string()),
+			picture: z.nullish(z.string()),
 		}),
 	),
 	z.transform((user) =>
@@ -21,6 +22,8 @@ export const currentUserSchema = z.pipe(
 					email: user.email ?? null,
 					/** Their picture, on the sign-in provider's server; null when they have none. */
 					photo: user.image || null,
+					/** Which of Buna's own pictures they go by without one. */
+					picture: user.picture ?? null,
 				}
 			: null,
 	),

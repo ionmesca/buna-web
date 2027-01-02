@@ -86,7 +86,9 @@ export function MemberList({
 						<Row
 							key={member.userId}
 							menuFor={member.userId}
-							leading={<Avatar name={member.displayName} photo={member.image} />}
+							leading={
+								<Avatar name={member.displayName} photo={member.image} picture={member.picture} />
+							}
 							title={
 								<span className="block truncate font-medium">
 									{member.displayName}

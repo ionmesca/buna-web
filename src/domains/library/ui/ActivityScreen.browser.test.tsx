@@ -83,6 +83,15 @@ test("an agent goes by its logo where its site is proven, else by a face of its 
 	expect(picture("Salt")).toMatch(/\/face-\w+\.webp$/)
 })
 
+test("somebody without a photo goes by their animal, not by a letter", async () => {
+	const screen = await open(createLibraryApp())
+	const chris = line(screen, "Chris deleted the collection Sunday roasts")
+	await expect.element(chris).toBeVisible()
+	await expect
+		.poll(() => chris.element().querySelector("img")?.getAttribute("src"))
+		.toBe("/art/people/pig.webp")
+})
+
 test("Undo puts it back, says so in the line, and the keyboard stays there", async () => {
 	// With a moment on the way, as a real one has.
 	const app = createLibraryApp({ latencyMs: 120 })

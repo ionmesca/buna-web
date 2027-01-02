@@ -34,6 +34,7 @@ export function HouseholdFaces({ folded }: { folded: boolean }) {
 					key={member.userId}
 					name={member.displayName}
 					photo={member.image}
+					picture={member.picture}
 					size={26}
 					className="-ml-1.5 shadow-[0_0_0_2px_var(--color-bg-shell)] first:ml-0"
 				/>

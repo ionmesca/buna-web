@@ -2,6 +2,7 @@
 // ready waits under it for the same tap. Each pending link shows its last eight characters and how long it
 // has left, with Copy and Revoke. A member never sees any of this (the backend refuses them the list).
 import { type ActionResult, useRunAction } from "@/actions"
+import { freeAnimal } from "@/design-system/art/people"
 import { cn } from "@/design-system/cn"
 import { Avatar } from "@/design-system/components/Avatar"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -20,13 +21,20 @@ async function copyNewLink(result: ActionResult) {
 	await copyText(new URL(inviteUrl, location.origin).href, "Link copied")
 }
 
-function PreparedInvite({ invite }: { invite: PreparedInviteRow }) {
+/** The animal each will go by once they are in: the next ones that nobody here has. */
+function nextAnimals(count: number, taken: readonly string[]): string[] {
+	const all = [...taken]
+	for (let n = 0; n < count; n += 1) all.push(freeAnimal(all))
+	return all.slice(taken.length)
+}
+
+function PreparedInvite({ invite, picture }: { invite: PreparedInviteRow; picture?: string }) {
 	const confirm = useRunAction("confirm_prepared_invite")
 	const dismiss = useRunAction("dismiss_prepared_invite")
 	return (
 		<Row
 			wraps
-			leading={<Avatar name={invite.name} />}
+			leading={<Avatar name={invite.name} picture={picture} />}
 			title={invite.name}
 			detail={`Prepared by ${invite.preparedBy}${invite.preparedFor ? ` for ${invite.preparedFor}` : ""}`}
 			trailing={
@@ -115,19 +123,23 @@ export function ShoppingLink({ householdId }: { householdId: string }) {
 export function InviteList({
 	invites,
 	prepared = [],
+	taken = [],
 	now,
 }: {
 	invites: InviteRow[]
 	prepared?: PreparedInviteRow[]
+	/** The pictures the members go by. */
+	taken?: readonly string[]
 	now: number
 }) {
+	const animals = nextAnimals(prepared.length, taken)
 	return (
 		<>
 			<CreateInvite />
 			{prepared.length + invites.length > 0 ? (
 				<Group label="Invites" footer="Anyone with a link joins as a member.">
-					{prepared.map((invite) => (
-						<PreparedInvite key={invite.id} invite={invite} />
+					{prepared.map((invite, index) => (
+						<PreparedInvite key={invite.id} invite={invite} picture={animals[index]} />
 					))}
 					{invites.map((invite) => (
 						<InviteLine key={invite.token} invite={invite} now={now} />
