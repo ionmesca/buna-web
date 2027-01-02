@@ -157,6 +157,25 @@ describe("moving through the steps", () => {
 		await expect.element(page.getByRole("button", { name: "I cooked it" })).toBeVisible()
 	})
 
+	test("so does a step they scrolled to", async () => {
+		const { app } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes }))
+		const id = app.cook.recipes.pancakes
+		const steps = app.fake.db.get(id)?.steps as { text: string }[]
+		const current = page.getByRole("listitem", { name: /Current step/ })
+		const wheel = document.querySelector("section[data-steps]") as HTMLElement
+		const butter = page.getByText(/^Melt a little butter/).element()
+		const line = current.element().getBoundingClientRect().top
+		wheel.scrollTop += (butter.closest("li")?.getBoundingClientRect().top ?? 0) - line
+		await expect.element(counter()).toHaveTextContent("Step 4 of 5")
+		app.fake.db.patch(id, { steps: steps.filter((_, i) => i !== 1) })
+		app.fake.refresh()
+		await expect.element(page.getByText(/^Step \d of 4$/).first()).toBeVisible()
+		// The wheel measures itself anew after that, and must not take the cook back to the old number.
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		await expect.element(counter()).toHaveTextContent("Step 3 of 4")
+		await expect.element(current.getByText(/^Melt a little butter/)).toBeVisible()
+	})
+
 	test("opens on the step the address names, and a reload comes back to it", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
 		await expect.element(counter()).toHaveTextContent("Step 4 of 5")

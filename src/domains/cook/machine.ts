@@ -66,13 +66,14 @@ const clampStep = (step: number, count: number) =>
 
 /**
  * Where a step stands once the recipe was corrected, here or by somebody else: found by its words, and
- * one that was only reworded keeps its number. None when it was taken out.
+ * one that was only reworded keeps its number. None when it was taken out. No two steps share a place.
  */
 function stepNow(step: number, from: readonly string[], to: readonly string[]): number | undefined {
 	const words = from[step]
 	const nth = from.slice(0, step).filter((text) => text === words).length
 	const same = to.flatMap((text, i) => (text === words ? [i] : []))[nth]
-	return same ?? (from.length === to.length ? step : undefined)
+	const reworded = from.length === to.length && !from.includes(to[step] ?? "")
+	return same ?? (reworded ? step : undefined)
 }
 
 /** The cook goes on at the same step, its timers with their steps. */
@@ -81,10 +82,12 @@ function afterCorrection(
 	from: readonly string[],
 	to: readonly string[],
 ): CookState {
-	// A step that was taken out gives way to the one after it.
+	// A step that was taken out gives way to the one after it; in a recipe written anew the number holds.
 	let before = state.step
 	while (before >= 0 && stepNow(before, from, to) === undefined) before -= 1
-	const step = (stepNow(before, from, to) ?? -1) + (before === state.step ? 0 : 1)
+	const step = to.some((text) => from.includes(text))
+		? (stepNow(before, from, to) ?? -1) + (before === state.step ? 0 : 1)
+		: state.step
 	return {
 		...state,
 		step: clampStep(step, to.length),
@@ -94,7 +97,7 @@ function afterCorrection(
 			if (!t.id.startsWith(own)) return t
 			const stepIndex = stepNow(t.stepIndex, from, to)
 			// It runs on without its step.
-			if (stepIndex === undefined) return { ...t, id: `gone:${t.id}` }
+			if (stepIndex === undefined) return { ...t, id: `gone:${t.endsAt}:${t.id}` }
 			return { ...t, id: `${state.dishKey}/${stepIndex}:${t.id.slice(own.length)}`, stepIndex }
 		}),
 	}
