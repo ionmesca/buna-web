@@ -30,8 +30,7 @@ import { withdrawFromPurchase } from "./actions/withdraw"
 export type { ConfirmCopy } from "./actions/confirm-copy"
 export {
 	ASSISTANT_SECTIONS,
-	isSettingsSection,
-	movedSection,
+	settingsSectionAt,
 	settingsSectionBack,
 	settingsSectionTitle,
 } from "./actions/sections"
@@ -43,6 +42,9 @@ export const loadOwnAgent = () => import("./own-agent")
 
 /** Who lives here, for the foot of the sidebar: loaded once the page is idle. */
 export const loadHouseholdFaces = () => import("./ui/HouseholdFaces")
+
+/** One agent's steps to connect by hand, for the first session. */
+export { AgentSteps } from "./ui/AgentSteps"
 
 /** The Settings screen, loaded with its routes, which wrap it in the frame. */
 export { SettingsScreen } from "./ui/SettingsScreen"

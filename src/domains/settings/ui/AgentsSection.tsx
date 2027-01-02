@@ -5,7 +5,7 @@
 // one it is about.
 import { useLayoutEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
-import { useAssistant } from "@/backend"
+import { agentAddress, useAssistant } from "@/backend"
 import { useScreenContext } from "@/context"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { AgentTile } from "@/design-system/components/AgentLogo"
@@ -18,7 +18,7 @@ import { agentAt } from "@/lib/agent-sites"
 import { toNextStep } from "@/lib/focus-kept"
 import { SETTINGS_CONTEXT_KEY } from "../actions/confirm-copy"
 import type { KeySetup } from "../agent-setup"
-import { type ConnectedToken, useMcpAddress, useTokens } from "../data"
+import { type ConnectedToken, useTokens } from "../data"
 import { ConnectPanel, type SideCard } from "./ConnectPanel"
 import { Group, Row, TRAILING_ICON } from "./parts"
 import { Loaded } from "./states"
@@ -160,7 +160,7 @@ const LIST = "new"
 
 export function AgentsSection({ connect, onConnect, Card }: AgentsSectionProps) {
 	const tokens = useTokens()
-	const url = useMcpAddress()
+	const url = agentAddress()
 	const household = useHousehold()
 	const current = household.status === "ready" ? household.data : null
 	const rows = tokens.status === "ready" ? tokens.data : null

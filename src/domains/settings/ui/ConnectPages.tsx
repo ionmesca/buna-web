@@ -5,7 +5,6 @@
 import type { ReactNode } from "react"
 import { type AgentMark, AgentTile } from "@/design-system/components/AgentLogo"
 import { BunaTile } from "@/design-system/components/BunaMark"
-import { StepNumber } from "@/design-system/components/StepNumber"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import {
@@ -19,7 +18,7 @@ import {
 	type KeySetup,
 } from "../agent-setup"
 import { copyText } from "./copy"
-import { ROW_CHEVRON } from "./parts"
+import { ROW_CHEVRON, StepList } from "./parts"
 
 const MARK: Record<Exclude<AgentClient | KeyClient, "other">, AgentMark> = {
 	claudeAI: "claude",
@@ -159,14 +158,7 @@ export function Steps({ client, url }: { client: AgentClient; url: string }) {
 					</p>
 				) : null}
 			</div>
-			<ol className="flex flex-col gap-lg">
-				{steps.map((step, index) => (
-					<li key={step} className="flex gap-md text-body text-label-primary">
-						<StepNumber className="self-start">{index + 1}</StepNumber>
-						<span className="min-w-0 flex-1 text-pretty">{step}</span>
-					</li>
-				))}
-			</ol>
+			<StepList steps={steps} />
 			{shows ? (
 				<code className="block whitespace-pre-wrap rounded-row bg-muted px-md py-md font-mono text-label-primary text-subtitle select-text [overflow-wrap:anywhere]">
 					{shows}

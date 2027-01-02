@@ -136,13 +136,17 @@ export const pickableRecipeSchema = z.pipe(
 		imageUrl: text,
 		thumbUrl: text,
 		thumbSourceUrl: text,
+		cutoutUrl: text,
 		cuisine: text,
 		skillLevel: z.catch(z.optional(z.looseObject({ level: text })), undefined),
 		times,
+		timesMade: num,
 		lastMadeAt: num,
+		tags: z.catch(z.optional(z.array(z.string())), undefined),
+		_creationTime: num,
 		deletedAt: num,
 	}),
-	z.transform(smallPhoto),
+	z.transform((row) => ({ ...smallPhoto(row), photoUrl: row.imageUrl })),
 )
 export type PickableRecipe = z.output<typeof pickableRecipeSchema>
 

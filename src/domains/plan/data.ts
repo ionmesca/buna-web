@@ -23,6 +23,7 @@ import {
 } from "@/backend/schemas/plan"
 import { recipeQuery } from "@/domains/recipe"
 import { addDays, type Day, dayOf } from "@/lib/days"
+import { isLate, LATE_HOUR } from "./asked"
 import { recipeParam } from "./links"
 import {
 	canExtend,
@@ -36,8 +37,8 @@ import { type HistoryDay, historyDays, type PlanMeal, splitUpcoming } from "./ro
 /** History reaches this far back (the backend caps a history read at 45 days). */
 export const HISTORY_DAYS = 45
 
-/** The local day on the backend's clock; changes at local midnight. */
-export function useToday(): Day {
+/** What `read` makes of the backend's clock, read again at this local hour of every day. */
+function useAtHour<T extends string | boolean>(hour: number, read: (now: number) => T): T {
 	const { clock } = useBackend()
 	const subscribe = useCallback(
 		(notify: () => void) => {
@@ -45,7 +46,8 @@ export function useToday(): Day {
 			const arm = () => {
 				const now = clock.now()
 				const next = new Date(now)
-				next.setHours(24, 0, 0, 0)
+				next.setHours(hour, 0, 0, 0)
+				if (next.getTime() <= now) next.setDate(next.getDate() + 1)
 				cancel = clock.after(next.getTime() - now + 50, () => {
 					notify()
 					arm()
@@ -54,11 +56,17 @@ export function useToday(): Day {
 			arm()
 			return () => cancel()
 		},
-		[clock],
+		[clock, hour],
 	)
-	const read = () => dayOf(clock.now())
-	return useSyncExternalStore(subscribe, read, read)
+	const now = () => read(clock.now())
+	return useSyncExternalStore(subscribe, now, now)
 }
+
+/** The local day on the backend's clock; changes at local midnight. */
+export const useToday = (): Day => useAtHour(24, dayOf)
+
+/** Whether it is too late to ask for a dinner tonight. */
+export const useLate = (): boolean => useAtHour(LATE_HOUR, isLate)
 
 export function upcomingSpec(today: Day, days: number) {
 	return remembered(

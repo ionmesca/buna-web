@@ -3,11 +3,17 @@
 export interface KnownAgent {
 	name: string
 	mark: "claude" | "chatgpt" | "grok" | "claudeCode"
+	/** Where a new chat with it starts. */
+	opens?: string
 }
 
-const CLAUDE: KnownAgent = { name: "Claude", mark: "claude" }
-const CHATGPT: KnownAgent = { name: "ChatGPT", mark: "chatgpt" }
-const GROK: KnownAgent = { name: "Grok", mark: "grok" }
+const CLAUDE: KnownAgent = { name: "Claude", mark: "claude", opens: "https://claude.ai/new" }
+const CHATGPT: KnownAgent = {
+	name: "ChatGPT",
+	mark: "chatgpt",
+	opens: "https://chatgpt.com/",
+}
+const GROK: KnownAgent = { name: "Grok", mark: "grok", opens: "https://grok.com/" }
 const CLAUDE_CODE: KnownAgent = { name: "Claude Code", mark: "claudeCode" }
 
 const SITES: ReadonlyMap<string, KnownAgent> = new Map([

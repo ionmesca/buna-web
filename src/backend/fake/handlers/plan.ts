@@ -5,6 +5,7 @@
 // fixtures/household/plan.ts.
 import type { FakeDoc } from "../db"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { clashesOf } from "./kitchen-board"
 import { acceptAllergyClash, openClashes } from "./plan-allergy"
 import { clearCalendarRange } from "./plan-clear"
 import { moveCalendarSlots } from "./plan-move"
@@ -60,6 +61,22 @@ function hydrate(ctx: FakeContext, slot: FakeDoc) {
 
 const utcToday = (now: number) => new Date(now).toISOString().slice(0, 10)
 
+/** What comes onto the plan is looked at for what somebody here can't eat, as the backend does on every read. */
+function putOn(ctx: FakeContext, args: Parameters<typeof replaceSlot>[1]) {
+	const before = args.slotId ? ctx.db.get(args.slotId) : null
+	const known = new Set(before ? dishesOf(before).map((dish) => dish.dishId) : [])
+	const answer = replaceSlot(ctx, args)
+	const slot = "slotId" in answer ? ctx.db.get(answer.slotId) : null
+	if (!slot) return answer
+	const dishes = dishesOf(slot).map((dish) => {
+		const recipe = dish.recipeId && !known.has(dish.dishId) ? ctx.db.get(dish.recipeId) : null
+		const allergyClashes = recipe ? clashesOf(ctx, recipe) : []
+		return allergyClashes.length ? { ...dish, allergyClashes } : dish
+	})
+	ctx.db.patch(slot._id, { dishes })
+	return answer
+}
+
 export const planHandlers: FakeHandlers = {
 	"mealSlots:listUpcomingCalendar": (
 		ctx: FakeContext,
@@ -103,6 +120,6 @@ export const planHandlers: FakeHandlers = {
 	"mealSlots:swapSlotAlternative": swapSlotAlternative,
 	"mealSlots:deleteSlot": deleteSlot,
 	"mealSlots:clearCalendarRange": clearCalendarRange,
-	"mealSlots:replaceSlot": replaceSlot,
+	"mealSlots:replaceSlot": putOn,
 	"mealSlots:moveCalendarSlots": moveCalendarSlots,
 }
