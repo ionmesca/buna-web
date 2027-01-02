@@ -1,6 +1,7 @@
 // What the Library's URL holds (the route validates it): the tab, the view, the search, the filters, an
 // open sheet, the import under review. Defaults (grid, no query, no filter) stay out of it.
 import type { LibraryFilter } from "../browse"
+import { cuisineName } from "../cuisines"
 import { FOODS } from "../foods"
 
 export interface LibrarySearch {
@@ -24,7 +25,7 @@ const once = (values: string[] = []) => [...new Set(values)]
 /** The filter the URL describes. */
 export const filterOf = (search: LibrarySearch): LibraryFilter => ({
 	tags: once(search.tags),
-	cuisines: once(search.cuisines),
+	cuisines: once(search.cuisines?.map(cuisineName)),
 	// One time at a time: a long evening leaves out the short ones.
 	maxMinutes: (!search.evening && search.time) || [],
 	evening: search.evening,

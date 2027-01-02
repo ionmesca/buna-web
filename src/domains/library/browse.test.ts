@@ -88,6 +88,17 @@ describe("filtering the library", () => {
 		expect(titles({ cuisines: ["Indian", "Japanese"] })).toEqual(["Lentil curry", "Tuna steak"])
 	})
 
+	test("a cuisine written two ways is one choice, and finds both", () => {
+		const two = [
+			recipe({ title: "Gnocchi", cuisine: "Italian" }),
+			recipe({ title: "Aglio e olio", cuisine: "italian" }),
+			recipe({ title: "Toast", cuisine: " " }),
+		]
+		expect(filterFacets(two).cuisines).toEqual(["Italian"])
+		const found = visibleRecipes(two, "", { ...NO_FILTER, cuisines: ["Italian"] })
+		expect(found.map((r) => r.title)).toEqual(["Gnocchi", "Aglio e olio"])
+	})
+
 	test("an hour or more leaves the long ones", () => {
 		expect(titles({ evening: true })).toEqual(["Chicken pie"])
 		expect([NO_FILTER, { ...NO_FILTER, evening: true }].map(isNarrowed)).toEqual([false, true])

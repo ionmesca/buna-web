@@ -4,6 +4,7 @@
 // PlatePlaceholder.swift DishKind(commonestIn:) (b8cabf95).
 
 import { formatDuration } from "@/lib/duration"
+import { cuisineName } from "./cuisines"
 import { FOODS, type Food, isFoodName, isMadeOf } from "./foods"
 import type { Collection, LibraryRecipe } from "./types"
 
@@ -51,6 +52,7 @@ export interface LibraryFilter {
 	evening?: boolean
 	/** Ids of FOODS. */
 	foods: string[]
+	/** Names of cuisines (`cuisineName`). */
 	cuisines: string[]
 	tags: string[]
 }
@@ -71,7 +73,7 @@ export function matchesFilter(recipe: LibraryRecipe, filter: LibraryFilter): boo
 	if (maxMinutes.length && !(minutes !== undefined && minutes <= Math.max(...maxMinutes)))
 		return false
 	if (evening && !(minutes !== undefined && minutes >= EVENING_MINUTES)) return false
-	if (cuisines.length && !(cuisine && cuisines.includes(cuisine))) return false
+	if (cuisines.length && !(cuisine && cuisines.includes(cuisineName(cuisine)))) return false
 	return !foods.length || FOODS.some((food) => foods.includes(food.id) && isMadeOf(recipe, food))
 }
 
@@ -104,7 +106,7 @@ export function filterFacets(recipes: LibraryRecipe[]): Facets {
 		maxMinutes: TIME_LIMITS.filter((minutes) => finds({ maxMinutes: [minutes] })),
 		evening: finds({ evening: true }),
 		foods: FOODS.filter(({ id }) => finds({ foods: [id] })),
-		cuisines: sorted(live.flatMap((recipe) => recipe.cuisine ?? [])),
+		cuisines: sorted(live.flatMap(({ cuisine }) => (cuisine?.trim() ? cuisineName(cuisine) : []))),
 		tags: sorted(live.flatMap((recipe) => recipe.tags)).filter((tag) => !isFoodName(tag)),
 	}
 }

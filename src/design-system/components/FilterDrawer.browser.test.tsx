@@ -88,6 +88,51 @@ test("on the desktop the page behind stays in use: its list follows each choice"
 	expect(getComputedStyle(document.documentElement).overflowY).not.toBe("hidden")
 })
 
+const PICTURES: readonly FilterGroup<string>[] = [
+	{
+		title: "Main ingredient",
+		chips: true,
+		options: ["Eggs", "Beans and lentils", "Cheese"].map((label) => ({
+			id: label,
+			label,
+			mark: <svg data-mark="" className="size-full" />,
+		})),
+	},
+	{ title: "Tags", chips: true, options: [{ id: "quick", label: "quick" }] },
+]
+
+test.each([
+	["phone", 390, 844],
+	["desktop", 1280, 900],
+] as const)(
+	"%s: loose chips, their group's name and the title share one edge, and pictures stand in columns",
+	async (_, width, height) => {
+		await page.viewport(width, height)
+		await render(<Page groups={PICTURES} />)
+		await page.getByRole("button", { name: "Filters" }).click()
+		const sheet = page.getByRole("dialog", { name: "Filters" })
+		await expect.element(sheet).toBeVisible()
+		await expect.poll(() => sheet.element().getAnimations({ subtree: true }).length).toBe(0)
+		const box = (element: Element) => element.getBoundingClientRect()
+		const [eggs, beans, cheese, quick] = ["Eggs", "Beans and lentils", "Cheese", "quick"].map(
+			(name) => box(choice(name).element()),
+		)
+		const named = ["Filters", "Main ingredient", "Tags"].map((words) =>
+			box(sheet.getByText(words, { exact: true }).element()),
+		)
+		const left = Math.round(eggs?.left ?? 0)
+		expect([...named, cheese, quick].map((each) => Math.round(each?.left ?? 0))).toEqual(
+			Array(5).fill(left),
+		)
+		expect(beans?.top).toBe(eggs?.top)
+		expect(beans?.width).toBe(eggs?.width)
+		// What belongs together is nearer than what doesn't.
+		const inside = (cheese?.top ?? 0) - (eggs?.bottom ?? 0)
+		const between = (named[2]?.top ?? 0) - (cheese?.bottom ?? 0)
+		expect(between).toBeGreaterThanOrEqual(inside * 2)
+	},
+)
+
 test("arrow keys walk the choices and go round", async () => {
 	await page.viewport(1280, 900)
 	await render(<Page />)

@@ -8,34 +8,19 @@
 // many of them (the Library's).
 import { type KeyboardEvent, type MouseEvent, useRef } from "react"
 import { cn } from "../cn"
-import { Icon, type IconName } from "../icons/Icon"
+import { Icon } from "../icons/Icon"
 import { Button } from "../primitives/button"
 import {
 	Drawer,
 	DrawerContent,
-	DrawerGroup,
 	DrawerHeader,
 	DrawerTitle,
 	DrawerTrigger,
 } from "../primitives/drawer"
-import { Chip } from "./Chip"
+import { areLoose, FilterChoices, type FilterGroup } from "./FilterChoices"
 import { IconButton } from "./IconButton"
 
-export interface FilterOption<Id extends string> {
-	id: Id
-	label: string
-	/** What its row starts with; a chip has none. */
-	icon?: IconName
-	/** The Fill glyph, for a mark that is itself filled (Cooked). */
-	filled?: boolean
-}
-
-export interface FilterGroup<Id extends string> {
-	title: string
-	options: readonly FilterOption<Id>[]
-	/** A run of chips, however few. */
-	chips?: boolean
-}
+export type { FilterGroup, FilterOption } from "./FilterChoices"
 
 export interface FilterDrawerProps<Id extends string> {
 	/** Only what the page holds: a group without options is left out. */
@@ -46,9 +31,6 @@ export interface FilterDrawerProps<Id extends string> {
 	/** The funnel's own ground and size, where it stands in a row of filled controls. */
 	className?: string
 }
-
-/** More options than this in one group, and they are chips. */
-const MOST_ROWS = 8
 
 /** Letters typed closer together than this are one word (UI SDK's own menus wait as long), ms. */
 const ONE_WORD = 500
@@ -102,6 +84,7 @@ export function FilterDrawer<Id extends string>({
 }: FilterDrawerProps<Id>) {
 	const count = selected.length
 	const walk = useWalk()
+	const loose = areLoose(groups)
 	const clear = (event: MouseEvent<HTMLElement>) => {
 		// Clear leaves with the last choice, so focus goes back to the sheet it was on.
 		event.currentTarget.closest<HTMLElement>("[role=dialog]")?.focus()
@@ -124,7 +107,13 @@ export function FilterDrawer<Id extends string>({
 					/>
 				}
 			/>
-			<DrawerContent className="max-h-[66dvh] desktop:w-72" onKeyDown={walk}>
+			<DrawerContent
+				className={cn(
+					"max-h-[66dvh] desktop:w-72 desktop:max-h-[min(80dvh,var(--available-height))]",
+					loose && "[--sheet-inset:var(--spacing-xl)] desktop:w-[23.5rem]",
+				)}
+				onKeyDown={walk}
+			>
 				<DrawerHeader
 					trailing={
 						count > 0 ? (
@@ -139,76 +128,15 @@ export function FilterDrawer<Id extends string>({
 						) : null
 					}
 				>
-					<DrawerTitle className="flex items-center gap-sm desktop:min-h-8 desktop:pl-lg">
+					<DrawerTitle
+						className={cn("flex items-center gap-sm desktop:min-h-8", !loose && "desktop:pl-lg")}
+					>
 						<Icon name="filter" className="text-label-secondary" />
 						Filters
 					</DrawerTitle>
 				</DrawerHeader>
-				{groups.map(({ title, options, chips }) =>
-					options.length === 0 ? null : chips || options.length > MOST_ROWS ? (
-						<fieldset key={title} className="flex flex-col">
-							<legend className="px-lg pb-sm text-group-label text-label-secondary">{title}</legend>
-							<div className="flex flex-wrap gap-xs">
-								{options.map(({ id, label }) => (
-									<Chip key={id} selected={selected.includes(id)} onClick={() => onToggle(id)}>
-										{label}
-									</Chip>
-								))}
-							</div>
-						</fieldset>
-					) : (
-						<DrawerGroup key={title} label={title}>
-							{options.map((option) => (
-								<FilterRow
-									key={option.id}
-									option={option}
-									on={selected.includes(option.id)}
-									onToggle={() => onToggle(option.id)}
-								/>
-							))}
-						</DrawerGroup>
-					),
-				)}
+				<FilterChoices groups={groups} selected={selected} onToggle={onToggle} />
 			</DrawerContent>
 		</Drawer>
-	)
-}
-
-function FilterRow({
-	option,
-	on,
-	onToggle,
-}: {
-	option: FilterOption<string>
-	on: boolean
-	onToggle(): void
-}) {
-	return (
-		<Button
-			variant="row"
-			aria-pressed={on}
-			onClick={onToggle}
-			className={cn(
-				"justify-start gap-md desktop:py-sm desktop:text-body desktop:pointer-fine:min-h-9",
-				on && "bg-muted",
-			)}
-		>
-			{option.icon ? (
-				<Icon
-					name={option.icon}
-					active={option.filled}
-					size="lg"
-					className={on ? undefined : "text-label-secondary"}
-				/>
-			) : null}
-			<span className="min-w-0 truncate">{option.label}</span>
-			<Icon
-				name="check"
-				className={cn(
-					"ml-auto text-affirmative-ink transition-opacity duration-(--dur-color)",
-					!on && "opacity-0",
-				)}
-			/>
-		</Button>
 	)
 }
