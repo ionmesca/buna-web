@@ -40,9 +40,13 @@ export function noteAfter(ctx: FakeContext, rows: RunRows): void {
 	for (const row of rows) ctx.db.patch(row._id, { after: stateOf(ctx, row) })
 }
 
+/** Whether everything a run changed is still as it left it. */
+export const isUntouched = (ctx: FakeContext, rows: RunRows): boolean =>
+	rows.every((row) => row.after === stateOf(ctx, row))
+
 /** Refuses to undo a run when something it changed is different now. */
 export function checkUntouched(ctx: FakeContext, rows: RunRows): void {
-	if (rows.some((row) => row.after !== stateOf(ctx, row))) throw refusal("Someone changed it since")
+	if (!isUntouched(ctx, rows)) throw refusal("Someone changed it since")
 }
 
 /** Refuses an undo, once made, that left the plan wrong: a meal back where another one is planned now,

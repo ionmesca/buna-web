@@ -55,7 +55,14 @@ const lines = () =>
 const list = () => lines().map((l) => [l.name, l.amount, l.unit].filter(Boolean).join(" "))
 const line = (name: string) => lines().find((l) => l.name === name) as Line
 
-const DAL = ["200 g red lentils", "2 onions", "1 tbsp oil", "500 ml water", "Salt, to taste"]
+const DAL = [
+	"200 g red lentils",
+	"2 onions",
+	"1 tbsp oil",
+	"500 ml water",
+	"200 ml pasta cooking water",
+	"Salt, to taste",
+]
 
 describe("a planned meal", () => {
 	it("puts its groceries on the list once, without tap water and seasoning", () => {

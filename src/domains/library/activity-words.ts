@@ -119,5 +119,11 @@ export function activityWords(event: ActivityEvent, today: Day): ActivityWords {
 			return { before: `put ${things(event)} in the pantry` }
 		case "unstocked":
 			return { before: `took ${things(event)} out of the pantry` }
+		case "setUpKitchen":
+			return {
+				before: `set up the kitchen${event.count > 0 ? ` and planned ${meals(event)}` : ""}`,
+			}
+		case "changedHousehold":
+			return { before: `changed ${things(event)}` }
 	}
 }

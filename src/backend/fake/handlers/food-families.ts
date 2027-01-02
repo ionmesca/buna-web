@@ -23,7 +23,10 @@ const GLUTEN = list(
 const EGGS = list("egg, yolk, mayonnaise, mayo, aioli, meringue")
 const SOYA = list("soy, soya, soybean, tofu, edamame, miso, tempeh, tamari, gochujang, hoisin")
 const PORK = list(
-	"pork, bacon, ham, gammon, pancetta, prosciutto, chorizo, salami, lardon, guanciale, sausage",
+	"pork, bacon, ham, gammon, pancetta, prosciutto, chorizo, salami, lardon, lard, speck, nduja, pepperoni, guanciale, sausage, frankfurter",
+)
+const ALCOHOL = list(
+	"alcohol, wine, beer, ale, lager, cider, sherry, brandy, cognac, rum, vodka, whisky, whiskey, bourbon, marsala, vermouth, liqueur, mirin, sake",
 )
 const MEAT = [
 	...PORK,
@@ -50,13 +53,18 @@ const FAMILIES: Record<string, readonly string[]> = {
 	egg: EGGS,
 	gluten: GLUTEN,
 	wheat: GLUTEN,
+	coeliac: GLUTEN,
+	celiac: GLUTEN,
 	soy: SOYA,
 	soya: SOYA,
 	soybean: SOYA,
 	sesame: list("sesame, tahini, hummus, halva, za'atar"),
 	celery: list("celery, celeriac"),
-	sulphite: list("sulphite, wine"),
+	sulphite: list("sulphite, wine, wine vinegar, cider vinegar"),
 	pork: PORK,
+	alcohol: ALCOHOL,
+	halal: [...PORK, ...ALCOHOL, "gelatine", "gelatin"],
+	kosher: [...PORK, ...CRUSTACEANS, ...MOLLUSCS, "shellfish"],
 	meat: MEAT,
 	vegetarian: [...MEAT, ...SEA],
 	pescatarian: MEAT,
@@ -75,6 +83,7 @@ const NOT_IT: ReadonlyArray<[readonly string[], RegExp]> = [
 		GLUTEN,
 		/\b(?:(?:rice|corn|maize|gluten-free|almond|coconut|chickpea|gram|tapioca|potato|cassava|glass|starch) (?:flour|noodles?|tortillas?|pasta|bread))\b/giu,
 	],
+	[ALCOHOL, /\b(?:(?:wine|sherry|cider|beer) vinegar|(?:root|ginger) (?:beer|ale))\b/giu],
 	[EGGS, /\bvegan (?:mayonnaise|mayo|aioli|eggs?)\b/giu],
 	[FISH, /\bvegan (?:tuna|salmon|fish)\b/giu],
 ]

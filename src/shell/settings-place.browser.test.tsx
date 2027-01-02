@@ -49,7 +49,8 @@ test("Settings' menu has the rooms' place, and the way back leads to the page it
 	await expect
 		.element(menu.getByRole("link", { name: "You", exact: true }))
 		.toHaveAttribute("aria-current", "page")
-	await menu.getByRole("link", { name: "Food" }).click()
+	// With the one safety rule Buna suggests in the demo.
+	await menu.getByRole("link", { name: "Food 1" }).click()
 	await expect.poll(at).toBe("/settings/food")
 	await expect.element(page.getByRole("heading", { name: "Food", level: 1 })).toBeVisible()
 	await page.getByRole("button", { name: "Leave Settings" }).click()

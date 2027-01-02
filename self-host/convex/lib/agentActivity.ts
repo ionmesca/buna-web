@@ -9,7 +9,7 @@ import {
 	undoOf,
 } from "../../../src/backend/fake/handlers/library-activity"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
-import { checkPlan, checkUntouched, noteAfter, type RunRows } from "./agentUndo"
+import { checkPlan, checkUntouched, isUntouched, noteAfter, type RunRows } from "./agentUndo"
 
 /** Just under how long change records are kept: a line never offers an Undo that is gone. */
 const UNDO_MS = 29 * 86_400_000
@@ -21,6 +21,12 @@ export interface AgentChange {
 	told?: Told
 	/** It can't be taken back by Undo: cooking, which the counts remember. */
 	keeps?: true
+}
+
+/** The key a change was made with, by its name and its person. */
+export interface KeyOwner {
+	label: string
+	userId: string
 }
 
 interface Details {
@@ -43,15 +49,42 @@ export const isUndone = (row: FakeDoc) => detailsOf(row)?.undone === true
 export const canUndo = (row: FakeDoc, now: number) =>
 	!isUndone(row) && liveRunOf(row) !== undefined && now - Number(row.createdAt) < UNDO_MS
 
-/** Writes the line for one agent's run; `rows` are what it changed. */
+const rowsOfRun = (ctx: FakeContext, runId: string) =>
+	ctx.db.all("changeRows").filter((row) => row.runId === runId && !row.undone)
+
+/** How long a run may go on. Its line keeps its day, and Undo runs out a month after that. */
+const GOES_ON_MS = 3 * 86_400_000
+
+/** Whether a later call with the same key may go on with this run: Undo still takes it back whole. */
+export function continuable(ctx: FakeContext, runId: string, key: KeyOwner): boolean {
+	const line = agentLines(ctx).find((row) => liveRunOf(row) === runId)
+	return (
+		line !== undefined &&
+		!isUndone(line) &&
+		line.actor === key.label &&
+		line.userId === key.userId &&
+		ctx.now() - Number(line.createdAt) < GOES_ON_MS &&
+		isUntouched(ctx, rowsOfRun(ctx, runId))
+	)
+}
+
+/** Writes the line for one agent's run; `rows` are all it changed. A run that goes on keeps its line. */
 export function logAgentChange(
 	ctx: FakeContext,
-	by: { label: string; userId: string },
+	by: KeyOwner,
 	runId: string,
 	{ keeps, ...change }: AgentChange,
 	rows: RunRows,
+	continued = false,
 ): void {
 	noteAfter(ctx, rows)
+	if (continued) {
+		const line = agentLines(ctx).find((row) => liveRunOf(row) === runId)
+		if (line) {
+			ctx.db.patch(line._id, change)
+			return
+		}
+	}
 	ctx.db.insert("auditLog", {
 		...change,
 		actor: by.label,
@@ -80,13 +113,11 @@ function undoRun(ctx: FakeContext, args: { runId: string }) {
 		}
 	const line = agentLines(ctx).find((row) => liveRunOf(row) === args.runId)
 	if (!line) return undo()
-	const rowsOf = (runId: string) =>
-		ctx.db.all("changeRows").filter((row) => row.runId === runId && !row.undone)
-	checkUntouched(ctx, rowsOf(args.runId))
+	checkUntouched(ctx, rowsOfRun(ctx, args.runId))
 	const result = undo()
 	const inverse = result.receipt?.operationId
 	if (!inverse) return result
-	const rows = rowsOf(inverse)
+	const rows = rowsOfRun(ctx, inverse)
 	checkPlan(ctx, rows)
 	noteAfter(ctx, rows)
 	ctx.db.patch(line._id, {

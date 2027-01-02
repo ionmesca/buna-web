@@ -10,7 +10,12 @@ import { recordChange } from "./change-log"
 // right writes the people and safety documents through it. A row is made on first touch.
 const DOC_KINDS = ["safety", "people", "household", "now"] as const
 type DocKind = (typeof DOC_KINDS)[number]
-const DOC_CAPS: Record<DocKind, number> = { safety: 1000, people: 2500, household: 1500, now: 1000 }
+export const DOC_CAPS: Record<DocKind, number> = {
+	safety: 1000,
+	people: 2500,
+	household: 1500,
+	now: 1000,
+}
 const SAFETY_LINE = /^- (Household|[^:\s][^:]*): .+$/u
 
 type DocOperation =

@@ -90,3 +90,14 @@ test("up to three things by name, more by how many", () => {
 	expect(says("ticked", { names: ["Limes"] })).toBe("ticked off Limes")
 	expect(says("unstocked")).toBe("took something out of the pantry")
 })
+
+test("an agent that set the kitchen up, or changed what it knows of the household", () => {
+	const dinners = { mealType: "dinner" }
+	expect(says("setUpKitchen", { ...dinners, count: 0 })).toBe("set up the kitchen")
+	expect(says("setUpKitchen", { ...dinners, count: 3 })).toBe(
+		"set up the kitchen and planned 3 dinners",
+	)
+	expect(says("changedHousehold", { names: ["what somebody can't eat"] })).toBe(
+		"changed what somebody can't eat",
+	)
+})

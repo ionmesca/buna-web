@@ -9,6 +9,7 @@ import { householdInviteHandlers } from "../../../src/backend/fake/handlers/hous
 import { reversible, runIdFor } from "../../../src/backend/fake/handlers/shopping-shared"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
 import { agentActivityHandlers } from "./agentActivity"
+import { slugOfPhoto } from "./catalogAbout"
 import { ingredientRow } from "./ingredientLine"
 import { mealGroceryHandlers } from "./mealGroceries"
 import { type RecipeInput, recipeRow } from "./recipeInput"
@@ -59,9 +60,6 @@ function createRecipe(ctx: FakeContext, args: NewRecipe) {
 	return { success: true, id, slug, receipt: reversible(runId) }
 }
 
-/** What tells one of Buna's recipes: its photo's name is its own, and its name at heybuna.com. */
-const starterSlug = (imageUrl: unknown) =>
-	/^https:\/\/heybuna\.com\/catalog\/images\/\d+\/([a-z0-9-]+)\.webp$/.exec(String(imageUrl))?.[1]
 /** For a copy whose photo changed: the same title from the same place. */
 const titleKey = (row: Record<string, unknown>) =>
 	`${String(row.title).trim().toLowerCase()}\n${(row.source as { url?: string } | undefined)?.url ?? ""}`
@@ -69,11 +67,11 @@ const titleKey = (row: Record<string, unknown>) =>
 /** Adds those of Buna's recipes the household doesn't have yet, an archived one included. */
 export function addStarters(ctx: FakeContext, recipes: RecipeInput[]) {
 	const rows = ctx.db.all("recipes")
-	const have = new Set(rows.flatMap((row) => [titleKey(row), starterSlug(row.imageUrl)]))
+	const have = new Set(rows.flatMap((row) => [titleKey(row), slugOfPhoto(row.imageUrl)]))
 	const taken = slugsIn(ctx)
 	let added = 0
 	for (const recipe of recipes) {
-		const slug = starterSlug(recipe.imageUrl)
+		const slug = slugOfPhoto(recipe.imageUrl)
 		if (have.has(titleKey({ ...recipe })) || (slug && have.has(slug))) continue
 		insertRecipe(ctx, recipe, taken)
 		added += 1
@@ -87,12 +85,12 @@ export function addStarter(
 	recipes: RecipeInput[],
 	args: { slug: string; changeRunId?: string },
 ) {
-	const recipe = recipes.find((entry) => starterSlug(entry.imageUrl) === args.slug)
+	const recipe = recipes.find((entry) => slugOfPhoto(entry.imageUrl) === args.slug)
 	if (!recipe) throw fakeDomainError("not_found", "That recipe doesn't come with this Buna.")
 	const here = ctx.db
 		.all("recipes")
 		.find(
-			(row) => starterSlug(row.imageUrl) === args.slug || titleKey(row) === titleKey({ ...recipe }),
+			(row) => slugOfPhoto(row.imageUrl) === args.slug || titleKey(row) === titleKey({ ...recipe }),
 		)
 	if (!here) return createRecipe(ctx, { ...recipe, changeRunId: args.changeRunId })
 	if (here.deletedAt === undefined) return { success: true, id: here._id, slug: here.slug }
