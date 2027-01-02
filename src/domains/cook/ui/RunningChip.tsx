@@ -1,6 +1,6 @@
 // A started timer on the dock: what it is for over the time left, the b as its stopwatch, and Pause. The rest
 // of it opens its options; finished, it says "Done", pulses once if it ended in view, and clears on a tap.
-import { type MouseEvent, useEffect, useRef } from "react"
+import { useEffect, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { BunaStopwatch } from "@/design-system/components/BunaStopwatch"
 import { Icon } from "@/design-system/icons/Icon"
@@ -35,21 +35,6 @@ function Words({ name, children }: { name: string | undefined; children: string 
 	)
 }
 
-/** The second tap of a double tap comes within this. */
-const DOUBLE_TAP_MS = 500
-
-/** Pause comes up under the finger that pressed Start, so a second tap of that press is not for it. */
-function usePause({ timer, onPause, onResume }: ChipProps) {
-	const came = useRef(Number.POSITIVE_INFINITY)
-	useEffect(() => {
-		came.current = performance.now()
-	}, [])
-	return (event: MouseEvent) => {
-		if (timer.pausedAt !== undefined) onResume(timer.id)
-		else if (event.timeStamp - came.current > DOUBLE_TAP_MS) onPause(timer.id)
-	}
-}
-
 /** Where a timer of this dish was started. */
 export const timerPlace = (timer: CookTimer, { dishKey, steps }: TimerDockProps) => {
 	const step = timerStep(timer, dishKey)
@@ -66,12 +51,11 @@ type ChipProps = TimerDockProps & {
 }
 
 export function RunningChip(chip: ChipProps) {
-	const { timer, shown, now, desktop, pulse, onClear, open, setOpen } = chip
+	const { timer, shown, now, desktop, pulse, onClear, onPause, onResume, open, setOpen } = chip
 	const view = timerView(timer, now)
 	const place = timerPlace(timer, chip)
 	const name = `${timer.label} timer${place ? `, ${placeInWords(place)}` : ""}`
 	const ref = useRef<HTMLDivElement>(null)
-	const onPress = usePause(chip)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: one pulse per ending seen in view
 	useEffect(() => {
 		if (!pulse.ids.includes(timer.id) || prefersReducedMotion()) return
@@ -112,7 +96,7 @@ export function RunningChip(chip: ChipProps) {
 					<button
 						type="button"
 						aria-label={`${view.paused ? "Resume" : "Pause"} ${name}`}
-						onClick={onPress}
+						onClick={() => (view.paused ? onResume : onPause)(timer.id)}
 						className="group grid h-full shrink-0 place-items-center rounded-capsule pr-sm pl-sm desktop:pr-1.5"
 					>
 						<span className="grid size-12 desktop:size-9 place-items-center rounded-capsule bg-current/12 transition-colors duration-(--dur-press) group-hover:bg-current/20">

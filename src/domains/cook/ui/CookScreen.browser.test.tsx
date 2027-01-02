@@ -211,11 +211,12 @@ describe("timers", () => {
 		})
 		const clear = () => {
 			for (const chip of page.getByRole("button", { name: /^Start / }).elements()) {
-				const [words, start] = [...chip.children].map((part) => part.getBoundingClientRect())
-				const length = document.createRange()
-				length.selectNodeContents(chip.firstElementChild as Element)
-				expect(length.getBoundingClientRect().right).toBeLessThanOrEqual(start?.left ?? 0)
-				expect(words?.right).toBeLessThanOrEqual(start?.left ?? 0)
+				const start = chip.lastElementChild as Element
+				const words = document.createRange()
+				words.selectNodeContents(start.previousElementSibling as Element)
+				expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(
+					start.getBoundingClientRect().left,
+				)
 			}
 		}
 		await expect.poll(() => page.getByRole("button", { name: /^Start / }).elements().length).toBe(3)
@@ -225,24 +226,30 @@ describe("timers", () => {
 		clear()
 	})
 
-	test("a second tap on Start does not pause the timer; a press of its own does", async () => {
-		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
-		const start = page.getByRole("button", { name: /^Start Rest the batter/ }).element()
-		const { right, top, height } = start.getBoundingClientRect()
-		const tap = () =>
-			document
-				.elementFromPoint(right - 32, top + height / 2)
-				?.closest("button")
-				?.click()
-		tap()
-		const pause = page.getByRole("button", { name: /^Pause Rest the batter/ })
-		await expect.element(pause).toBeVisible()
-		tap()
-		await new Promise((resolve) => setTimeout(resolve, 600))
-		await expect.element(pause).toBeVisible()
-		await userEvent.click(pause)
-		await expect.element(page.getByRole("button", { name: /^Resume Rest the/ })).toBeVisible()
-	})
+	test.each([30, 200])(
+		"a second tap on Start after %i ms starts, pauses and opens nothing; a later press does",
+		async (gap) => {
+			await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
+			const start = page.getByRole("button", { name: /^Start Second side/ })
+			const { right, top, height } = start.element().getBoundingClientRect()
+			const at = { clientX: right - 32, clientY: top + height / 2 }
+			const tap = () =>
+				document
+					.elementFromPoint(at.clientX, at.clientY)
+					?.dispatchEvent(new MouseEvent("click", { ...at, detail: 1, bubbles: true }))
+			const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+			tap()
+			await wait(gap)
+			tap()
+			await wait(600)
+			await expect.element(page.getByRole("button", { name: /^Pause Second side/ })).toBeVisible()
+			const other = page.getByRole("button", { name: /^Start First side/ })
+			await expect.element(other).toBeVisible()
+			// The other one has moved under the finger, and a press of its own starts it.
+			tap()
+			await expect.element(page.getByRole("button", { name: /^Pause First side/ })).toBeVisible()
+		},
+	)
 
 	test("with reduced motion, two timers started back to back rest in their places at once", async () => {
 		await page.viewport(1440, 900)
@@ -535,7 +542,7 @@ describe("layers open from their controls", () => {
 	test("desktop: a running timer's menu stops it; ✕ puts the cook down, timers and all", async () => {
 		await page.viewport(1440, 900)
 		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
-		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
+		await userEvent.keyboard("t")
 		await userEvent.click(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
 		// Esc closes the options and leaves Cook where it is.
 		await userEvent.keyboard("{Escape}")

@@ -4,7 +4,7 @@
 // what it is for over the time left, wears the b as its stopwatch, and the rest of it opens Add 1 minute and
 // Stop timer; finished, it says "Done", pulses once if it ended in view, and clears on a tap.
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from "motion/react"
-import { type Ref, useState } from "react"
+import { type MouseEvent, type Ref, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { spring, useReducedMotion } from "@/design-system/motion"
@@ -25,6 +25,28 @@ const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(-
 
 const lengthOf = (timer: StepTimer) => formatDurationRange(timer.fromMinutes, timer.seconds / 60)
 
+/** The second tap of a double tap comes within this, and this near the first. */
+const DOUBLE_TAP = { ms: 500, px: 24 }
+
+/**
+ * A started timer moves to its running place, so another chip's Start, or its own Pause, comes up under the
+ * finger: a second tap of the same press is for none of them. A press by key has no place, and always counts.
+ */
+function useOneStart() {
+	const start = useRef<{ at: number; x: number; y: number } | null>(null)
+	return {
+		started({ detail, timeStamp: at, clientX: x, clientY: y }: MouseEvent) {
+			start.current = detail === 0 ? null : { at, x, y }
+		},
+		ignoreSecond(event: MouseEvent) {
+			if (!start.current || event.detail === 0) return
+			const { at, x, y } = start.current
+			const near = Math.hypot(event.clientX - x, event.clientY - y) < DOUBLE_TAP.px
+			if (near && event.timeStamp - at < DOUBLE_TAP.ms) event.stopPropagation()
+		},
+	}
+}
+
 interface StartChipProps {
 	timer: StepTimer
 	/** What it is for, when the step has more than one. */
@@ -33,7 +55,7 @@ interface StartChipProps {
 	first: boolean
 	tight: boolean
 	desktop: boolean
-	onStart(): void
+	onStart(event: MouseEvent): void
 }
 
 /** A waiting timer: its length, and Start, which is ▶ alone where there is no room for the word. */
@@ -81,6 +103,7 @@ export function TimerDock(props: TimerDockProps) {
 	const shown = shownTimerNames([...timers, ...startable].map((t) => t.label))
 	/** On a phone more than two stand two beside each other. */
 	const tight = !desktop && timers.length + startable.length > 2
+	const { started, ignoreSecond } = useOneStart()
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
 	return (
 		<MotionConfig
@@ -90,6 +113,7 @@ export function TimerDock(props: TimerDockProps) {
 			{timers.length || startable.length ? (
 				<ul
 					aria-label="Timers"
+					onClickCapture={ignoreSecond}
 					className={cn(
 						"relative grid min-w-0 max-w-full gap-sm desktop:flex desktop:flex-wrap desktop:gap-y-md",
 						tight && "grid-cols-2",
@@ -115,7 +139,10 @@ export function TimerDock(props: TimerDockProps) {
 									{...{ timer, tight, desktop }}
 									name={props.nameStartable ? shown.get(timer.label) : undefined}
 									first={i === 0}
-									onStart={() => props.onStart(timer)}
+									onStart={(event) => {
+										started(event)
+										props.onStart(timer)
+									}}
 								/>
 							</Slot>
 						))}
