@@ -17,7 +17,7 @@ import { join } from "node:path"
 import { deploymentVerdict, openDenylist, PREVIEW_DEPLOYMENT } from "./lib/denylist.ts"
 import { readDotenv } from "./lib/dotenv-peek.ts"
 import { repoRoot } from "./lib/repo.ts"
-import { answers, runsHere } from "./lib/self-host.ts"
+import { answers, pushCommand, runsHere } from "./lib/self-host.ts"
 
 const args = process.argv.slice(2)
 const prod = args.includes("--prod")
@@ -94,11 +94,16 @@ const asked = askedSite()
 refuseBunasOwn()
 
 const dotenv = readDotenv(join(repoRoot, ".env.local"))
-const here = !prod && runsHere(process.env.CONVEX_DEPLOYMENT ?? dotenv.CONVEX_DEPLOYMENT)
+const deployment = process.env.CONVEX_DEPLOYMENT || dotenv.CONVEX_DEPLOYMENT
+if (deployment && (process.env.CONVEX_SELF_HOSTED_URL || dotenv.CONVEX_SELF_HOSTED_URL))
+	die(
+		".env.local names two backends. To use your own server, remove its CONVEX_DEPLOYMENT line and run this again",
+	)
+const here = !prod && runsHere(deployment)
 // The CLI starts a stopped one for a moment for each command, but the upload needs it to stay.
 if (here && !(await answers(dotenv.VITE_CONVEX_URL)))
 	die(
-		"the backend on this computer isn't running. Start it with `npx convex dev` in another terminal, leave it running, and run this again",
+		`the backend on this computer doesn't answer at ${dotenv.VITE_CONVEX_URL || "any address (VITE_CONVEX_URL in .env.local is empty)"}. Start it with \`npx convex dev\` in another terminal, leave it running, and run this again`,
 	)
 
 console.log("1/4 Settings")
@@ -116,9 +121,10 @@ if (!secret.out) {
 }
 
 console.log("2/4 Functions")
-if (here) console.log("   `npx convex dev` keeps them up to date")
+const push = pushCommand(prod, deployment)
+if (!push)
+	console.log("   `npx convex dev` sends them: its last line should be `Convex functions ready!`")
 else {
-	const push = prod ? ["deploy", "-y"] : ["dev", "--once"]
 	const pushed = Bun.spawnSync(["npx", "convex", ...push], {
 		cwd: repoRoot,
 		stdout: "inherit",

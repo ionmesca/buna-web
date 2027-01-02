@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net"
 import { join } from "node:path"
 import { describe, expect, test } from "vitest"
 import { repoRoot } from "./lib/repo.ts"
-import { answers, reason, runsHere } from "./lib/self-host.ts"
+import { answers, pushCommand, reason, runsHere } from "./lib/self-host.ts"
 
 describe("the backend setup talks to", () => {
 	test("runs on this computer, or somewhere else", () => {
@@ -26,6 +26,13 @@ describe("the backend setup talks to", () => {
 	})
 })
 
+test("the functions are pushed, except beside the `npx convex dev` that already does it", () => {
+	expect(pushCommand(false, "anonymous:anonymous-buna-web")).toBeUndefined()
+	expect(pushCommand(false, "dev:happy-animal-123")).toEqual(["dev", "--once"])
+	expect(pushCommand(false, undefined)).toEqual(["dev", "--once"])
+	expect(pushCommand(true, "dev:happy-animal-123")).toEqual(["deploy", "-y"])
+})
+
 describe("why a call failed", () => {
 	test("is what the backend said, not where in the code", () => {
 		const said = [
@@ -34,6 +41,9 @@ describe("why a call failed", () => {
 			'Uncaught ConvexError: {"code":"unclaimed","message":"This Buna has no owner."}',
 			"    at ownersWorld (../self-host/convex/tools.ts:19:3)",
 			"    at async retrying (../self-host/convex/lib/world.ts:63:11)",
+			"",
+			"",
+			"  Called by client",
 		].join("\n")
 		expect(reason(said)).toBe("This Buna has no owner.")
 	})
