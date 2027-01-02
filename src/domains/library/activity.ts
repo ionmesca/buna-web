@@ -35,6 +35,7 @@ const inOneGo = (newer: ActivityEvent, older: ActivityEvent): boolean =>
 	newer.who.kind === older.who.kind &&
 	newer.who.userId === older.who.userId &&
 	newer.who.name === older.who.name &&
+	newer.who.mark === older.who.mark &&
 	newer.collection === older.collection &&
 	newer.reason === older.reason &&
 	!newer.undo &&

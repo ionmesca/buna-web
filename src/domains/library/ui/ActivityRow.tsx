@@ -3,7 +3,7 @@
 // on what was deleted, for as long as the backend says it can be taken back.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
-import { AgentTile } from "@/design-system/components/AgentLogo"
+import { AgentTile } from "@/design-system/components/AgentTile"
 import { Avatar } from "@/design-system/components/Avatar"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
@@ -29,13 +29,13 @@ export interface ActivityRowProps {
 	beside?: Beside
 }
 
-/** An app goes by the first letter of what it calls itself, and Buna by the sign of Ask Buna: never the b
- *  beside its own name. */
+/** An agent goes by its logo or its face, and Buna by the sign of Ask Buna: never the b beside its own
+ *  name. */
 function Face({ who, people }: { who: ActivityWho; people: ActivityPeople }) {
-	if (who.kind === "app") return <AgentTile name={whoName(who, undefined)} />
+	if (who.kind === "app") return <AgentTile mark={who.mark} name={whoName(who, undefined)} />
 	if (who.kind === "buna")
 		return (
-			<span className="grid size-10 shrink-0 place-items-center rounded-chip bg-card text-label-primary shadow-hairline">
+			<span className="grid size-10 shrink-0 place-items-center rounded-[25%] bg-card text-label-primary shadow-hairline">
 				<Icon name="chat" size="sm" />
 			</span>
 		)

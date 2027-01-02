@@ -3,10 +3,11 @@
 // screen. A self-hosted Buna without the assistant has no such sign-in: there an agent connects with a key,
 // made in the sheet its row opens (TokenDialog).
 import type { ReactNode } from "react"
-import { type AgentMark, AgentTile } from "@/design-system/components/AgentLogo"
+import { AgentTile } from "@/design-system/components/AgentTile"
 import { BunaTile } from "@/design-system/components/BunaMark"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
+import type { AgentMark } from "@/lib/agent-sites"
 import {
 	AGENT_CLIENTS,
 	type AgentClient,
@@ -151,7 +152,7 @@ export function Steps({ client, url }: { client: AgentClient; url: string }) {
 	return (
 		<div className="flex flex-col gap-xl">
 			<div className="flex flex-col items-center gap-md pt-md text-center">
-				<AgentTile mark={MARK[client]} name={title} size="large" />
+				<AgentTile mark={MARK[client]} name={title} size={72} />
 				{setup.kind === "steps" && agent?.subtitle ? (
 					<p className="max-w-[34ch] text-balance text-footnote text-label-secondary">
 						{agent.subtitle}
@@ -208,7 +209,7 @@ export function Connected({
 					size="lg"
 					className="text-status-success transition-[scale,opacity] duration-(--dur-color) ease-out starting:scale-50 starting:opacity-0"
 				/>
-				<AgentTile mark={same && client ? MARK[client] : undefined} name={label} size="large" />
+				<AgentTile mark={same && client ? MARK[client] : undefined} name={label} size={72} />
 			</span>
 			<p className="text-balance text-heading text-label-primary wrap-anywhere">
 				{label} is connected

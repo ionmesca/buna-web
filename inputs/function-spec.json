@@ -323,6 +323,19 @@
                           },
                           "optional": true
                         },
+                        "onThisComputer": {
+                          "fieldType": {
+                            "type": "literal",
+                            "value": true
+                          },
+                          "optional": true
+                        },
+                        "provenHost": {
+                          "fieldType": {
+                            "type": "string"
+                          },
+                          "optional": true
+                        },
                         "userId": {
                           "fieldType": {
                             "type": "string"

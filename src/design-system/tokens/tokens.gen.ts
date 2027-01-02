@@ -533,16 +533,6 @@ export const colors = {
 			"alpha": 1
 		}
 	},
-	"agent-claude": {
-		"light": {
-			"hex": "#D97757",
-			"alpha": 1
-		},
-		"dark": {
-			"hex": "#D97757",
-			"alpha": 1
-		}
-	},
 	"bg-shell": {
 		"light": {
 			"hex": "#F2EDE5",

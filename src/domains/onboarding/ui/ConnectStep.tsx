@@ -7,7 +7,7 @@ import { writeClipboard } from "@/lib/copy-text"
 import type { PlanningAgent } from "../agents"
 import { firstMessage } from "../agents"
 import type { Kitchen } from "../data"
-import { AgentLogo } from "./AgentLogo"
+import { AgentFace } from "./AgentFace"
 import { Says } from "./Film"
 import { Failure, Frame, MainButton, MainLink, QuietButton, QuietRow } from "./Frame"
 import { PeopleRow } from "./PeopleRow"
@@ -25,7 +25,7 @@ function Note({ agent, message, sent }: { agent: PlanningAgent; message: string;
 				<Says long>{message}</Says>
 			</div>
 			<div className="flex items-center gap-md pl-1.5">
-				<AgentLogo agent={agent.key} name={agent.name} size={44} />
+				<AgentFace agent={agent.key} name={agent.name} size={44} />
 				{sent ? (
 					<span
 						aria-hidden="true"
@@ -137,7 +137,7 @@ function Connected(props: ConnectStepProps & { connected: string }) {
 			picture={
 				<div className={`${PANEL} items-center justify-center`}>
 					<span className="ob-pop">
-						<AgentLogo agent={agent.key} name={connected} size={96} />
+						<AgentFace agent={agent.key} name={connected} size={96} />
 					</span>
 				</div>
 			}

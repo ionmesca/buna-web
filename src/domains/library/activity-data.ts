@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef } from "react"
 import { api, type Paged, type PagedSpec, useKeptPages } from "@/backend"
 import { activityEventSchema, activityPageSchema } from "@/backend/schemas/activity"
+import { logoOf } from "@/lib/agent-sites"
 import { type ActivityTab, inTab } from "./activity"
 import type { ActivityEvent } from "./types"
 
@@ -17,7 +18,12 @@ export function readActivityPage(raw: unknown): { items: ActivityEvent[]; cursor
 		return [
 			{
 				...{ id, at, what, count, names },
-				who: { kind: who.kind, name: present(who.name), userId: present(who.userId) },
+				who: {
+					kind: who.kind,
+					name: present(who.name),
+					userId: present(who.userId),
+					mark: who.kind === "app" ? logoOf(who) : undefined,
+				},
 				dishes: event.dishes.map(({ recipeId, title, thumbUrl, imageUrl }) => ({
 					recipeId: present(recipeId),
 					title,

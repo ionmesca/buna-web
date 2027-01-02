@@ -10,7 +10,7 @@ type X<A extends Args, R> = FunctionReference<"action", "public", A, R>
 
 export interface Api {
 	activityEvents: {
-		list: Q<{ cursor?: string; householdId?: string }, { cursor?: string; hasMore: boolean; items: Array<{ at: number; collection?: string; count: number; date?: string; dishes: Array<{ imageUrl?: string; recipeId?: string; thumbUrl?: string; title: string }>; id: string; mealType?: string; names: Array<string>; reason?: string; undo?: { runId: string; state: "can" | "done" }; was?: string; what: "planned" | "swapped" | "moved" | "cleared" | "confirmed" | "skipped" | "cooked" | "loved" | "saved" | "edited" | "deletedRecipe" | "filed" | "createdCollection" | "deletedCollection" | "listed" | "stocked"; who: { kind: "member" | "someone" | "buna" | "app"; name?: string; userId?: string } }> }>
+		list: Q<{ cursor?: string; householdId?: string }, { cursor?: string; hasMore: boolean; items: Array<{ at: number; collection?: string; count: number; date?: string; dishes: Array<{ imageUrl?: string; recipeId?: string; thumbUrl?: string; title: string }>; id: string; mealType?: string; names: Array<string>; reason?: string; undo?: { runId: string; state: "can" | "done" }; was?: string; what: "planned" | "swapped" | "moved" | "cleared" | "confirmed" | "skipped" | "cooked" | "loved" | "saved" | "edited" | "deletedRecipe" | "filed" | "createdCollection" | "deletedCollection" | "listed" | "stocked"; who: { kind: "member" | "someone" | "buna" | "app"; name?: string; onThisComputer?: true; provenHost?: string; userId?: string } }> }>
 	}
 	activityFeed: {
 		getHouseholdActivity: Q<{ actor?: string; before?: number; cursor?: string; householdId?: string; limit?: number }, unknown>

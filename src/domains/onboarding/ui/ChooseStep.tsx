@@ -11,7 +11,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { formatDuration } from "@/lib/duration"
 import type { Board, BoardDish } from "../data"
 import { clashText } from "../rules"
-import { AgentLogo } from "./AgentLogo"
+import { AgentFace } from "./AgentFace"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 import { type Habit, Habits } from "./Habits"
 import type { SaveTyped } from "./SomethingElse"
@@ -75,7 +75,7 @@ function Dish({
 				</span>
 			) : dish.plannedBy ? (
 				<span className="mt-0.5 flex items-center gap-xs text-subtitle text-label-secondary">
-					<AgentLogo agent={dish.plannedBy.key} name={dish.plannedBy.name} size={18} />
+					<AgentFace agent={dish.plannedBy.key} name={dish.plannedBy.name} size={18} />
 					You planned it
 				</span>
 			) : time ? (

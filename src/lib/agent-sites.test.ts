@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { agentAt } from "./agent-sites"
+import { agentAt, logoOf } from "./agent-sites"
 
 test.each([
 	["claude.ai", "claude"],
@@ -7,6 +7,10 @@ test.each([
 	["chatgpt.com", "chatgpt"],
 	["grok.com", "grok"],
 	["x.ai", "grok"],
+	["www.perplexity.ai", "perplexity"],
+	["callback.mistral.ai", "mistral"],
+	["manus.im", "manus"],
+	["www.cursor.com", "cursor"],
 ])("%s is known", (host, mark) => {
 	expect(agentAt(host)?.mark).toBe(mark)
 })
@@ -28,4 +32,39 @@ test.each([
 	undefined,
 ])("%s is nobody's", (host) => {
 	expect(agentAt(host)).toBeUndefined()
+})
+
+const HOME = { onThisComputer: true }
+
+test.each([
+	[
+		"a proven site, whatever it calls itself",
+		{ name: "My helper", provenHost: "chatgpt.com" },
+		"chatgpt",
+	],
+	[
+		"Claude Code, by its maker's site",
+		{ name: "Anything", provenHost: "claude.ai", ...HOME },
+		"claudeCode",
+	],
+	["a program at home, by its name", { name: "Codex", ...HOME }, "codex"],
+	["the second of its name", { name: "Hermes 2", ...HOME }, "hermes"],
+	[
+		"Gemini, which signs in where all of Google does",
+		{ name: "Google", provenHost: "oauth-redirect.googleusercontent.com" },
+		"gemini",
+	],
+])("a connected agent's logo: %s", (_why, agent, mark) => {
+	expect(logoOf(agent)).toBe(mark)
+})
+
+test.each([
+	["only calls itself so", { name: "Claude" }],
+	["a site that borrows a program's name", { name: "Codex", provenHost: "evil.example" }],
+	["a site whose program runs at home", { name: "Codex", provenHost: "evil.example", ...HOME }],
+	["another name that only begins the same", { name: "Goosebumps", ...HOME }],
+	["a chat app's name at home", { name: "ChatGPT", ...HOME }],
+	["without a name", HOME],
+])("no logo: %s", (_why, agent) => {
+	expect(logoOf(agent)).toBeUndefined()
 })

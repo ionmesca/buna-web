@@ -5,7 +5,7 @@
 import { api, querySpec, useAssistant, useBackendQuery } from "@/backend"
 import { agentOf, connectedTokensSchema, planningAgent } from "@/backend/schemas/settings"
 import { cn } from "@/design-system/cn"
-import { AgentLogo } from "@/design-system/components/AgentLogo"
+import { AgentTile } from "@/design-system/components/AgentTile"
 import { Button } from "@/design-system/primitives/button"
 import { useKitchen } from "@/domains/onboarding"
 import { useAsking } from "./ask/asking"
@@ -59,7 +59,7 @@ export function PlanAhead({
 				!planner && "invisible",
 			)}
 		>
-			{planner?.mark ? <AgentLogo mark={planner.mark} className="size-5" /> : null}
+			{planner?.mark ? <AgentTile mark={planner.mark} name="" size={22} /> : null}
 			{planner?.words ?? "Plan ahead"}
 		</Button>
 	)

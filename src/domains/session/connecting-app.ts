@@ -3,8 +3,7 @@
 // there. So the name and logo come from Buna's own list (lib/agent-sites.ts), matched on that address,
 // and an app that calls itself "ChatGPT" from anywhere else gets neither.
 import type { AppPreview } from "@/backend/schemas/approval"
-import type { AgentMark } from "@/design-system/components/AgentLogo"
-import { agentAt } from "@/lib/agent-sites"
+import { type AgentMark, agentAt } from "@/lib/agent-sites"
 
 export interface ConnectingApp {
 	/** Its name, or nothing when only the app itself vouches for it. */
