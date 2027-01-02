@@ -1,8 +1,8 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
-import { CookScreen, cookPath, mealFromSearch } from "@/domains/cook"
+import { CookScreen, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
-import { backBeside } from "@/shell/router-port"
+import { leaveCook } from "@/shell/router-port"
 import { useStillHere } from "@/shell/still-here"
 
 // /recipes/$recipeId/cook?slot=&dish=&servings=&step= (S7). `slot`/`dish` name the planned dish
@@ -20,33 +20,40 @@ export const Route = createFileRoute("/recipes/$recipeId/cook")({
 	component: CookRoute,
 })
 
+/** The address of another dish, or of Done: the step and the amounts were this dish's. */
+const withoutStep = <T extends z.infer<typeof search>>({ step, servings, ...rest }: T) => rest
+
 function CookRoute() {
 	const { recipeId } = Route.useParams()
-	const { slot, dish, servings, step } = Route.useSearch()
-	const navigate = useNavigate()
-	// Cook stays drawn while the page after it loads: a step moved then must not call it back.
-	const here = useStillHere(Route.id)
+	const { slot, dish, ...at } = Route.useSearch()
+	const navigate = Route.useNavigate()
+	// A page being left stays drawn, and a cook can be written after it was put down: neither may call the person
+	// back. A planned dish is told by its meal (the address names its recipe in two ways); `prev` keeps Ask Buna open.
+	const here = useStillHere(Route.id, { slot, dish, ...(!dish && { recipeId }) })
+	const go: typeof navigate = async (to) =>
+		here() ? navigate({ ...to, replace: true, resetScroll: false }) : undefined
 	const meal = mealFromSearch({ slot, dish })
-	const go = (href: string) => void navigate({ href, replace: true, resetScroll: false })
 	return (
 		<CookScreen
 			recipeId={recipeId}
 			meal={meal}
-			step={step}
-			servings={servings}
-			onStepChange={(next) => {
-				if (here()) go(cookPath(recipeId, { meal, servings, step: next > 1 ? next : undefined }))
+			{...at}
+			onStepChange={(n) => go({ search: (prev) => ({ ...prev, step: n > 1 ? n : undefined }) })}
+			onClose={(how) => {
+				if (here() && !leaveCook(how)) void go({ href: recipePath(recipeId, meal, at.servings) })
 			}}
-			onClose={() => {
-				if (here()) backBeside() || go(recipePath(recipeId, meal, servings))
-			}}
-			onDone={() => go(cookPath(recipeId, { meal, done: true }))}
+			onDone={(planned) =>
+				go({
+					to: "/recipes/$recipeId/done",
+					params: { recipeId },
+					search: (at) => withoutStep(planned ? at : { ...at, slot: undefined, dish: undefined }),
+				})
+			}
 			onNextDish={(next) =>
-				go(
-					cookPath(next.recipeId, {
-						meal: slot ? { slotId: slot, dishId: next.dishId } : undefined,
-					}),
-				)
+				go({
+					params: { recipeId: next.recipeId },
+					search: (prev) => ({ ...withoutStep(prev), dish: slot && next.dishId }),
+				})
 			}
 		/>
 	)

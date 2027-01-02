@@ -17,6 +17,8 @@ export const libraryRecipeSchema = z.looseObject({
 	/** A small copy of imageUrl for grids and lists (backend recipeThumbs.ts), when one exists. */
 	thumbUrl: optionalString,
 	cuisine: optionalString,
+	/** What it is mainly made of; a backend from before Dec 2026 leaves it out. */
+	primaryProtein: optionalString,
 	times: z.nullish(
 		z.looseObject({ prep: optionalNumber, cook: optionalNumber, total: optionalNumber }),
 	),
@@ -191,25 +193,3 @@ export const createJobResultSchema = z.union([
 ])
 
 export type CreateJobResult = z.output<typeof createJobResultSchema>
-
-/** One `activityFeed:getHouseholdActivity` row (the audit log and cook log, merged newest first). */
-export const activityRowSchema = z.looseObject({
-	id: optionalString,
-	actor: optionalString,
-	summary: optionalString,
-	entityType: optionalString,
-	entityId: optionalString,
-	createdAt: optionalNumber,
-	reason: optionalString,
-	runId: optionalString,
-	canRestore: z.nullish(z.boolean()),
-	/** On a line a person's own agent left in a self-hosted Buna: whether Undo still can, or did. */
-	undo: z.catch(z.optional(z.enum(["can", "done", "gone"])), undefined),
-})
-
-/** A page of the activity feed; rows are checked one by one, so an odd row costs only itself. */
-export const activityPageSchema = z.looseObject({
-	items: z.array(z.unknown()),
-	hasMore: z.nullish(z.boolean()),
-	cursor: optionalString,
-})

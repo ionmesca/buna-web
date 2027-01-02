@@ -115,7 +115,7 @@ function Body({ shareToken }: { shareToken: string }) {
 								<SharedRow
 									key={row.key}
 									row={row}
-									amount={amountText(row.amount, lens)}
+									amount={amountText(row.amounts, lens)}
 									onTick={() =>
 										void tick.run({
 											shareToken,

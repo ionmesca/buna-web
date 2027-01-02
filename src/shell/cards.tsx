@@ -14,20 +14,28 @@ interface Table {
 	page: HTMLElement | null
 	/** Where the card beside it is drawn. */
 	beside: HTMLElement | null
+	/** Where the pill of a cook that was put down is drawn (CookPill.tsx). */
+	pill: HTMLElement | null
+	/** Where a page's own menu is drawn in the sidebar, in the rooms' place (InSidebar.tsx). */
+	menu: HTMLElement | null
 }
 
-const TableContext = createContext<Table>({ page: null, beside: null })
+const TableContext = createContext<Table>({ page: null, beside: null, pill: null, menu: null })
 const PlacesContext = createContext<{
 	page(node: HTMLElement | null): void
 	beside(node: HTMLElement | null): void
+	pill(node: HTMLElement | null): void
+	menu(node: HTMLElement | null): void
 } | null>(null)
 
 /** Above the frame and the kept screens: the frame lays the table, and a screen finds its place there. */
 export function TableHome({ children }: { children: ReactNode }) {
 	const [page, setPage] = useState<HTMLElement | null>(null)
 	const [beside, setBeside] = useState<HTMLElement | null>(null)
-	const table = useMemo(() => ({ page, beside }), [page, beside])
-	const [places] = useState({ page: setPage, beside: setBeside })
+	const [pill, setPill] = useState<HTMLElement | null>(null)
+	const [menu, setMenu] = useState<HTMLElement | null>(null)
+	const table = useMemo(() => ({ page, beside, pill, menu }), [page, beside, pill, menu])
+	const [places] = useState({ page: setPage, beside: setBeside, pill: setPill, menu: setMenu })
 	return (
 		<PlacesContext.Provider value={places}>
 			<TableContext.Provider value={table}>{children}</TableContext.Provider>
@@ -36,6 +44,12 @@ export function TableHome({ children }: { children: ReactNode }) {
 }
 
 export const useTable = () => useContext(TableContext)
+
+/** On the desktop in the strip under the cards, on a phone over the bar. */
+export const PillPlace = () => <div ref={useContext(PlacesContext)?.pill} className="contents" />
+
+/** In the sidebar, where the rooms stand otherwise. */
+export const MenuPlace = () => <div ref={useContext(PlacesContext)?.menu} className="contents" />
 
 /** The page's card with the place beside it. */
 export function Cards({
@@ -60,13 +74,14 @@ export function Cards({
 	)
 }
 
-/** The strip of table under the cards: Ask Buna, right under where it opens. */
+/** The strip of table under the cards: a cook that was put down, and Ask Buna, right under where it opens. */
 export function UnderTheCards({ pathname }: { pathname: string }) {
 	const open = useAskOpen()
 	const { run } = useRunAction("open_ask")
 	const chat = placeOf(pathname).room === "chat"
 	return (
-		<footer className="flex h-(--content-bottom) shrink-0 items-center pb-[env(safe-area-inset-bottom)] justify-end">
+		<footer className="flex h-(--content-bottom) shrink-0 items-center justify-end gap-xs pb-[env(safe-area-inset-bottom)]">
+			<PillPlace />
 			{useAssistant() ? (
 				<button
 					type="button"

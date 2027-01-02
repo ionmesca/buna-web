@@ -41,7 +41,9 @@ test("by recipe, limes sit under both meals with each meal's amount, hand-added 
 		ADDED_BY_YOU,
 	])
 	const limes = sections.flatMap((s) =>
-		s.rows.filter((r) => r.line.name === "Limes").map((r) => [s.title, r.amount?.value]),
+		s.rows
+			.filter((r) => r.line.name === "Limes")
+			.map((r) => [s.title, ...r.amounts.map(({ value }) => value)]),
 	)
 	expect(limes).toEqual([
 		["Fish tacos with lime slaw", 3],

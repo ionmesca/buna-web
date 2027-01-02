@@ -44,7 +44,7 @@ const LIST: Record<SegmentedTabsVariant, string> = {
 
 const TAB: Record<SegmentedTabsVariant, string> = {
 	tabs: "px-md py-sm",
-	segmented: "justify-center px-sm py-1.75",
+	segmented: "justify-center px-sm py-1.75 max-[340px]:px-0",
 	room: "h-(--touch-target) justify-center px-sm text-body font-medium max-[340px]:px-0",
 }
 

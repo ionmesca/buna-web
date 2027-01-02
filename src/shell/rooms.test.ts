@@ -5,7 +5,7 @@ import { z } from "zod"
 import { type ActionDef, createRegistry, defineAction, type PlusTile, plusTileIn } from "@/actions"
 import { createScreenContext } from "@/context"
 import { navTypes } from "./nav-motion"
-import { placeOf, plusDoors, plusTilesFor } from "./rooms"
+import { placeOf, plusDoors, plusTilesFor, roomAt, underCook } from "./rooms"
 
 describe("placeOf", () => {
 	test.each([
@@ -13,13 +13,14 @@ describe("placeOf", () => {
 		["/shopping", "shopping", "shopping", 0, "frame"],
 		["/library", "library", "library", 0, "frame"],
 		["/library/collections/c1", "library", "library", 1, "frame"],
-		["/library/imports", "library", "library", 1, "frame"],
-		["/recipes/r1", "library", "recipe", 1, "frame"],
+		["/recipes/r1", "library", "recipe", 2, "frame"],
 		["/chat", "chat", null, 0, "frame"],
 		["/settings", "settings", null, 0, "frame"],
 		["/settings/household", "settings", null, 1, "frame"],
-		["/recipes/r1/cook", null, null, 2, "cover"],
-		["/recipes/r1/done", null, null, 2, "cover"],
+		["/settings/account", "settings", null, 2, "frame"],
+		["/settings/delete-account", "settings", null, 3, "frame"],
+		["/recipes/r1/cook", null, null, 2, "cook"],
+		["/recipes/r1/done", null, null, 2, "cook"],
 		["/recipes/r1/edit", null, null, 2, "cover"],
 		["/recipes/new", null, null, 2, "cover"],
 		["/onboarding/welcome", null, null, 0, "cover"],
@@ -52,6 +53,24 @@ const tile = (
 		available,
 		load: async () => ({ default: { run: async () => ({ ok: true, summary: "" }) } }),
 	})
+
+describe("Cook, over the page it was opened from", () => {
+	const trail = ["/recipes/r1/cook", "/recipes/r1", "/plan"]
+
+	test("the page under it is the nearest one with a frame", () => {
+		expect(underCook(trail)).toBe("/recipes/r1")
+		expect(underCook(["/plan"])).toBe("/plan")
+		expect(underCook(["/recipes/r1/cook"])).toBeUndefined()
+		expect(underCook(undefined)).toBeUndefined()
+	})
+
+	test("the room marked in the sidebar is the one that waits under it", () => {
+		expect(roomAt("/recipes/r1/cook", ["/plan"])).toBe("plan")
+		expect(roomAt("/recipes/r1/done", trail)).toBe("library")
+		expect(roomAt("/recipes/r1/cook", undefined)).toBeNull()
+		expect(roomAt("/shopping", ["/plan"])).toBe("shopping")
+	})
+})
 
 describe("plusTilesFor", () => {
 	const screen = createScreenContext()
@@ -125,6 +144,11 @@ describe("navTypes (route motion)", () => {
 			"nav-forward",
 		])
 		expect(navTypes({ ...base, fromPath: "/recipes/r1", toPath: "/library" })).toEqual(["nav-back"])
+		// A page under the Library leads to a recipe too.
+		for (const page of ["/library/activity", "/library/collections/c1"]) {
+			expect(navTypes({ ...base, fromPath: page, toPath: "/recipes/r1" })).toEqual(["nav-forward"])
+			expect(navTypes({ ...base, fromPath: "/recipes/r1", toPath: page })).toEqual(["nav-back"])
+		}
 	})
 
 	test("rooms switch at once, and search changes never animate", () => {
@@ -135,7 +159,7 @@ describe("navTypes (route motion)", () => {
 	})
 
 	test("desktop, reduced motion, keys, the palette and a touch back gesture never animate", () => {
-		const deep = { ...base, fromPath: "/library", toPath: "/library/imports" }
+		const deep = { ...base, fromPath: "/library", toPath: "/library/collections/c1" }
 		expect(navTypes({ ...deep, frame: "desktop" })).toBe(false)
 		expect(navTypes({ ...deep, reducedMotion: true })).toBe(false)
 		expect(navTypes({ ...deep, source: "keyboard" })).toBe(false)
@@ -144,8 +168,23 @@ describe("navTypes (route motion)", () => {
 		expect(navTypes({ ...deep, source: "pointer" })).toEqual(["nav-forward"])
 	})
 
+	test("Cook comes up over the page and goes down to it, in both frames; its own pages change at once", () => {
+		const up = { ...base, fromPath: "/plan", toPath: "/recipes/r1/cook" }
+		const down = { ...base, fromPath: "/recipes/r1/done", toPath: "/plan" }
+		for (const frame of ["mobile", "desktop"] as const) {
+			expect(navTypes({ ...up, frame })).toEqual(["cook-up"])
+			expect(navTypes({ ...down, frame })).toEqual(["cook-down"])
+		}
+		expect(navTypes({ ...up, source: "keyboard" })).toBe(false)
+		expect(navTypes({ ...up, reducedMotion: true })).toBe(false)
+		expect(navTypes({ ...down, touchPop: true })).toBe(false)
+		expect(navTypes({ ...base, fromPath: "/recipes/r1/cook", toPath: "/recipes/r1/done" })).toBe(
+			false,
+		)
+	})
+
 	test("covers and public pages are not pushed", () => {
-		expect(navTypes({ ...base, fromPath: "/recipes/r1", toPath: "/recipes/r1/cook" })).toBe(false)
+		expect(navTypes({ ...base, fromPath: "/recipes/r1", toPath: "/recipes/r1/edit" })).toBe(false)
 		expect(navTypes({ ...base, fromPath: undefined, toPath: "/recipes/r1" })).toBe(false)
 	})
 })

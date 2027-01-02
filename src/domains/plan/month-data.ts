@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react"
 import { api, type Loadable, querySpec, remembered, useBackendQuery } from "@/backend"
 import { upcomingCalendarSchema } from "@/backend/schemas/plan"
-import type { Day } from "./days"
+import type { Day } from "@/lib/days"
 import { type Month, monthOf, monthWeeks } from "./month"
 import { byDayThenRhythm, type PlanMeal, rowsFromSlot } from "./rows"
 

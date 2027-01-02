@@ -59,7 +59,7 @@ function Connect() {
 			<DrawerSection>
 				<DrawerClose
 					render={<Button variant="row" />}
-					onClick={go("open_settings_section", { section: "connected-apps" })}
+					onClick={go("open_settings_section", { section: "agents" })}
 				>
 					Connect your own agent
 				</DrawerClose>

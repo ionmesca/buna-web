@@ -123,7 +123,7 @@ export const importRecipe = defineAction({
 	available: assistantAvailable,
 	title: "Import recipe",
 	description:
-		"Use when the person brings a recipe from a link, or as text (told, pasted, or a post's caption). It lands in Imports for review before it joins the Library.",
+		"Use when the person brings a recipe from a link, or as text (told, pasted, or a post's caption). It lands under On the way in the Library, for review before it joins.",
 	phase: "plan",
 	input: importRecipeInput,
 	effect: "write",
@@ -134,13 +134,13 @@ export const importRecipe = defineAction({
 	load: () => imports().then((m) => ({ default: m.start })),
 })
 
-/** The import sheet's import: held to the household the sheet opened in. People only. */
+/** Add a recipe's import: held to the household it opened in. People only. */
 export const importIntoHousehold = defineAction({
 	name: "import_into_household",
 	available: assistantAvailable,
 	title: "Import a recipe into a household",
 	description:
-		"Use when the import sheet submits a link or a told recipe: import_recipe's job, for the household the sheet opened in, so a switch in another tab never moves it.",
+		"Use when Add a recipe submits a link or a told recipe: import_recipe's job, for the household it opened in, so a switch in another tab never moves it.",
 	phase: "plan",
 	input: importIntoHouseholdInput,
 	effect: "write",
@@ -169,7 +169,7 @@ export const removeImport = defineAction({
 	name: "remove_import",
 	title: "Remove an import",
 	description:
-		"Use when the person wants a finished or failed import off the Imports page. A running one is stopped first with cancel_import.",
+		"Use when the person wants a finished or failed import off the list. A running one is stopped first with cancel_import.",
 	phase: "plan",
 	input: importJobInput,
 	effect: "write",

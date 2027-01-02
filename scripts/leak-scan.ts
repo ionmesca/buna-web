@@ -17,6 +17,13 @@ import { listRepoFiles, readSources, report, type SourceFile, type Violation } f
 const NAME_EXEMPT_FILES = new Set(["LICENSE", "bun.lock"])
 /** Natural casing only (lemon, Lemon, LEMON): mixed-case runs like "LeMoN" come from hashes and base64. */
 const NATURAL_WORD = /^([A-Z]?[a-z]+|[A-Z]+)$/
+/** Names in code: robinId, getRobin, RobinCard. One-letter parts mean a hash, not a name. */
+const JOINED_WORDS = /^([a-z]{2,}|[A-Z][a-z]+)([A-Z][a-z]+)+$/
+/** The words of a run of letters to check: the run itself, or its parts when it is camelCase. */
+function wordsOf(run: string): string[] {
+	if (NATURAL_WORD.test(run)) return [run]
+	return JOINED_WORDS.test(run) ? (run.match(/[A-Z]?[a-z]+/g) ?? []) : []
+}
 
 const ALLOWED_EMAIL_DOMAINS = /(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$/
 const ALLOWED_ADDRESSES = new Set([
@@ -83,8 +90,8 @@ export function scanForLeaks(files: SourceFile[], denylist?: Denylist): Violatio
 				violations.push({ file: path, line: at, rule, message })
 
 			if (!NAME_EXEMPT_FILES.has(path))
-				for (const word of line.match(/[A-Za-z]+/g) ?? [])
-					if (NATURAL_WORD.test(word) && denied("names", word.toLowerCase()))
+				for (const word of (line.match(/[A-Za-z]+/g) ?? []).flatMap(wordsOf))
+					if (denied("names", word.toLowerCase()))
 						flag("private-name", "a private name. Use the fictional household from fixtures/.")
 
 			for (const name of line.match(/[a-z]+-[a-z]+-\d+/g) ?? [])
@@ -115,17 +122,27 @@ export function scanForLeaks(files: SourceFile[], denylist?: Denylist): Violatio
 	return violations
 }
 
+/** Every file with its text; a picture has none, but its path can hold a name too. */
+export function filesToScan(paths: string[]): SourceFile[] {
+	return [
+		...readSources(paths.filter((path) => !BINARY.test(path))),
+		...paths.filter((path) => BINARY.test(path)).map((path) => ({ path, text: "" })),
+	]
+}
+
 if (import.meta.main) {
 	const denylist = openDenylist()
+	// CI sets this where the key must be there (.github/workflows/ci.yml): a scan without it fails.
+	const keyExpected = process.env.BUNA_DENYLIST_EXPECTED === "true"
 	if (!denylist) {
 		const skipped = `leak-scan: private names, deployment names and hosts not checked: ${KEY_NAME} is not set`
-		// CI sets this where the key is expected (.github/workflows/ci.yml).
 		console.log(
-			process.env.BUNA_DENYLIST_EXPECTED === "true"
-				? `::warning::${skipped} (docs/maintaining.md)`
+			keyExpected
+				? `::error::${skipped}. Add it as a repository secret (docs/maintaining.md)`
 				: `${skipped} (expected for contributors; maintainers: docs/maintaining.md)`,
 		)
 	}
-	const files = readSources(listRepoFiles().filter((p) => !BINARY.test(p)))
-	process.exit(report(`leak-scan (${files.length} files)`, scanForLeaks(files, denylist)))
+	const files = filesToScan(listRepoFiles())
+	const failed = report(`leak-scan (${files.length} files)`, scanForLeaks(files, denylist))
+	process.exit(!denylist && keyExpected ? 1 : failed)
 }

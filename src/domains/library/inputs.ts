@@ -66,7 +66,7 @@ export const importRecipeInput = z
 	.check(z.refine(somethingToImport, NOTHING))
 
 /**
- * The import sheet's own: the same fields plus the household the sheet opened in, so a switch in
+ * Add a recipe's own: the same fields plus the household it was opened in, so a switch in
  * another tab never moves what the person pasted. Kept off the MCP-named action, whose fields
  * must stay the MCP tool's.
  */

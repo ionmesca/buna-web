@@ -2,12 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { z } from "zod/mini"
 import { DoneScreen, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
-import { backBeside } from "@/shell/router-port"
+import { leaveCook } from "@/shell/router-port"
 import { useStillHere } from "@/shell/still-here"
 
 // /recipes/$recipeId/done?slot=&dish= (S7): Done for the cook just finished. `slot`/`dish` name
-// the planned dish it was cooked for; without them it was a cook from the Library. Save or Skip
-// returns to the recipe: beside the list it was opened from, else on its own page.
+// the planned dish it was cooked for; without them it was a cook from the Library. It leads back to the
+// page the cook was opened from.
 const search = z.object({
 	slot: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
 	dish: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
@@ -29,7 +29,7 @@ function DoneRoute() {
 			recipeId={recipeId}
 			meal={meal}
 			onLeave={() => {
-				if (!here() || backBeside()) return
+				if (!here() || leaveCook("pointer")) return
 				void navigate({ href: recipePath(recipeId, meal), replace: true })
 			}}
 		/>

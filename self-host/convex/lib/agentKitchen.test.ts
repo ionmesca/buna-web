@@ -11,9 +11,9 @@ const plan = async () =>
 const undo = (runId: string) => app(agentActivityHandlers["changeLog:undoRunPublic"], { runId })
 const activity = async () =>
 	(
-		await app<{ items: Array<{ runId: string; undo: string; summary: string }> }>(
-			agentActivityHandlers["activityFeed:getHouseholdActivity"],
-		)
+		await app<{
+			items: Array<{ what: string; count: number; undo?: { runId: string; state: string } }>
+		}>(agentActivityHandlers["activityEvents:list"])
 	).items
 
 const FAMILY = {
@@ -127,9 +127,7 @@ describe("a new household", () => {
 		await setUp(FAMILY)
 		const { runId } = await setUp({ nobodyElseAllergic: true, plan: true })
 		const lines = await activity()
-		expect(lines).toMatchObject([
-			{ runId, undo: "can", summary: "Set up the kitchen and planned 3 dinners" },
-		])
+		expect(lines).toMatchObject([{ what: "setUpKitchen", count: 3, undo: { runId, state: "can" } }])
 		await undo(runId)
 		expect(await plan()).toEqual([])
 		expect(await notes()).toEqual({})
@@ -374,7 +372,7 @@ describe("what comes in several calls", () => {
 		const { onThePlanBefore } = await setUp({ picks: [pick(2)] })
 		expect(onThePlanBefore).toHaveLength(1)
 		expect(await activity()).toMatchObject([
-			{ runId: first.runId, summary: "Set up the kitchen and planned 3 dinners" },
+			{ what: "setUpKitchen", count: 3, undo: { runId: first.runId } },
 		])
 	})
 
@@ -487,7 +485,7 @@ describe("Buna's recipes", () => {
 		expect((await ok("save_buna_recipes", { slugs: [slug] })).recipes).toMatchObject([
 			{ outcome: "exists", recipeId: recipes[0].recipeId },
 		])
-		expect(await activity()).toMatchObject([{ summary: `Saved ${title}` }])
+		expect(await activity()).toMatchObject([{ what: "saved", count: 1, dishes: [{ title }] }])
 	})
 })
 

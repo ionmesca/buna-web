@@ -3,40 +3,32 @@ import { z } from "zod/mini"
 import {
 	ASSISTANT_SECTIONS,
 	isSettingsSection,
-	SettingsScreen,
+	movedSection,
 	settingsSectionBack,
 	settingsSectionTitle,
 } from "@/domains/settings"
 import { useFrame } from "@/shell/frame"
-import { useShellPreferences } from "@/shell/preferences"
-import { ScreenFrame } from "@/shell/ScreenFrame"
 import { WithAssistant } from "@/shell/WithAssistant"
+import { SettingsPage } from "./-settings-page"
 
-// /settings/$section (S10): one section. A phone gives it its own page with ‹ Settings; desktop
-// keeps the section nav beside it. An unknown section goes back to /settings. ?checkout= is where
-// the payment provider sends a buyer back to Plan; ?limit= is Plan opened from a limit that ran out.
+// /settings/$section (S10): one page of Settings. An address a page had before leads to where it is now, an
+// unknown one to /settings. ?checkout= is where the payment provider sends a buyer back to Plan and payment;
+// ?limit= is that page opened from a limit that ran out; ?connect= is "Connect an agent" open on its list
+// (`new`) or on one agent's steps.
 function Section() {
 	const { section } = Route.useParams()
-	const { checkout, limit } = Route.useSearch()
-	const frame = useFrame()
-	const device = useShellPreferences()
+	const phone = useFrame() === "mobile"
+	const search = Route.useSearch()
 	if (!isSettingsSection(section)) return null
-	const phone = frame === "mobile"
 	const page = (
-		<ScreenFrame
-			title={phone ? settingsSectionTitle(section) : "Settings"}
-			back={phone ? settingsSectionBack(section) : undefined}
-		>
-			<SettingsScreen
-				section={section}
-				frame={frame}
-				device={device}
-				checkout={checkout}
-				limit={limit}
-			/>
-		</ScreenFrame>
+		<SettingsPage
+			{...search}
+			section={section}
+			title={settingsSectionTitle(section)}
+			back={settingsSectionBack(section, { phone })}
+		/>
 	)
-	// The assistant's own sections lead to Settings on an install without it.
+	// The assistant's own pages lead to Settings on an install without it.
 	if (!ASSISTANT_SECTIONS.includes(section)) return page
 	return <WithAssistant otherwise="/settings">{page}</WithAssistant>
 }
@@ -45,9 +37,14 @@ export const Route = createFileRoute("/settings/$section")({
 	validateSearch: z.object({
 		checkout: z.catch(z.optional(z.enum(["success", "pack_success"])), undefined),
 		limit: z.catch(z.optional(z.enum(["messages", "imports", "recipes"])), undefined),
+		connect: z.catch(z.optional(z.string()), undefined),
 	}),
-	beforeLoad: ({ params }) => {
-		if (!isSettingsSection(params.section)) throw redirect({ to: "/settings" })
+	beforeLoad: ({ params, search }) => {
+		if (isSettingsSection(params.section)) return
+		const section = movedSection(params.section)
+		throw section
+			? redirect({ to: "/settings/$section", params: { section }, search, replace: true })
+			: redirect({ to: "/settings", replace: true })
 	},
 	component: Section,
 })

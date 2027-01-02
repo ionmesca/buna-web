@@ -1,5 +1,5 @@
 // Which days Upcoming lists (DayList), and each day's rows. Pure.
-import { addDays, type Day } from "../days"
+import { addDays, type Day } from "@/lib/days"
 import type { PlanMeal } from "../rows"
 
 /** Today and the six days after it, as the stickers have them. */

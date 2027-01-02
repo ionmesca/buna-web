@@ -1,5 +1,5 @@
 /**
- * Settings and self-host setup: members and invites, connected apps, the account, and (for the
+ * Settings and self-host setup: members and invites, agents, the account, and (for the
  * instance owner of a self-hosted Buna) setup, keys and email status.
  *
  * This file is the domain interface: other modules import only this file
@@ -25,11 +25,13 @@ import {
 	setDefaultHousehold,
 	transferOwnership,
 } from "./actions"
+import { withdrawFromPurchase } from "./actions/withdraw"
 
 export type { ConfirmCopy } from "./actions/confirm-copy"
 export {
 	ASSISTANT_SECTIONS,
 	isSettingsSection,
+	movedSection,
 	settingsSectionBack,
 	settingsSectionTitle,
 } from "./actions/sections"
@@ -42,7 +44,7 @@ export const loadOwnAgent = () => import("./own-agent")
 /** Who lives here, for the foot of the sidebar: loaded once the page is idle. */
 export const loadHouseholdFaces = () => import("./ui/HouseholdFaces")
 
-/** The Settings screen, loaded with its routes. Route files wrap it in the frame. */
+/** The Settings screen, loaded with its routes, which wrap it in the frame. */
 export { SettingsScreen } from "./ui/SettingsScreen"
 
 /** Every Settings action, for the catalogue (src/app/catalog.ts). */
@@ -56,6 +58,7 @@ export const settingsActions = [
 	transferOwnership,
 	removeMember,
 	leaveHousehold,
+	withdrawFromPurchase,
 	createToken,
 	revokeToken,
 	exportData,

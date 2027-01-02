@@ -29,7 +29,7 @@ export interface ReplyCapsuleViewProps {
 // the content column (shell.css), which in Cook is the window beside its ingredients.
 const PLACE = cn(
 	"pointer-events-none fixed inset-x-6 z-40 flex justify-center",
-	"bottom-[max(calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--chrome-height)+var(--spacing-md)),calc(var(--chat-composer-clear,0px)+var(--spacing-md)),calc(var(--cook-stack-clear,0px)+var(--spacing-md)))]",
+	"bottom-[max(calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--chrome-height)+var(--pill-room,0px)+var(--spacing-md)),calc(var(--chat-composer-clear,0px)+var(--spacing-md)),calc(var(--cook-stack-clear,0px)+var(--spacing-md)))]",
 	"desktop:right-[calc(var(--content-right,0px)+var(--spacing-xl))] desktop:left-[calc(var(--content-left,0px)+var(--spacing-xl))]",
 	"desktop:bottom-[max(calc(var(--content-bottom,0px)+var(--spacing-lg)),calc(var(--chat-composer-clear,0px)+var(--spacing-md)),calc(var(--cook-stack-clear,0px)+var(--spacing-md)))]",
 )

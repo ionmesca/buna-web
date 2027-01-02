@@ -1,12 +1,13 @@
 // The sidebar + and its popover (native PlusMenu, desktop): the room's doors and the Ask field,
 // anchored to the +. Its own module so the popover loads after first paint (after-paint.ts);
-// PlusSheet.tsx holds the doors, the field and the placeholder button shown until then.
+// PlusSheet.tsx holds the doors and the field, PlusTrigger.tsx the button shown until then.
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover"
 import { useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { PlusPanel } from "@/design-system/components/PlusTile"
 import { overPage } from "@/design-system/primitives/over-page"
-import { AskField, DesktopTrigger, Heading, PANEL_MOTION, usePlus } from "./PlusSheet"
+import { AskField, Heading, PANEL_MOTION, usePlus } from "./PlusSheet"
+import { DesktopTrigger } from "./PlusTrigger"
 import { shellUi, useShellUi } from "./ui-store"
 import type { PlusPress } from "./usePlusPress"
 

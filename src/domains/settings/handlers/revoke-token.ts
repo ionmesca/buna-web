@@ -6,7 +6,7 @@ import type { revokeTokenInput } from "../actions/inputs"
 type Input = z.output<typeof revokeTokenInput>
 
 const hideToken: OptimisticUpdate<{ tokenId: string }> = (store, args) => {
-	const ref = api.bearerAuth.listMyTokens
+	const ref = api.bearerAuth.listMyConnectionTokens
 	for (const { args: queryArgs, value } of store.getAllQueries(ref)) {
 		if (!value) continue
 		store.setQuery(
@@ -24,7 +24,7 @@ const handler: ActionHandler<Input> = {
 			{ tokenId: input.tokenId as Id<"bearerTokens"> },
 			{ optimisticUpdate: hideToken },
 		)
-		return fromWrite(raw, "Revoked")
+		return fromWrite(raw, "Disconnected")
 	},
 }
 

@@ -5,13 +5,16 @@ import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button, buttonVariants } from "@/design-system/primitives/button"
+import { useInHand } from "@/lib/cook-in-hand"
+import { useFocusKept } from "@/lib/focus-kept"
+import { useReadyToCook } from "../data"
 import type { Evening } from "../evenings"
 import { cookHref, recipeHref } from "../links"
 import { durationLabel, type PlanMeal } from "../rows"
-import { decide, rowState } from "../rules"
+import { decide, feedbackOn, rowState } from "../rules"
 import { ClashLine, FineButton, useOnePress } from "./Allergy"
 import { PlanLink, usePlanHost } from "./context"
-import { useFocusKept } from "./focus-kept"
+import { Verdicts } from "./FeedbackControl"
 import { SuggestedTag } from "./StatusMark"
 import { TableSetting } from "./TableSetting"
 
@@ -40,6 +43,8 @@ function Facts({ meal }: { meal: PlanMeal }) {
 
 function Cook({ meal }: { meal: PlanMeal }) {
 	const href = cookHref(meal)
+	const waiting = useInHand(meal)
+	useReadyToCook(meal)
 	if (!href) return null
 	return (
 		<PlanLink
@@ -47,7 +52,7 @@ function Cook({ meal }: { meal: PlanMeal }) {
 			className={cn(buttonVariants({ variant: "affirmative" }), BUTTON, "gap-sm")}
 		>
 			<Icon name="play" active />
-			Cook
+			{waiting ? "Back to cooking" : "Cook"}
 		</PlanLink>
 	)
 }
@@ -126,9 +131,11 @@ function Acts({ evening }: { evening: Evening }): ReactNode {
 		)
 	if (state === "cooked")
 		return (
-			<Button className={BUTTON} onClick={() => host.openMeal(meal)}>
-				How was it?
-			</Button>
+			<Verdicts
+				given={meal.sentiment}
+				className={BUTTON}
+				onGive={(said) => void host.run("save_cook_feedback", feedbackOn(meal, said))}
+			/>
 		)
 	if (state === "suggested")
 		return (

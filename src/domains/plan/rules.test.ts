@@ -5,6 +5,7 @@ import type { PlanMeal } from "./rows"
 import {
 	addMealDefault,
 	applyFilters,
+	feedbackOn,
 	filterOptions,
 	mealMenu,
 	moveButtonLabel,
@@ -219,5 +220,16 @@ test("adding a meal starts at tonight's dinner, or tomorrow's when tonight is sp
 	expect(addMealDefault([row({ mealType: "lunch" })], TODAY)).toEqual({
 		date: TODAY,
 		mealType: "dinner",
+	})
+})
+
+test("how it was goes to the dish it was said of; no answer is an answer too, and a note only goes when there is one", () => {
+	const dish = row({ status: "cooked" })
+	expect(feedbackOn(dish, "up")).toEqual({ slotId: "s1", dishId: "d1", sentiment: "up" })
+	expect(feedbackOn(dish, null)).toEqual({ slotId: "s1", dishId: "d1", sentiment: "none" })
+	expect(feedbackOn(row({ slotId: "s2", dishId: undefined }), "down", "Less salt")).toEqual({
+		slotId: "s2",
+		sentiment: "down",
+		note: "Less salt",
 	})
 })

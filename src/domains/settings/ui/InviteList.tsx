@@ -1,7 +1,6 @@
-// An owner's invites by link: "Create invite link" mints a 7-day link and copies it, and an invite
-// an agent got ready waits above it for the same tap. Each pending
-// link shows its last eight characters and how long it has left, with Copy and Revoke. A member
-// never sees this group (the backend refuses them the list).
+// An owner's invites by link: "Invite someone" makes a 7-day link and copies it, and an invite an agent got
+// ready waits under it for the same tap. Each pending link shows its last eight characters and how long it
+// has left, with Copy and Revoke. A member never sees any of this (the backend refuses them the list).
 import { type ActionResult, useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Avatar } from "@/design-system/components/Avatar"
@@ -11,7 +10,7 @@ import { Button } from "@/design-system/primitives/button"
 import type { InviteRow, PreparedInviteRow } from "../data"
 import { inviteExpiryLabel, inviteLink, shortToken } from "../rules"
 import { copyText } from "./copy"
-import { Group, Row, TRAILING_ICON } from "./parts"
+import { Group, ROW_BUTTON, ROW_HEIGHT, Row, TRAILING_ICON } from "./parts"
 
 const linkFor = (token: string) => inviteLink(location.origin, token)
 
@@ -26,6 +25,7 @@ function PreparedInvite({ invite }: { invite: PreparedInviteRow }) {
 	const dismiss = useRunAction("dismiss_prepared_invite")
 	return (
 		<Row
+			wraps
 			leading={<Avatar name={invite.name} />}
 			title={invite.name}
 			detail={`Prepared by ${invite.preparedBy}${invite.preparedFor ? ` for ${invite.preparedFor}` : ""}`}
@@ -34,6 +34,7 @@ function PreparedInvite({ invite }: { invite: PreparedInviteRow }) {
 					<Button
 						size="sm"
 						variant="affirmative"
+						className={ROW_BUTTON}
 						disabled={confirm.pending || dismiss.pending}
 						aria-label={`Create link for ${invite.name}`}
 						onClick={async () => copyNewLink(await confirm.run({ id: invite.id }))}
@@ -57,14 +58,9 @@ function CreateInvite() {
 	const { run, pending } = useRunAction("invite_member")
 	const create = async () => copyNewLink(await run({}))
 	return (
-		<Button
-			variant="row"
-			onClick={create}
-			disabled={pending}
-			className="min-h-13 justify-start gap-md text-body"
-		>
-			<Icon name="link" size="md" className="text-label-secondary" />
-			<span className="flex-1">Create invite link</span>
+		<Button onClick={create} disabled={pending} className="self-start">
+			<Icon name="add" />
+			Invite someone
 		</Button>
 	)
 }
@@ -107,7 +103,7 @@ export function ShoppingLink({ householdId }: { householdId: string }) {
 				variant="row"
 				disabled={reset.pending}
 				onClick={() => void reset.run({ householdId })}
-				className="min-h-13 justify-start gap-md text-body"
+				className={cn("justify-start gap-md text-body", ROW_HEIGHT)}
 			>
 				<Icon name="link" size="md" className="text-label-secondary" />
 				<span className="flex-1">Reset link</span>
@@ -126,14 +122,18 @@ export function InviteList({
 	now: number
 }) {
 	return (
-		<Group label="Invites" footer="Anyone with a link joins as a member.">
-			{prepared.map((invite) => (
-				<PreparedInvite key={invite.id} invite={invite} />
-			))}
+		<>
 			<CreateInvite />
-			{invites.map((invite) => (
-				<InviteLine key={invite.token} invite={invite} now={now} />
-			))}
-		</Group>
+			{prepared.length + invites.length > 0 ? (
+				<Group label="Invites" footer="Anyone with a link joins as a member.">
+					{prepared.map((invite) => (
+						<PreparedInvite key={invite.id} invite={invite} />
+					))}
+					{invites.map((invite) => (
+						<InviteLine key={invite.token} invite={invite} now={now} />
+					))}
+				</Group>
+			) : null}
+		</>
 	)
 }

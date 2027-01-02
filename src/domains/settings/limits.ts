@@ -45,7 +45,7 @@ export interface LimitNotice {
 }
 
 /** What the one pack holds (the backend's policy). */
-const PACK_MESSAGES = 200
+export const PACK_MESSAGES = 200
 
 export const PACK_VALIDITY = "Pack credits stay valid for about 12 months."
 

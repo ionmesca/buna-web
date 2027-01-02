@@ -39,3 +39,25 @@ test("the toast's lane is there only with a toast in it, and what it says is sti
 	manager.dismiss(id)
 	await expect.poll(() => getComputedStyle(lane()).display).toBe("none")
 })
+
+test.each([
+	["a phone's sheet", { "data-shape": "drawer" }, 390, "top"],
+	["a phone's sheet, the phone turned on its side", { "data-shape": "drawer" }, 874, "top"],
+	["the phone's + panel", { "data-shell": "plus" }, 390, "top"],
+	["the computer's + panel", { "data-shell": "plus" }, 1280, "foot"],
+] as const)("over %s a message stands at the page's right end", async (_, panel, width, end) => {
+	await page.viewport(width, 700)
+	const manager = createToaster()
+	await render(
+		<>
+			<div {...panel} data-open="" />
+			<Toaster toaster={manager} />
+		</>,
+	)
+	await expect.poll(() => document.querySelector("[data-slot='toast-region']")).toBeTruthy()
+	showToast({ message: "Recipe archived" }, manager)
+	const said = page.getByRole("listitem", { name: "Recipe archived" })
+	await expect.element(said).toBeVisible()
+	const { top } = said.element().getBoundingClientRect()
+	expect(top < 350 ? "top" : "foot").toBe(end)
+})

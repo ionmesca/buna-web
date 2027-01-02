@@ -22,3 +22,14 @@ export function OnTheB({ children, className }: { children: ReactNode; className
 		</span>
 	)
 }
+
+/** The empty pan: nothing cooked, or nothing to cook by. */
+export const EmptyPan = () => (
+	<OnTheB>
+		<img
+			src="/art/table/pan.webp"
+			alt=""
+			className="h-auto w-55 max-w-none drop-shadow-[0_8px_12px_rgb(0_0_0/.12)]"
+		/>
+	</OnTheB>
+)

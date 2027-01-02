@@ -21,6 +21,21 @@ export const toggleShoppingItem = defineAction({
 	load: () => import("./handlers/toggle-shopping-item"),
 })
 
+export const haveShoppingItem = defineAction({
+	name: "have_shopping_item",
+	title: "Already have it",
+	description:
+		"Use when the person has an item of the list at home already: it is checked off and kept in the pantry, in one change that Undo takes back.",
+	phase: "shop",
+	input: input.haveShoppingItemInput,
+	effect: "write",
+	risk: "destructive-write",
+	confirm: "undo",
+	idempotent: "none",
+	agent: false,
+	load: () => import("./handlers/have-shopping-item"),
+})
+
 export const tickSharedItem = defineAction({
 	name: "tick_shared_item",
 	title: "Check off an item on a shared list",

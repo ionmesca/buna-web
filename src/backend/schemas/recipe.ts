@@ -5,6 +5,7 @@
 import { z } from "zod/mini"
 import { offersTime } from "@/lib/stated-time"
 import type { ImportNotice, ImportReadiness, Nutrition, Recipe, RecipeTimer } from "./recipe-model"
+import { screenPicture } from "./screen-picture"
 
 export type { Recipe } from "./recipe-model"
 
@@ -179,17 +180,6 @@ function readNutrition(raw: Record_["nutritionSummary"]): Nutrition | undefined 
 		source,
 		confidence,
 	}
-}
-
-/**
- * The picture to show: the backend's screen-sized copy while it was made from the current photo (a
- * phone photo is often 3000 px and several MB), else the photo itself. Without a photo it is the one
- * the backend drew from the ingredients, which has no source.
- */
-function screenPicture(raw: Record_) {
-	const photo = raw.imageUrl || undefined
-	const imageUrl = raw.displayUrl && raw.displaySourceUrl === photo ? raw.displayUrl : photo
-	return { imageUrl, drawn: !photo && Boolean(imageUrl) }
 }
 
 function toRecipe(raw: Record_): Recipe {

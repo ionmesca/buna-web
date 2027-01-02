@@ -2,7 +2,7 @@
 // relaxed: a past meal nobody marked recedes and nothing asks. The circle always opens the meal;
 // the row body opens the recipe while the meal is still ahead and unresolved.
 import type { IconName } from "@/design-system/icons/Icon"
-import { addDays, type Day } from "./days"
+import { addDays, type Day } from "@/lib/days"
 import { HORIZON } from "./machine"
 import type { MealStatus, MealType, PlanMeal } from "./rows"
 
@@ -62,6 +62,14 @@ export type MenuEntry =
 export const decide = (row: PlanMeal, action: "accept" | "skip" | "cook" | "uncook") => ({
 	slotIds: [row.slotId],
 	action,
+	...(row.dishId ? { dishId: row.dishId } : {}),
+})
+
+/** How a cooked dish went: `null` takes an answer back. */
+export const feedbackOn = (row: PlanMeal, said: "up" | "down" | null, note?: string) => ({
+	slotId: row.slotId,
+	sentiment: said ?? ("none" as const),
+	...(note ? { note } : {}),
 	...(row.dishId ? { dishId: row.dishId } : {}),
 })
 

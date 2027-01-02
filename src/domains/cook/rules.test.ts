@@ -5,52 +5,17 @@ import {
 	addDays,
 	cookKeyIntent,
 	cookPath,
-	doneSubtitle,
+	dishOver,
 	finishLabel,
 	formatClock,
 	localDay,
 	mealFromSearch,
 	mealQueue,
-	nextCookCount,
 	nextDishLine,
-	ordinal,
 	plannedDish,
 	stepTimers,
 	timerName,
 } from "./rules"
-
-describe("Done's count", () => {
-	test("ordinals read the way people say them", () => {
-		expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31, 101, 111, 112].map(ordinal)).toEqual([
-			"1st",
-			"2nd",
-			"3rd",
-			"4th",
-			"11th",
-			"12th",
-			"13th",
-			"21st",
-			"22nd",
-			"23rd",
-			"31st",
-			"101st",
-			"111th",
-			"112th",
-		])
-	})
-
-	test("the cook being finished counts, and a never-made recipe is the first time", () => {
-		expect(nextCookCount(undefined)).toBe(1)
-		expect(nextCookCount(0)).toBe(1)
-		expect(nextCookCount(11)).toBe(12)
-		expect(nextCookCount(-3)).toBe(1)
-	})
-
-	test("the subtitle names the dish and the time", () => {
-		expect(doneSubtitle("Banana pancakes", 1)).toBe("Banana pancakes · your 1st time")
-		expect(doneSubtitle("Banana pancakes", 12)).toBe("Banana pancakes · your 12th time")
-	})
-})
 
 describe("the finish button", () => {
 	test("one dish is cooked; a dish with more to follow is done; the last of several is eaten", () => {
@@ -222,6 +187,16 @@ describe("the dinner's queue", () => {
 		expect(nextDishLine({ title: "Curry", minutes: 25 })).toBe("Next: Curry, about 25 minutes.")
 		expect(nextDishLine({ title: "Eggs", minutes: 1 })).toBe("Next: Eggs, about 1 minute.")
 		expect(nextDishLine({ title: "Curry" })).toBe("Next: Curry.")
+	})
+
+	test("a dish is over once it is cooked or skipped; one that is not there may still be on the stove", () => {
+		const meal = slot([rice, salad, pie])
+		expect(dishOver(meal, "r1", "d1")).toBe(false)
+		expect(dishOver(meal, "r3", "d3")).toBe(true)
+		expect(dishOver(meal, "r4", undefined)).toBe(true)
+		expect(dishOver({ ...meal, status: "cooked" }, "r9", "d9")).toBe(false)
+		expect(dishOver({ status: "cooked" }, "r1", undefined)).toBe(true)
+		expect(dishOver(undefined, "r1", "d1")).toBe(false)
 	})
 
 	test("finishing checks the dish still holds the recipe, and sends back the meal's version", () => {

@@ -2,7 +2,7 @@
 // keeps by id, with the version of the document it read them from, so it can never delete a dish
 // another device added a second ago: the backend refuses instead. A write that cannot address
 // every dish it would keep refuses here, before anything is sent.
-import { type Day, relativeDay } from "./days"
+import { type Day, relativeDay } from "@/lib/days"
 import { type MealType, mealTypeLabel, type PlanMeal } from "./rows"
 import type { MoveChoice, Place } from "./rules"
 

@@ -1,24 +1,30 @@
-// Shopping's parts: a line in every state, a section band, the header controls and tabs, the pantry
+// Shopping's parts: a line in every state, a section band, the bag, one thing by itself, the shelf, the header controls and tabs, the pantry
 // (list and the "Already in your pantry" panel), the menus and sheets, and the list's states.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
+import { useDesktopFrame } from "@/design-system/frame"
 import { Button } from "@/design-system/primitives/button"
 import type { UnitsLens } from "@/domains/measure"
 import { noteChanged } from "@/lib/just-changed"
 import { DemoParts, Gallery, Ready, State } from "../../../../fixtures/household/demo-world"
 import { SHARE_TOKEN } from "../../../../fixtures/household/shopping"
+import { bagDishes } from "../bag"
 import { type GroceryList as List, useGroceries, usePantry, usePantryExclusions } from "../data"
 import { type Grocery, type Grouping, sectionsFor } from "../rules"
 import { AddDrawer } from "./AddDrawer"
+import { useBag } from "./Bag"
+import { BagBeside, BagHeader, type Beside } from "./BagCard"
 import { HeaderControls, StaleHint, TabRow } from "./Controls"
 import { GroceryList } from "./GroceryList"
 import { GroceryRow } from "./GroceryRow"
+import { OpenItem } from "./ItemView"
 import { PantryPanel } from "./PantryPanel"
 import { PantryList } from "./PantryTab"
 import { SectionMenu } from "./SectionMenu"
 import { SharedListScreen } from "./SharedListScreen"
+import { PantryShelf } from "./Shelf"
 import { shoppingOptions } from "./shopping-options"
 import { GroceriesEmpty, ListLoading, LoadFailure, PantryEmpty } from "./states"
 
@@ -27,6 +33,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const nothing = () => {}
+const dialogOpens = () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible())
 const PHONE = { density: "comfortable", viewport: { value: "phone", isRotated: false } }
 const DESKTOP = { density: "compact", viewport: { value: "desktop", isRotated: false } }
 
@@ -41,12 +48,15 @@ const line = (list: List, name: string): Grocery => {
 	return found
 }
 
-function Row({ item, amount }: { item: Grocery; amount?: string }) {
+function Row({ item, amount, aside }: { item: Grocery; amount?: string; aside?: boolean }) {
 	const [checked, setChecked] = useState(item.checked)
 	return (
 		<GroceryRow
-			row={{ key: item.id, line: { ...item, checked } }}
+			row={{ key: item.id, line: { ...item, checked }, amounts: [] }}
 			amount={amount}
+			aside={aside}
+			desktop={useDesktopFrame()}
+			onOpen={nothing}
 			onToggle={() => setChecked((was) => !was)}
 			onRemove={nothing}
 		/>
@@ -65,6 +75,18 @@ export const Lines: Story = {
 			<State name="No picture, no amount">
 				<Row item={line(list, "Basil")} />
 			</State>
+			<State name="Two units with no total">
+				<Row item={line(list, "Limes")} amount="120 g + 60 ml" />
+			</State>
+			<State name="A long name and two units">
+				<Row
+					item={{ ...line(list, "Olive oil"), name: "Extra virgin olive oil from Crete" }}
+					amount="120 ml + 3 tbsp"
+				/>
+			</State>
+			<State name="Another dish is looked for">
+				<Row item={line(list, "Eggs")} amount="12" aside />
+			</State>
 			<State name="A long name">
 				<Row
 					item={{
@@ -78,19 +100,95 @@ export const Lines: Story = {
 	)),
 }
 
-const grouped = (grouping: Grouping) =>
-	withList((list) => (
+function Grouped({ list, grouping, dish }: { list: List; grouping: Grouping; dish?: string }) {
+	const [open, setOpen] = useState<string | null>(null)
+	return (
 		<GroceryList
 			listId={list.listId}
 			sections={sectionsFor(list.lines, grouping)}
 			grouping={grouping}
 			lens="original"
+			desktop={useDesktopFrame()}
+			open={open}
+			dish={dish ?? null}
+			onOpen={setOpen}
 			onOpenSection={nothing}
 		/>
-	))
+	)
+}
+const grouped = (grouping: Grouping) => withList((list) => <Grouped {...{ list, grouping }} />)
 export const ByAisle: Story = { render: grouped("aisle") }
 export const ByRecipe: Story = { render: grouped("recipe") }
 export const ByAisleOnDesktop: Story = { globals: DESKTOP, render: grouped("aisle") }
+
+/** One dish's things in colour, the others set aside. */
+export const OneDish: Story = {
+	globals: DESKTOP,
+	render: withList((list) => (
+		<Grouped {...{ list }} grouping="aisle" dish={bagDishes(list.lines)[0]?.id} />
+	)),
+}
+
+/** The shell's card beside the list. */
+const Card: Beside = ({ title, children }) => (
+	<section
+		aria-label={title}
+		className="flex min-h-160 w-full max-w-140 flex-col rounded-panel bg-background shadow-hairline"
+	>
+		{children}
+	</section>
+)
+
+function InTheBag({ lines, card }: { lines: Grocery[]; card?: boolean }) {
+	const bag = useBag(lines)
+	const [dish, setDish] = useState<string | null>(null)
+	return card ? (
+		<BagBeside bag={bag} Beside={Card} dish={dish} onDish={setDish} />
+	) : (
+		<BagHeader bag={bag} />
+	)
+}
+const all = (list: List) => list.lines.map((item) => ({ ...item, checked: true }))
+
+export const TheBag: Story = {
+	render: withList((list) => (
+		<Gallery>
+			<State name="Some of it">
+				<InTheBag lines={list.lines} />
+			</State>
+			<State name="Everything">
+				<InTheBag lines={all(list)} />
+			</State>
+		</Gallery>
+	)),
+}
+export const TheBagBesideTheList: Story = {
+	globals: DESKTOP,
+	render: withList((list) => <InTheBag lines={list.lines} card />),
+}
+export const TheFullBagBesideTheList: Story = {
+	globals: DESKTOP,
+	render: withList((list) => <InTheBag lines={all(list)} card />),
+}
+
+export const OneThing: Story = {
+	globals: DESKTOP,
+	render: withList((list) => (
+		<OpenItem line={line(list, "Garlic")} lens="original" Beside={Card} onClose={nothing} />
+	)),
+}
+export const OneThingOnThePhone: Story = {
+	globals: PHONE,
+	render: withList((list) => (
+		<OpenItem
+			line={line(list, "Cod fillets")}
+			lens="original"
+			Beside={undefined}
+			onClose={nothing}
+		/>
+	)),
+	play: () => dialogOpens(),
+}
 
 /** Buna just changed one line: its wash shows against the lines around it, then fades. */
 export const JustChangedByBuna: Story = {
@@ -153,40 +251,29 @@ const pantry = () => (
 export const Pantry: Story = { render: pantry }
 export const PantryOnDesktop: Story = { globals: DESKTOP, render: pantry }
 
-function AlreadyThere({ layout }: { layout: "rail" | "inline" }) {
-	return (
-		<PantryPanel
-			items={usePantryExclusions()}
-			onDismiss={nothing}
-			headingId="already"
-			layout={layout}
-		/>
-	)
+export const PantryShelves: Story = {
+	globals: DESKTOP,
+	render: () => (
+		<DemoParts>
+			<Ready load={usePantry}>
+				{(items) => <PantryShelf items={items} Beside={Card} onUsed={nothing} />}
+			</Ready>
+		</DemoParts>
+	),
+}
+
+function AlreadyThere() {
+	return <PantryPanel items={usePantryExclusions()} onDismiss={nothing} headingId="already" />
 }
 export const AlreadyInYourPantry: Story = {
 	render: () => (
 		<DemoParts>
 			<Gallery>
-				<AlreadyThere layout="inline" />
+				<AlreadyThere />
 			</Gallery>
 		</DemoParts>
 	),
 }
-export const AlreadyInYourPantryRail: Story = {
-	globals: DESKTOP,
-	render: () => (
-		<DemoParts>
-			<Gallery>
-				<div className="w-72">
-					<AlreadyThere layout="rail" />
-				</div>
-			</Gallery>
-		</DemoParts>
-	),
-}
-
-const dialogOpens = () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible())
-
 export const SectionActions: Story = {
 	globals: PHONE,
 	render: withList((list) => (

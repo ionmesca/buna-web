@@ -5,6 +5,7 @@
 // and the cart shows only with no meal behind it.
 import { useRunner } from "@/actions"
 import { showToast } from "@/design-system/components/Toast"
+import { useInHand } from "@/lib/cook-in-hand"
 import type { Recipe } from "../data"
 import { type MealState, mealGates } from "../rules"
 import type { BarModel } from "./ReadBar"
@@ -53,6 +54,7 @@ export function useReadActions(input: {
 }) {
 	const runner = useRunner()
 	const { recipe, plan, state } = input
+	const waiting = useInHand(plan ?? { recipeId: recipe.id })
 	const has = (name: string) => runner.registry.get(name) !== undefined
 	const run = (name: string, args: unknown) => runner.run(name, args, { source: "pointer" })
 	const meal = plan
@@ -74,7 +76,7 @@ export function useReadActions(input: {
 		gates?.primary === "accept" && meal
 			? { kind: "accept", run: () => void run("set_slot_status", { ...meal, action: "accept" }) }
 			: {
-					kind: "cook",
+					kind: waiting ? "resume" : "cook",
 					run: () => void run("start_cook", cook),
 					shortcut: runner.registry.get("start_cook")?.shortcut?.key,
 				}
@@ -98,7 +100,7 @@ export function useReadActions(input: {
 		swap: gates?.swap ? input.onSwap : undefined,
 		cart:
 			!plan &&
-			primary.kind === "cook" &&
+			primary.kind !== "accept" &&
 			!state.added &&
 			missing > 0 &&
 			recipe.archivedAt === undefined

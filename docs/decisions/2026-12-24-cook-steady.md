@@ -33,6 +33,10 @@ hides the bar that shows it.
 - **Done uses the shared `FeedbackControl`**, as [planned](2026-10-04-s7-cook-ui.md). Cook's own
   `FeedbackForm` is gone. The shared control learned the last note, the failed save and the Esc hint.
 
+**Since 27 December 2026** ([one system](2026-12-27-one-system.md), 11 to 13) the plate of the current step is a
+flat ground, the reading line stands just under the chrome, a phone's timers have rows of their own over Next, and
+˅ and Esc put the cook down.
+
 **Consequence.** What floats over any page now has two measures from Cook: `--cook-stack-clear` (the timers and
 Next) and `--content-right` (the ingredients rail). Voice's reply rests above the one and centres beside the
 other. A dimmed step's words are darker than the iPhone's 45%, on purpose.

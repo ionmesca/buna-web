@@ -174,13 +174,11 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 				...(missing.length > 0 ? { notDone: missing } : {}),
 			}),
 			change: {
-				action: "create",
-				entityType: "household",
-				entityId: "kitchen",
 				summary:
 					dinners > 0
 						? `Set up the kitchen and planned ${count(dinners, "dinner")}`
 						: "Set up the kitchen",
+				told: { what: "setUpKitchen", count: dinners, mealType: "dinner" },
 			},
 		}
 	},
@@ -274,13 +272,14 @@ const saveBunaRecipes: WriteTool<{ slugs: string[] }> = {
 		return {
 			answer: { recipes: saves },
 			change: {
-				action: "create",
-				entityType: "recipe",
-				entityId: String(saved[0].recipeId),
 				summary:
 					saved.length === 1
 						? `Saved ${saved[0].title}`
 						: `Saved ${count(saved.length, "recipe")} of Buna's`,
+				told: {
+					what: "saved",
+					dishes: saved.map(({ recipeId }) => ({ recipeId: String(recipeId) })),
+				},
 			},
 		}
 	},
@@ -348,12 +347,7 @@ const updateContext: WriteTool<{ doc: Doc; expectedVersion: number; operations: 
 		const what = args.doc === "safety" ? "what somebody can't eat" : "the household's notes"
 		return {
 			answer: { doc: args.doc, version, content: row.content },
-			change: {
-				action: "update",
-				entityType: "household",
-				entityId: row._id,
-				summary: `Changed ${what}`,
-			},
+			change: { summary: `Changed ${what}`, told: { what: "changedHousehold", names: [what] } },
 		}
 	},
 }
@@ -392,10 +386,8 @@ const updateHousehold: WriteTool<Defaults> = {
 		return {
 			answer,
 			change: {
-				action: "update",
-				entityType: "household",
-				entityId: row._id,
 				summary: "Changed servings or cooking times",
+				told: { what: "changedHousehold", names: ["servings or cooking times"] },
 			},
 		}
 	},

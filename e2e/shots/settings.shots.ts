@@ -1,5 +1,5 @@
 // Settings' review shots on the seeded lane (S10), as Ana, who also owns this Buna: the Settings
-// list (phone), General, Account, This Buna's Setup and AI and keys, and the Shortcuts sheet (a
+// list (phone), You, Food, Agents, Account, This Buna's Setup and AI and keys, and the Shortcuts sheet (a
 // desktop sheet; phones have no single-letter keys). Nothing here writes.
 import { expect, type Page } from "@playwright/test"
 import type { Shot } from "../shots.spec.ts"
@@ -16,7 +16,16 @@ const section = (name: string) => async (page: Page) => {
 
 export const shots: Shot[] = [
 	{ name: "settings-home", path: "/settings", only: "phone", setup: section("root") },
-	{ name: "settings-general", path: "/settings/general", setup: section("general") },
+	{ name: "settings-you", path: "/settings/you", setup: section("you") },
+	{ name: "settings-food", path: "/settings/food", setup: section("food") },
+	{ name: "settings-agents", path: "/settings/agents", setup: section("agents") },
+	{
+		name: "settings-connect",
+		path: "/settings/agents?connect=claudeAI",
+		setup: async (page) => {
+			await expect(page.getByRole("button", { name: "Copy address" })).toBeVisible()
+		},
+	},
 	{
 		name: "settings-account",
 		path: "/settings/account",
@@ -29,10 +38,10 @@ export const shots: Shot[] = [
 	{ name: "settings-keys", path: "/settings/keys", setup: section("keys") },
 	{
 		name: "settings-shortcuts",
-		path: "/settings/keyboard",
+		path: "/settings/you",
 		only: "desktop",
 		setup: async (page) => {
-			await section("keyboard")(page)
+			await section("you")(page)
 			await page.getByRole("button", { name: /, household menu$/ }).click()
 			await page.getByRole("menuitem", { name: "Shortcuts" }).click()
 			await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible()

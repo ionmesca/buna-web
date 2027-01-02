@@ -34,13 +34,15 @@ export interface CookFeedback {
 	note?: string
 }
 
+/** The meals as the Plan last showed them: Cook opens on these until it has read its own. */
+export { useSeenMeals } from "./data"
 /** The days around today a planned meal is read from: Cook reads the same ones. */
 export { mealsAround, mealWindow } from "./meal-read"
 export type { PlanMeal } from "./rows"
 export { type PlanSearch, planSearchSchema } from "./search"
 /** What a planned dish clashes with, over Cook's first step. */
 export { MealAllergy } from "./ui/Allergy"
-export { FeedbackControl, type FeedbackControlProps } from "./ui/FeedbackControl"
+export { FeedbackControl } from "./ui/FeedbackControl"
 /** A planned meal's recipe on its Read page (S6), as a page or the pane beside the list. */
 export { MealRead } from "./ui/MealRead"
 export { PlanScreen } from "./ui/PlanScreen"

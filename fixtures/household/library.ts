@@ -2,6 +2,7 @@
 // Try inbox, a weeknight collection, cooked and archived recipes, and imports in every state.
 // Fictional throughout. `extra` adds plain recipes so paging can be exercised past one page.
 import type { FakeDb } from "../../src/backend/fake"
+import type { Teller, Told } from "../../src/backend/fake/handlers/library-activity"
 import type { SeededHousehold } from "./index"
 
 /** Stand-in pictures, any that ship with the app, for recipes that have a photo. */
@@ -159,45 +160,47 @@ function seedImports(db: FakeDb, householdId: string): SeededLibrary["imports"] 
 
 const HOUR = 3_600_000
 
-/** A few days of Library activity, with a deleted collection the feed can still restore. */
+/** A few days of Activity, with a collection someone deleted that Undo still brings back. */
 function seedActivity(db: FakeDb, householdId: string, collections: SeededLibrary["collections"]) {
 	const now = Date.now()
+	const id = (title: string) => String(db.all("recipes").find((row) => row.title === title)?._id)
 	const deletedAt = now - 26 * HOUR
 	const roasts = db.insert("recipeCollections", { householdId, name: "Sunday roasts", deletedAt })
-	const log = (row: Record<string, unknown>) => db.insert("auditLog", { householdId, ...row })
-	log({
-		actor: "Ana",
-		action: "file",
-		summary: "Added Miso salmon to Weeknight favourites",
-		entityType: "collectionMember",
-		entityId: collections.weeknight,
-		createdAt: now - 2 * HOUR,
-	})
-	log({
-		actor: "agent",
-		action: "file",
-		summary: "Saved Shakshuka to Want to Try",
-		details: { reason: "You asked for more vegetarian dinners" },
-		entityType: "collectionMember",
-		entityId: collections.wantToTry,
-		createdAt: now - 5 * HOUR,
-	})
-	log({
-		actor: "Leo",
-		action: "delete",
-		summary: "Deleted collection “Sunday roasts”",
-		entityType: "collection",
+	db.insert("changeRows", {
+		runId: "seed_roasts",
 		entityId: roasts,
-		createdAt: deletedAt,
+		before: {},
+		absent: ["deletedAt"],
+		undone: false,
 	})
-	log({
-		actor: "Ana",
-		action: "create",
-		summary: "Created collection “Weeknight favourites”",
-		entityType: "collection",
-		entityId: collections.weeknight,
-		createdAt: now - 3 * 24 * HOUR,
+	const tell = (hoursAgo: number, by: Teller, told: Told, details = {}) =>
+		db.insert("auditLog", { householdId, by, told, details, createdAt: now - hoursAgo * HOUR })
+	const named = (collection: string) => String(db.get(collection)?.name)
+	const weeknight = named(collections.weeknight)
+	const buna = { kind: "buna" } as const
+	const member = (name: string) => ({ kind: "member", name }) as const
+	tell(2, member("Ana"), {
+		what: "filed",
+		dishes: [{ recipeId: id("Miso salmon") }],
+		collection: weeknight,
 	})
+	tell(
+		5,
+		buna,
+		{
+			what: "filed",
+			dishes: [{ recipeId: id("Shakshuka") }],
+			collection: named(collections.wantToTry),
+		},
+		{ reason: "You asked for more vegetarian dinners" },
+	)
+	tell(
+		26,
+		member("Chris"),
+		{ what: "deletedCollection", names: ["Sunday roasts"] },
+		{ runId: "seed_roasts" },
+	)
+	tell(72, member("Ana"), { what: "createdCollection", names: [weeknight] })
 	const dal = db.all("recipes").find((row) => row.title === "Red lentil dal")
 	if (dal)
 		db.insert("cookLogs", {

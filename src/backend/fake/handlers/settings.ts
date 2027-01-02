@@ -25,6 +25,8 @@ const DEFAULT_PREFLIGHT = {
 	voice: { enabled: true, openaiConfigured: true, model: "fake-voice" },
 }
 
+type BilledRow = FakeDoc & { billing: { withdrawable: { id: string }[] }; limits: object }
+
 const singleton = (ctx: FakeContext, table: string) => {
 	const row: Partial<FakeDoc> = ctx.db.all(table)[0] ?? {}
 	const { _id, _creationTime, ...fields } = row
@@ -42,6 +44,9 @@ function tokenRow(ctx: FakeContext, row: FakeDoc) {
 		lastUsedAt: row.lastUsedAt,
 		tokenClass: row.tokenClass,
 		tokenPrefix: row.tokenPrefix,
+		revokedAt: row.revokedAt,
+		provenHost: row.provenHost,
+		onThisComputer: row.onThisComputer,
 	}
 }
 
@@ -125,10 +130,11 @@ export const settingsHandlers: FakeHandlers = {
 		}),
 	}),
 	"context/docs:update_context": updateContext,
-	"bearerAuth:listMyTokens": (ctx: FakeContext) =>
+	// Every one of the caller's, live or not, as the backend answers.
+	"bearerAuth:listMyConnectionTokens": (ctx: FakeContext) =>
 		ctx.db
 			.all("bearerTokens")
-			.filter((row) => row.userId === callerId(ctx.db) && row.revokedAt === undefined)
+			.filter((row) => row.userId === callerId(ctx.db))
 			.sort((a, b) => (b.createdAt as number) - (a.createdAt as number))
 			.map((row) => tokenRow(ctx, row)),
 	"bearerAuth:createBearerToken": (
@@ -172,6 +178,34 @@ export const settingsHandlers: FakeHandlers = {
 		...SELF_HOST_BILLING,
 		...singleton(ctx, "billingStatus"),
 	}),
+	// Written down at once, as on the backend; what was bought goes a moment later there, here with it.
+	"billing/withdrawals:withdraw": (
+		ctx: FakeContext,
+		args: { kind: string; purchaseId: string },
+	) => {
+		const row = ctx.db.all("billingStatus")[0] as BilledRow | undefined
+		const open = row?.billing.withdrawable ?? []
+		if (!row || !open.some(({ id }) => id === args.purchaseId))
+			throw fakeDomainError(
+				"withdrawal_closed",
+				"This purchase can't be withdrawn from here. Write to support@heybuna.com.",
+			)
+		ctx.db.patch(row._id, {
+			...(args.kind === "plus"
+				? {
+						plan: "cloud_free",
+						limits: {
+							...row.limits,
+							activeRecipes: 100,
+							agentCallsPerPeriod: 10,
+							importsPerPeriod: 10,
+						},
+					}
+				: {}),
+			billing: { ...row.billing, withdrawable: open.filter(({ id }) => id !== args.purchaseId) },
+		})
+		return { requestedAt: ctx.now(), email: ctx.db.get(String(callerId(ctx.db)))?.email ?? null }
+	},
 	"agent/preflight:getAgentPreflight": (ctx: FakeContext) => ({
 		...DEFAULT_PREFLIGHT,
 		...singleton(ctx, "agentPreflight"),

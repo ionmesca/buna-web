@@ -18,6 +18,7 @@ import {
 	DrawerSection,
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
+import { useReadyToCook } from "../data"
 import { cookHref, recipeHref } from "../links"
 import { durationLabel, type PlanMeal, subtitleOf } from "../rows"
 import { MOVE_TITLE, removeTitle, rowState } from "../rules"
@@ -40,6 +41,7 @@ function useDoors(row: PlanMeal, close: () => void): Door[] {
 	// Tonight is when Cook mode helps, and a past meal nobody marked may still be ahead of the cook.
 	const cook =
 		state.unconfirmed || (row.status === "planned" && state.isToday) ? cookHref(row) : undefined
+	useReadyToCook(cook ? row : undefined)
 	const doors: Door[] = []
 	if (cook) doors.push({ label: "Start cooking", icon: "play", onClick: () => host.navigate(cook) })
 	if (state.canSwap)

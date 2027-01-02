@@ -4,6 +4,8 @@ import { z } from "zod/mini"
 import { type Done, defineAction } from "@/actions"
 import { currentFrame } from "./frame"
 import { shellPreferences } from "./preferences"
+import { placeOf } from "./rooms"
+import { currentHref } from "./router-port"
 
 export const foldSidebar = defineAction({
 	name: "fold_sidebar",
@@ -17,7 +19,9 @@ export const foldSidebar = defineAction({
 	confirm: "none",
 	idempotent: "none",
 	agent: false,
-	available: () => currentFrame() === "desktop",
+	// While cooking it is folded whatever was chosen.
+	available: () =>
+		currentFrame() === "desktop" && placeOf(new URL(currentHref()).pathname).layer !== "cook",
 	shortcut: { scope: "global", key: "[" },
 	load: async () => ({
 		default: {

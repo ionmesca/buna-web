@@ -35,7 +35,7 @@ test.describe("signed out", () => {
 	}) => {
 		await page.goto("/library")
 		await expect(page).toHaveURL(/\/sign-in\?next=%2Flibrary$/)
-		await expect(page.getByRole("heading", { name: "Buna" })).toBeVisible()
+		await expect(page.getByRole("heading", { name: "Your kitchen, planned" })).toBeVisible()
 		await expect(page.getByText("Forgot your password? Ask whoever runs this Buna.")).toBeVisible()
 		await signInHere(page, TEST_OWNER.email, TEST_OWNER.password)
 		await expect(page).toHaveURL(/\/library$/)

@@ -24,6 +24,8 @@ export const SETTINGS_CONTEXT_KEY = "settings"
 
 interface Published {
 	section?: string
+	/** Plan: the address a withdrawal's confirmation goes to. */
+	email?: string
 	household?: { id?: string; name?: string; members?: Array<{ userId: string; name: string }> }
 	tokens?: Array<{ tokenId: string; label: string; household?: string; prefix?: string }>
 }
@@ -46,6 +48,9 @@ export const householdName = (screen: ScreenContextReader, householdId: unknown)
 	return shown?.name && shown.id === householdId ? shown.name : "this household"
 }
 
+/** Who a withdrawal is confirmed to, which the person checks before they confirm it. */
+export const signedInEmail = (screen: ScreenContextReader) => published(screen).email
+
 const tokenOf = (screen: ScreenContextReader, tokenId: unknown) =>
 	published(screen).tokens?.find((token) => token.tokenId === tokenId)
 
@@ -56,12 +61,10 @@ export const tokenLabel = (screen: ScreenContextReader, tokenId: unknown) =>
 export const tokenWhich = (screen: ScreenContextReader, tokenId: unknown) => {
 	const token = tokenOf(screen, tokenId)
 	if (!token) return ""
-	const parts = [
-		token.prefix ? `${token.prefix}…` : null,
-		token.household ? `for ${token.household}` : null,
-	]
-	const which = parts.filter(Boolean).join(" ")
-	return which ? `${which.charAt(0).toUpperCase()}${which.slice(1)}. ` : ""
+	const { prefix, household } = token
+	// The token's own first letters stay as they are, also at the start of the sentence.
+	if (prefix) return household ? `${prefix}… for ${household}. ` : `${prefix}…. `
+	return household ? `For ${household}. ` : ""
 }
 
 /** Attaches dialog copy to an action (a field the action layer does not declare yet; see decision). */

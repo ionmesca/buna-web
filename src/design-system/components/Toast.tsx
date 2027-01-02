@@ -63,6 +63,9 @@ const HOST = cn(
 function Toaster({ className, ...props }: Omit<ComponentProps<typeof ToastRegion>, "children">) {
 	return (
 		<ToastRegion
+			// Beside the page, not in it: an open sheet takes the page from screen readers (page-away.ts), and
+			// what was just done in the sheet, with its Undo, is said here.
+			container={document.body}
 			side="bottom"
 			align="center"
 			maxVisible={1}
@@ -72,14 +75,16 @@ function Toaster({ className, ...props }: Omit<ComponentProps<typeof ToastRegion
 				// colour after a change to dark for as long as it was. Words are announced from elsewhere.
 				"not-has-[[data-slot=toast]]:hidden",
 				"bottom-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-stack-gap)+env(safe-area-inset-bottom))]",
-				"desktop:right-[calc(var(--content-right,0px)+var(--spacing-lg))] desktop:bottom-[calc(var(--content-bottom,0px)+var(--spacing-lg))] desktop:left-[calc(var(--content-left,0px)+var(--spacing-lg))]",
+				"desktop:right-[calc(var(--content-right,0px)+var(--spacing-lg))] desktop:bottom-[calc(max(var(--content-bottom,0px),var(--cook-stack-clear,0px))+var(--spacing-lg))] desktop:left-[calc(var(--content-left,0px)+var(--spacing-lg))]",
 				// One column the lane's width (minmax(0, 1fr)): an auto column grows to the message's
 				// unwrapped width, so a long toast ran off a phone instead of truncating.
 				"*:grid *:grid-cols-1 *:justify-items-center",
-				// Over an open phone sheet, or the + panel, it would lie on their own buttons, so it takes the gap
-				// above.
-				"max-desktop:[body:has(:is([data-shape=drawer],[data-shell=plus])[data-open])_&]:top-[calc(env(safe-area-inset-top)+var(--spacing-sm))]",
-				"max-desktop:[body:has(:is([data-shape=drawer],[data-shell=plus])[data-open])_&]:bottom-auto",
+				// Over an open phone sheet, or the phone's + panel, it would lie on their own buttons, so it takes
+				// the gap above. A sheet keeps its shape when the phone is turned; the + panel is never wide.
+				"[body:has([data-shape=drawer][data-open])_&]:top-[calc(env(safe-area-inset-top)+var(--spacing-sm))]",
+				"[body:has([data-shape=drawer][data-open])_&]:bottom-auto",
+				"max-desktop:[body:has([data-shell=plus][data-open])_&]:top-[calc(env(safe-area-inset-top)+var(--spacing-sm))]",
+				"max-desktop:[body:has([data-shell=plus][data-open])_&]:bottom-auto",
 				className,
 			)}
 			{...props}

@@ -120,11 +120,11 @@ export const AskOnPhone: Story = {
 	play: () => seen("Chat", "heading"),
 }
 
-/** Settings is a page over the rooms: no tabs, no +, and Done to leave. */
+/** Settings is a page over the rooms: no tabs, no +, and ‹ to leave. */
 export const SettingsOnPhone: Story = {
 	globals: PHONE,
 	render: () => <DemoApp path="/settings" />,
-	play: () => seen("Done", "button"),
+	play: () => seen("Back to Plan", "link"),
 }
 
 export const Reconnecting: Story = {

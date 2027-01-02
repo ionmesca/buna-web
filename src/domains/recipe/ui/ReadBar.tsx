@@ -11,7 +11,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 
 export interface BarModel {
-	primary: { kind: "cook" | "accept"; run(): void; shortcut?: string }
+	primary: { kind: "cook" | "resume" | "accept"; run(): void; shortcut?: string }
 	markCooked?: () => void
 	swap?: () => void
 	cart?: { count: number; run(): void }
@@ -19,6 +19,7 @@ export interface BarModel {
 
 const PRIMARY = {
 	cook: { label: "Cook", spoken: "Start cooking", icon: "play" },
+	resume: { label: "Back to cooking", spoken: "Back to cooking", icon: "play" },
 	accept: { label: "Add to plan", spoken: "Add to plan", icon: "check" },
 } as const
 
@@ -33,6 +34,8 @@ const PHONE_CONTROL =
  *  it and the bar read as faded (owner report, 2026-11-12). */
 export function PhoneReadBar({ model }: { model: BarModel }) {
 	const primary = PRIMARY[model.primary.kind]
+	// The pill of a cook in hand stands right over this bar and says it already (CookInHand.tsx).
+	const label = model.primary.kind === "resume" ? PRIMARY.cook.label : primary.label
 	const crowded = Boolean(model.markCooked || model.cart)
 	return createPortal(
 		<div
@@ -46,8 +49,12 @@ export function PhoneReadBar({ model }: { model: BarModel }) {
 				onClick={model.primary.run}
 				className="flex h-[46px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-sm rounded-capsule bg-action-affirmative px-md text-row-title text-ink-on-solid transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
 			>
-				<Icon name={primary.icon} active={model.primary.kind === "cook"} />
-				<span className="truncate">{primary.label}</span>
+				<Icon
+					name={primary.icon}
+					active={primary.icon === "play"}
+					className="@max-[180px]/bar:hidden"
+				/>
+				<span className="truncate">{label}</span>
 			</button>
 			{model.markCooked ? (
 				<button
@@ -140,7 +147,7 @@ export function DesktopReadBar(props: {
 					aria-label={primary.spoken}
 					onClick={model.primary.run}
 				>
-					<Icon name={primary.icon} active={model.primary.kind === "cook"} />
+					<Icon name={primary.icon} active={primary.icon === "play"} />
 					{primary.label}
 					{model.primary.shortcut ? (
 						<kbd

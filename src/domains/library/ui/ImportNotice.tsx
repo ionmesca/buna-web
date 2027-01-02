@@ -1,10 +1,30 @@
-// The import sheet's one line under the field: not a link, files that didn't go up, already in the Library (with the way to
-// it), the household changed in another tab, no household to import to (Retry when the lookup
-// failed), or the links that didn't go through: refused ones and why, and ones whose answer was
-// lost, which may be in, so they point to Imports. Imports used up, or a full library, points to Plan.
+// The one line under the field of Add a recipe: not a link, files that didn't go up, already in the Library
+// (with the way to it), the household changed in another tab, no household to add to (Retry when the lookup
+// failed), or the links that didn't go through: refused ones and why, and ones whose answer was lost, which
+// may be in, so they point to On the way. Imports used up, or a full library, points to Plan.
 import { Button } from "@/design-system/primitives/button"
 import { ActionLink, recipeHref } from "./ActionLink"
-import type { ImportNotice, RejectedLink } from "./import-submit"
+
+/** A link the backend did not take, and its own sentence why. */
+export type RejectedLink = { url: string; reason: string }
+
+export type ImportNotice =
+	| { kind: "invalid" }
+	| { kind: "exists"; recipeId: string }
+	| { kind: "moved"; to: string }
+	| { kind: "unfinished"; rejected: RejectedLink[]; unsure: string[] }
+	/** No household to import to (Retry when the lookup failed), or told words the server refused. */
+	| { kind: "household"; message: string; retry?: () => void }
+	/** The household's imports for the month ran out, or its library is full: the backend's sentence,
+	 *  the way to Plan, and in a paste of many, the links before it that didn't go through. */
+	| {
+			kind: "limit"
+			limit: "imports" | "recipes"
+			message: string
+			rejected: RejectedLink[]
+			unsure: string[]
+	  }
+	| { kind: "files"; message: string }
 
 const ALERT = "px-lg text-subtitle text-error-ink"
 
@@ -19,8 +39,8 @@ function RejectedLinks({ links }: { links: RejectedLink[] }) {
 		<>
 			<p className="text-subtitle text-error-ink">
 				{links.length === 1
-					? "Couldn't import 1 link. It's still here."
-					: `Couldn't import ${links.length} links. They're still here.`}
+					? "Couldn't add 1 link. It's still here."
+					: `Couldn't add ${links.length} links. They're still here.`}
 			</p>
 			<ul className="flex flex-col gap-xs">
 				{/* splitIntake hands over each link once, so the link is its own key. */}
@@ -35,18 +55,15 @@ function RejectedLinks({ links }: { links: RejectedLink[] }) {
 	)
 }
 
-/**
- * Links sent whose answer never came back: they may be in, so check before sending again. The way
- * to Imports shows only when no refused link waits in the field, since leaving would drop it.
- */
-function UnsureLinks({ links, linkOut }: { links: string[]; linkOut: boolean }) {
+/** Links sent whose answer never came back: they may be in, so check before sending again. */
+function UnsureLinks({ links }: { links: string[] }) {
 	if (links.length === 0) return null
 	return (
 		<>
 			<p className="text-subtitle text-label-primary text-pretty">
 				{links.length === 1
-					? "Lost connection, so 1 link may have been imported. Check Imports before you try again."
-					: `Lost connection, so ${links.length} links may have been imported. Check Imports before you try again.`}
+					? "Lost connection, so 1 link may be in already. Look under On the way before you try again."
+					: `Lost connection, so ${links.length} links may be in already. Look under On the way before you try again.`}
 			</p>
 			<ul className="flex flex-col gap-xs">
 				{links.map((url) => (
@@ -55,15 +72,6 @@ function UnsureLinks({ links, linkOut }: { links: string[]; linkOut: boolean }) 
 					</li>
 				))}
 			</ul>
-			{linkOut ? (
-				<ActionLink
-					href="/library/imports"
-					action="open_imports"
-					className="self-start text-subtitle-strong underline"
-				>
-					Open Imports
-				</ActionLink>
-			) : null}
 		</>
 	)
 }
@@ -79,14 +87,14 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 	if (notice.kind === "moved")
 		return (
 			<p role="alert" className={`${ALERT} text-pretty`}>
-				{`You switched to ${notice.to} in another tab, so nothing was imported. Reopen this to import into ${notice.to}.`}
+				{`You switched to ${notice.to} in another tab, so nothing was added. Reopen this to add to ${notice.to}.`}
 			</p>
 		)
 	if (notice.kind === "limit")
 		return (
 			<div role="alert" className="flex flex-col items-start gap-sm px-xs">
 				<RejectedLinks links={notice.rejected} />
-				<UnsureLinks links={notice.unsure} linkOut={false} />
+				<UnsureLinks links={notice.unsure} />
 				<p className="text-subtitle text-label-primary text-pretty">{notice.message}</p>
 				<ActionLink
 					href={`/settings/plan?limit=${notice.limit}`}
@@ -102,7 +110,7 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 		return (
 			<div role="alert" className="flex flex-col gap-sm px-lg">
 				<RejectedLinks links={notice.rejected} />
-				<UnsureLinks links={notice.unsure} linkOut={notice.rejected.length === 0} />
+				<UnsureLinks links={notice.unsure} />
 			</div>
 		)
 	if (notice.kind === "household")

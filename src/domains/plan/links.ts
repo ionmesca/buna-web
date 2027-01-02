@@ -4,14 +4,17 @@
 import { recipePath } from "@/domains/recipe"
 import type { PlanMeal } from "./rows"
 
+/** The recipe as both addresses name it. */
+export const recipeParam = (row: PlanMeal) => row.recipeSlug ?? row.recipeId
+
 export function recipeHref(row: PlanMeal): string | undefined {
-	const key = row.recipeSlug ?? row.recipeId
+	const key = recipeParam(row)
 	return key ? recipePath(key, row) : undefined
 }
 
 /** Cook mode for this meal's recipe (S7's route), told which meal it cooks. */
 export function cookHref(row: PlanMeal): string | undefined {
-	const key = row.recipeSlug ?? row.recipeId
+	const key = recipeParam(row)
 	if (!key) return undefined
 	const query = new URLSearchParams({ slot: row.slotId })
 	if (row.dishId) query.set("dish", row.dishId)

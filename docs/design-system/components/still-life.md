@@ -1,8 +1,7 @@
 # StillLife
 
 **Purpose**: the picture that says how things stand, first of all on an empty screen. Most are food
-that acts the state out: the peas roll out of their pod, the stone rolls away from its avocado. A few
-are kitchen things that settle into place. [empty-state.md](empty-state.md) lists which picture says
+that acts the state out: the stone rolls away from its avocado, the bread leaves crumbs. A few are kitchen things that settle into place. [empty-state.md](empty-state.md) lists which picture says
 what.
 
 **Props/data**: `<StillLife name fallback? replay? working? className? />`. `name` is one of
@@ -16,8 +15,8 @@ what.
 `className` sets another width.
 
 **States**: a picture moves once, the first time it shows after the app opens, and stands still from
-then on. A scene is over within three seconds and **ends on what is true of the screen**: an empty pod,
-an egg still in its shell, a cookie with nothing written on its slip. It starts when all its photos are
+then on. A scene is over within three seconds and **ends on what is true of the screen**: an
+egg still in its shell, a cookie with nothing written on its slip. It starts when all its photos are
 decoded; its box is reserved, so words never shift. Photos that fail, or take over five seconds, leave
 `fallback` in that box, by default the picture's own glyph. Reduced motion: how it ends, after a 150 ms
 fade, no movement.

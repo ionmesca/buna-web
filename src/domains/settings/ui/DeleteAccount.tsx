@@ -5,7 +5,7 @@ import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import { Group } from "./parts"
+import { Group, ROW_HEIGHT } from "./parts"
 import { SIGN_OUT } from "./shell-actions"
 
 export function DeleteAccount() {
@@ -22,10 +22,10 @@ export function DeleteAccount() {
 	}
 	return (
 		<form onSubmit={submit} className="flex flex-col gap-xl">
-			<div className="flex flex-col gap-md px-lg">
+			<div className="flex flex-col gap-md px-xs">
 				<p className="text-body text-label-primary text-pretty">
 					This permanently erases your account and everything in it: recipes, meals, shopping,
-					household context, and connected apps. It can't be undone.
+					household context, and connected agents. It can't be undone.
 				</p>
 				<p className="text-subtitle text-label-secondary text-pretty">
 					If you're the sole owner of a household with others in it, we hand it to the
@@ -33,7 +33,7 @@ export function DeleteAccount() {
 				</p>
 			</div>
 			<div className="flex flex-col">
-				<label htmlFor={field} className="px-lg pb-sm text-group-label text-label-secondary">
+				<label htmlFor={field} className="px-xs pb-sm text-label-primary text-section">
 					Type DELETE to confirm
 				</label>
 				<Group>
@@ -57,7 +57,8 @@ export function DeleteAccount() {
 					variant="row"
 					disabled={!armed || remove.pending}
 					className={cn(
-						"min-h-13 justify-start gap-md text-body",
+						"justify-start gap-md text-body",
+						ROW_HEIGHT,
 						armed ? "text-error-ink" : "text-label-secondary",
 					)}
 				>

@@ -3,6 +3,7 @@
 // Cook keeps its own narrow recipe shape rather than the Read page's, so neither room loads the
 // other's code; the Recipe package may lift a shared one later (docs/decisions/2026-10-04-s7-*).
 import { z } from "zod/mini"
+import { screenPicture } from "./screen-picture"
 
 const num = z.number()
 const readiness = z.pipe(
@@ -92,6 +93,8 @@ export const cookRecipeSchema = z.pipe(
 		_id: z.string(),
 		title: z._default(z.string(), "Recipe"),
 		imageUrl: z.optional(z.string()),
+		displayUrl: z.catch(z.optional(z.string()), undefined),
+		displaySourceUrl: z.catch(z.optional(z.string()), undefined),
 		servings: z.optional(num),
 		deletedAt: z.optional(num),
 		importReadiness: readiness,
@@ -112,6 +115,7 @@ export const cookRecipeSchema = z.pipe(
 	}),
 	z.transform(({ preparation, preparationStatus: status, ...recipe }) => ({
 		...recipe,
+		...screenPicture(recipe),
 		// Native usesFreshPreparation: the graph counts only while it is available, valid and not
 		// stale against the recipe's text; otherwise a step falls back to its ingredientIndices.
 		preparation:

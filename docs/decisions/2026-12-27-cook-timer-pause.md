@@ -9,5 +9,5 @@
      chip opens Add 1 minute, which works on a paused timer too, and Stop timer.
   3. A paused timer keeps the moment it was paused (`pausedAt`). Its time is counted from there, and
      resuming moves its end by as long as it stood. Timers still live on the wall clock.
-- Consequence: a paused timer rings no alarm, still asks "Stop cooking?" on the way out, and does not
-  keep a cook alive after 12 hours, because nothing on it is counting.
+- Consequence: a paused timer rings no alarm, still asks "Stop cooking?" when its cook is ended from the pill,
+  and does not keep a cook alive after 12 hours, because nothing on it is counting.

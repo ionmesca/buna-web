@@ -6,8 +6,8 @@ teaching line, an optional action. Empties name the agent's role, never a dead "
 **Props/data**: `<EmptyState art? photo? picture? icon? heading? title message? action? reveal? className? />`.
 `art` is a still life ([still-life.md](still-life.md)). `photo` is a
 whole photo as wide as the block ([photo-band.md](photo-band.md)), with `art` standing in if it can't
-load. `picture` is the caller's own, one thing on the light b ([on-the-b.md](on-the-b.md)): the Plan's set table and
-History's empty pan. `icon`
+load. `picture` is the caller's own, one thing on the light b ([on-the-b.md](on-the-b.md)): the Plan's set table, and
+the empty pan of History and of a recipe with no steps. `icon`
 is a glyph at native's 32 px instead, for settings and gates. A picture whose photos can't load
 leaves its own glyph in the same space. `heading` makes the title the page's `h1`, for a page with
 no other. Copy comes from the caller. 80 px of air above by default (native
@@ -17,7 +17,6 @@ no other. Copy comes from the caller. 80 px of air above by default (native
 
 | `art` | Says | Where |
 |---|---|---|
-| `peaPod` | Nothing to cook: the peas have rolled out | A recipe with no steps |
 | `bag` | Nothing to buy | Shopping, a shared list |
 | `canisters` | The pantry is empty | Pantry |
 | `pancakes` | What could be on your plate | Library first run |
@@ -34,8 +33,8 @@ no other. Copy comes from the caller. 80 px of air above by default (native
 | `toast` | It didn't load | Every "Couldn't load" with Retry |
 
 A line inside a page that has other content (no cook log, nothing planned on a day) stays plain text.
-More pictures stand on screens that are not empty: `dryingRack` on
-Done, `clementine` on an invite (its last segment slides in) and `peel` on one that can't be used.
+More pictures stand on screens that are not empty: `clementine` on an invite (its last segment slides
+in) and `peel` on one that can't be used.
 
 **States**: the words are there at once on route entry (a fade after an instant room switch reads
 as lag); only the picture moves, once. `reveal`: the list just emptied in place: words and

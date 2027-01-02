@@ -1,5 +1,5 @@
 // A photo in Chat's composer, in real Chromium on the fake backend: the + offers Ask about a photo
-// beside Import recipe; a chosen photo sits above the field with its ✕ and goes with the words;
+// beside Add a recipe; a chosen photo sits above the field with its ✕ and goes with the words;
 // the person's bubble shows it, then the saved one; a file Chat can't read gets one line saying
 // why; and Check receipt arms the strip with a door to the picker. With VITE_S8_SHOTS=<dir> it also
 // writes the shots for review.
@@ -63,11 +63,11 @@ const picker = () => {
 	return page.elementLocator(input)
 }
 
-test("the + offers Ask about a photo and Import recipe", async () => {
+test("the + offers Ask about a photo and Add a recipe", async () => {
 	await mount()
 	await userEvent.click(page.getByRole("button", { name: "Attach" }))
 	await expect.element(page.getByRole("button", { name: "Ask about a photo" })).toBeVisible()
-	await expect.element(page.getByRole("button", { name: "Import recipe" })).toBeVisible()
+	await expect.element(page.getByRole("button", { name: "Add a recipe" })).toBeVisible()
 	await shot("menu")
 	await userEvent.keyboard("{Escape}")
 })
