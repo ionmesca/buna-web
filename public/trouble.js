@@ -41,6 +41,14 @@
 		const root = document.getElementById("root")
 		return !root || root.childElementCount === 0
 	}
+	/** Whether the app has ever drawn something. From then on an empty page is a crash, told of at once. */
+	let drawn = !isEmpty()
+	new MutationObserver((_, observer) => {
+		if (isEmpty()) return
+		drawn = true
+		observer.disconnect()
+	}).observe(document.getElementById("root"), { childList: true })
+
 	const screen = () =>
 		`/${location.pathname
 			.split("/")
@@ -70,7 +78,7 @@
 	function tell(how, error, what, at) {
 		const words = String(Object(error).message)
 		const kind = what || kindOf(words)
-		const given = String(Object(error).name)
+		const given = String(Object(error).name).replace(/^\$/, "")
 		const name = /^([A-Za-z]+(Error|Exception)|NothingDrawn)$/.test(given) ? given : "Error"
 		// A lost connection is nobody's fault here, and neither is something called off.
 		const lost =
@@ -98,8 +106,8 @@
 		// Asked once React has taken a broken app off the page.
 		setTimeout(() => {
 			early.push([error, places])
-			if (isEmpty()) setTimeout(settle, EMPTY_AFTER_MS)
-			else settle()
+			if (drawn) settle()
+			else setTimeout(settle, EMPTY_AFTER_MS)
 		})
 	}
 	/** Whether the page came after all decides what those errors were. */
@@ -107,8 +115,11 @@
 		for (const [error, places] of early.splice(0))
 			tell(isEmpty() ? "blank" : "quiet", error, undefined, places)
 	}
-	// Somebody who leaves an empty page doesn't wait for that.
+	// Somebody who leaves an empty page doesn't wait for that, and a phone may say only that it's hidden.
 	addEventListener("pagehide", settle)
+	addEventListener("visibilitychange", () => {
+		if (document.visibilityState === "hidden") settle()
+	})
 	addEventListener("error", (event) =>
 		uncaught(event.error || event, `${event.filename}:${event.lineno}:${event.colno}`),
 	)

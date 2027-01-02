@@ -12,16 +12,25 @@ const SCRIPT = readFileSync("public/trouble.js", "utf8")
 const APP = "https://app.test"
 
 /** A browser just real enough to run the file in, with a page at `path`. */
-function openPage(path = "/plan", config?: object) {
+function openPage(path = "/plan", config?: object, children = 1) {
 	const listeners: Record<string, (event: unknown) => void> = {}
 	const timers: Array<() => void> = []
-	const root = { childElementCount: 1 }
+	const root = { childElementCount: children }
 	const told: Array<Record<string, unknown>> = []
+	let changed = () => {}
 	const window: Record<string, unknown> = {
 		BUNA_CONFIG: config,
 		document: {
 			currentScript: { dataset: { to: "https://backend.test/web/trouble" } },
 			getElementById: () => root,
+			visibilityState: "hidden",
+		},
+		MutationObserver: class {
+			constructor(run: (changes: unknown, self: unknown) => void) {
+				changed = () => run([], this)
+			}
+			observe() {}
+			disconnect() {}
 		},
 		location: { origin: APP, pathname: path },
 		addEventListener: (type: string, run: (event: unknown) => void) => {
@@ -36,6 +45,10 @@ function openPage(path = "/plan", config?: object) {
 		root,
 		told,
 		caught: window.bunaTrouble as NonNullable<typeof globalThis.bunaTrouble>,
+		draws(count: number) {
+			root.childElementCount = count
+			changed()
+		},
 		/** Two things one right after the other, before anything they set off. */
 		hearsBoth(first: [string, unknown], second: [string, unknown]) {
 			for (const [type, event] of [first, second]) listeners[type]?.(event)
@@ -131,14 +144,14 @@ describe("what the page sends when something breaks", () => {
 		const page = openPage()
 		page.caught("said", { name: "Anna's peanut allergy" })
 		page.caught("page", Object.assign(new Error("x"), { name: "QuotaExceededError" }))
-		expect(page.told.map(({ name }) => name)).toEqual(["Error", "QuotaExceededError"])
+		page.caught("said", { name: "$ZodError" })
+		expect(page.told.map(({ name }) => name)).toEqual(["Error", "QuotaExceededError", "ZodError"])
 	})
 })
 
 describe("a page with nothing on it", () => {
 	it("is told of with the error that emptied it, and not again", () => {
-		const page = openPage()
-		page.root.childElementCount = 0
+		const page = openPage("/plan", undefined, 0)
 		const syntax = {
 			message: "Unexpected token",
 			filename: `${APP}/assets/app-x.js`,
@@ -155,25 +168,30 @@ describe("a page with nothing on it", () => {
 	})
 
 	it("is not one that is still on its way", () => {
-		const page = openPage()
-		page.root.childElementCount = 0
+		const page = openPage("/plan", undefined, 0)
 		page.hears("unhandledrejection", { reason: errorAt("x is not a function", COOK) })
-		page.root.childElementCount = 1
+		page.draws(1)
 		page.waits()
 		expect(page.told).toMatchObject([{ how: "quiet" }])
 	})
 
 	it("is told of at once when somebody leaves it", () => {
-		const page = openPage()
-		page.root.childElementCount = 0
+		const page = openPage("/plan", undefined, 0)
 		page.hears("error", { error: errorAt("x is not a function", COOK) })
-		page.hears("pagehide")
+		page.hears("visibilitychange")
+		expect(page.told).toMatchObject([{ how: "blank", what: "not-a-function" }])
+	})
+
+	it("is told of at once when a crash took away what was drawn", () => {
+		const page = openPage("/plan", undefined, 0)
+		page.draws(1)
+		page.draws(0)
+		page.hears("error", { error: errorAt("x is not a function", COOK) })
 		expect(page.told).toMatchObject([{ how: "blank", what: "not-a-function" }])
 	})
 
 	it("is told of once, with its error, when the page finishes loading right after it", () => {
-		const page = openPage()
-		page.root.childElementCount = 0
+		const page = openPage("/plan", undefined, 0)
 		page.hearsBoth(["error", { error: errorAt("x is not a function", COOK) }], ["load", {}])
 		page.waits()
 		page.waits()
@@ -182,8 +200,7 @@ describe("a page with nothing on it", () => {
 	})
 
 	it("is told of when no error says why", () => {
-		const page = openPage("/")
-		page.root.childElementCount = 0
+		const page = openPage("/", undefined, 0)
 		page.hears("load")
 		expect(page.told).toEqual([{ how: "blank", name: "NothingDrawn", at: [], screen: "/" }])
 		const fine = openPage()
