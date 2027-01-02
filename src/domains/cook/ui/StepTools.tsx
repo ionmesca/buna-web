@@ -1,4 +1,4 @@
-// What a step is made in and with (the springform tin, the food processor), over what goes in it. Rows as
+// What a step takes that everyday pots and pans won't do for (the springform tin, the blender), over what goes in it. Rows as
 // the ingredients', but nothing opens: there is nothing more to say about a tin. Two or more stand beside
 // each other, so they never push the food off a phone (decision 2027-01-02-tools-a-recipe-needs).
 import { cn } from "@/design-system/cn"

@@ -75,7 +75,7 @@ export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) 
 	return estimated(ing, formatAmount(amount, { lens, scale }) || undefined)
 }
 
-/** A tin, a pan or a machine, at the step that takes it out. */
+/** A tin, a dish or a machine, at the step that takes it out: the ones under "You'll need". */
 export interface StepTool {
 	/** Names its picture. */
 	key: string
@@ -85,7 +85,7 @@ export interface StepTool {
 
 /** A step as it is read in this cook. */
 export interface ReadStep extends CookStep {
-	/** What it is made in or with, where it comes up first: what is out already needs no second row. */
+	/** What everyday pots and pans won't do for, where it comes up first: what is out already needs no second row. */
 	tools: StepTool[]
 	/** An amount in its words did not follow the servings ("190 ml of water"): it is for this many. */
 	stillFor?: number
@@ -106,7 +106,7 @@ export function stepsRead(recipe: CookRecipe, lens: UnitsLens, scale: number): R
 			...step,
 			text,
 			tools: recipe.kitchenTools
-				.filter((tool) => tool.steps[0] === at)
+				.filter((tool) => tool.needed && tool.steps[0] === at)
 				.map((tool) => ({ key: tool.key, name: tool.name, size: toolSizeText(tool, lens) })),
 			...(tip ? { tip: tip.text } : {}),
 			...((kept || tip?.kept) && recipe.servings ? { stillFor: recipe.servings } : {}),

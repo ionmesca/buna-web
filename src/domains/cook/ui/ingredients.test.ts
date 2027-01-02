@@ -344,6 +344,7 @@ test("a step names a tool where it comes up first, in the units on show", () => 
 				steps: [0, 2],
 			},
 			{ key: "food-processor", name: "Food processor", needed: true, steps: [1] },
+			{ key: "frying-pan", name: "Frying pan", needed: false, steps: [2] },
 		],
 	})
 	expect(stepsRead(cake, "metric", 1).map(({ tools }) => tools)).toEqual([
