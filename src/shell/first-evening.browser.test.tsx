@@ -174,6 +174,56 @@ test("what is swiped to in an evening's sheet is in the middle of the list's ask
 	expect(box.x + box.width / 2).toBeCloseTo(wheel.getBoundingClientRect().width / 2, 0)
 })
 
+test.each([360, 1440])(
+	"from dish to dish only the dish and its name change, at %i",
+	async (width) => {
+		const long = "Slow-cooked beef and tomato goulash with egg noodles and soured cream"
+		await open("/plan", {
+			width,
+			arrange: (fake) => {
+				empty(fake)
+				for (const [i, { _id }] of fake.db.all("recipes").entries())
+					fake.db.patch(_id, {
+						title: i % 2 ? `${long} ${i}` : `Soup ${i}`,
+						// Some are cut out, the others have a photo.
+						...(i % 3 ? { cutoutUrl: undefined } : {}),
+					})
+			},
+		})
+		await expect.element(button("Have it tonight")).toBeVisible()
+		const ask = page.getByTestId("dinner-ask").element()
+		const wheel = ask.querySelector("[data-wheel]") as HTMLElement
+		const places = () =>
+			[...ask.querySelectorAll("h2, [data-wheel], button")].map((part) => {
+				const { x, y, width, height } = part.getBoundingClientRect()
+				return [x, y, width, height].map(Math.round).join(" ")
+			})
+		const turned = (at: number) => {
+			const picture = wheel.children[at % wheel.children.length]?.firstElementChild as HTMLElement
+			return Number.parseFloat(picture.style.rotate)
+		}
+		// A name is as long as its font makes it.
+		await Promise.all([...document.fonts].map((font) => font.load()))
+		const before = places()
+		const lines = new Set<number>()
+		for (const [i, dish] of [...wheel.children].entries()) {
+			// Upright in the middle, and the next one still has to turn.
+			await expect.poll(() => turned(i)).toBe(0)
+			expect(turned(i + 1)).toBeGreaterThan(30)
+			const photo = dish.querySelector(".overflow-hidden")
+			if (photo)
+				expect(Number.parseFloat(getComputedStyle(photo).borderRadius)).toBeGreaterThan(
+					photo.clientWidth / 2,
+				)
+			lines.add((ask.querySelector("p span") as HTMLElement).offsetHeight)
+			expect(places()).toEqual(before)
+			;(ask.querySelector("[aria-label='Another dinner']") as HTMLElement).click()
+		}
+		// Names of one line and of two were among them.
+		expect(lines.size).toBe(2)
+	},
+)
+
 test("after nine in the evening it is tomorrow's dinner that is asked for", async () => {
 	vi.setSystemTime(at(21))
 	await open("/plan", { arrange: empty })
@@ -188,7 +238,8 @@ test("the keyboard goes along the dishes and stays on the ask when it moves to t
 	ask.focus()
 	await userEvent.keyboard("{Enter}")
 	await expect.poll(() => dinners(fake).length).toBe(1)
-	await expect.poll(() => document.activeElement?.textContent).toBe("Have it tomorrow")
+	await expect.poll(() => document.activeElement?.matches("[data-ask]")).toBe(true)
+	expect(document.activeElement).toBe(button("Have it tomorrow").element())
 })
 
 test("before the first cook the list comes first, and is shared in words until something is ticked", async () => {

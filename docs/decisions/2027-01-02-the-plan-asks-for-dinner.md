@@ -18,8 +18,13 @@ one to the next. A tour would explain it all at once, before any of it is needed
 - **Their own dinners first**, never cooked and cooked again in turn, without what is planned, was just eaten or was not
   liked; one with only a picture of its ingredients comes last. Buna's dishes fill up to eight, and none that somebody
   can't eat (`offer.ts`). The last place is one of their own, from a link or a photo.
-- **Cut-out plates roll, photos slide.** Most people's recipes have an ordinary photo. As soon as one dish on offer has
-  no cut-out, all of them are photo cards: a plate beside a photo looks like a mistake.
+- **Every dish is round and turns, whatever picture it has.** One that Buna has cut out stands on its own plate, any other
+  photo is a full circle, and both roll in and come to rest upright. The two stand side by side. (The first version, live
+  for a morning, showed all of them as square cards as soon as one had only a photo.) The last place is a clean plate with
+  a plus. A photo takes the corners of its row's picture on the way to its evening.
+- **From one dish to the next only the dish and its name change.** There is always room for a name of two lines, for the
+  note about what Buna can't check (once it is known that there is one), and for the longer of the button's two words. On
+  a short phone the dish is smaller, so that the green button stays above the bar.
 - **Before the first dinner the shopping comes first.** While nothing was cooked here and nobody has ticked anything on a
   list with something on it, the green button under tonight's dinner is "Shopping list", and Cook stands quiet beside it.
   Then Cook is green, as ever. One green button at a time: tonight's dinner, then "Keep these", then the ask
