@@ -37,7 +37,11 @@ export function StepTools({ tools, quiet, picture }: StepToolsProps) {
 	return (
 		<ul
 			aria-label="Tools for this step"
-			className={cn(!isOne && "grid grid-cols-2 gap-x-lg gap-y-xs")}
+			className={cn(
+				!isOne &&
+					// Two at most, and one where large text leaves no room for a word.
+					"grid grid-cols-[repeat(auto-fill,minmax(max(40%,calc(var(--type-unit)*7.5)),1fr))] gap-x-lg gap-y-xs",
+			)}
 		>
 			{tools.map((tool) =>
 				isOne ? (

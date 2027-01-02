@@ -1,5 +1,9 @@
 import { expect, test } from "vitest"
-import { toolSizeText } from "./tool-size"
+import { toolSizeText as sizeText } from "./tool-size"
+
+/** The unit never stands alone on a line: a hard space holds it. */
+const toolSizeText = (...of: Parameters<typeof sizeText>) =>
+	sizeText(...of)?.replace(/\u00a0(?=\p{L}+$)/u, " ")
 
 const inch = (...value: number[]) => ({ size: { value, unit: "inch" as const } })
 const cm = (...value: number[]) => ({ size: { value, unit: "cm" as const } })

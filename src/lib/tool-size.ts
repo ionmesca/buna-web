@@ -28,7 +28,7 @@ export function toolSizeText(
 		undefined
 	const unit = change ? change[0] : size.unit
 	const sides = size.value.map((side) => (change ? sold(side * change[1], unit) : side))
-	const one = `${sides.join(" × ")} ${SHORT[unit]}`
+	const one = `${sides.join(" × ")}\u00a0${SHORT[unit]}`
 	if (!many) return one
 	return sides.length > 1 ? `${many}, each ${one}` : `${many} × ${one}`
 }
