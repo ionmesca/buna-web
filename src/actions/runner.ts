@@ -77,9 +77,10 @@ export interface RunOptions {
 	operationId?: string
 	/**
 	 * Where the run's outcome already shows. A run Chat shows (a card's Use, a receipt group's
-	 * Undo) says nothing more on success while Chat is mounted; any other run is acknowledged.
+	 * Undo) says nothing more on success while Chat is mounted, and one the screen shows (a step of
+	 * something bigger, which goes on by itself) never does; any other run is acknowledged.
 	 */
-	shownIn?: "chat"
+	shownIn?: "chat" | "screen"
 	/** The screen shows a failure itself (a form's inline error): no failure toast as well, so the
 	 *  same sentence never appears twice (POL F5). Success is acknowledged as usual. */
 	failureShown?: "inline"
@@ -90,6 +91,8 @@ export interface RunOptions {
 export interface Runner {
 	readonly registry: Registry
 	run(name: string, input: unknown, options: RunOptions): Promise<ActionResult>
+	/** Told of every action a person did that worked, and no agent's (src/app/visits.ts). */
+	onDone?: (name: string, input: unknown) => void
 }
 
 type Ending = Done | { ok: false; code: string; message: string; outcome: Outcome }
@@ -236,7 +239,7 @@ async function execute(
 export function createRunner(deps: RunnerDeps): Runner {
 	const clock = deps.clock ?? realClock
 	const newOperationId = deps.newOperationId ?? (() => crypto.randomUUID())
-	return {
+	const runner: Runner = {
 		registry: deps.registry,
 		async run(name, raw, options) {
 			const operationId = options.operationId ?? newOperationId()
@@ -247,12 +250,14 @@ export function createRunner(deps: RunnerDeps): Runner {
 					...refusal("unknown_action", `No action is named ${name}.`, "not_sent"),
 					operationId,
 				}
-			const chatShowsIt = () => options.shownIn === "chat" && (deps.chatMounted?.() ?? false)
+			const alreadyShown = () =>
+				options.shownIn === "screen" ||
+				(options.shownIn === "chat" && (deps.chatMounted?.() ?? false))
 			let pending = false
 			let cancelPending = () => {}
 			const started = () => {
 				options.onStart?.()
-				if (!acknowledgesSuccess(def, chatShowsIt())) return
+				if (!acknowledgesSuccess(def, alreadyShown())) return
 				cancelPending = clock.after(PENDING_AFTER_MS, () => {
 					pending = true
 					deps.acks?.show({ kind: "pending", operationId, message: PENDING_COPY })
@@ -266,14 +271,16 @@ export function createRunner(deps: RunnerDeps): Runner {
 				: { ...ending, operationId, outcome: "outcome" in ending ? ending.outcome : "rejected" }
 			// Asked again at the answer: Chat may have closed meanwhile, and then nothing else says it.
 			const ack = acknowledgement(def, result, {
-				chatShowsIt: chatShowsIt(),
+				alreadyShown: alreadyShown(),
 				// After a deploy the host says it (or reloads); a toast as well would say it twice.
 				failureInline:
 					options.failureShown === "inline" || (!result.ok && result.code === APP_UPDATED.code),
 			})
 			if (ack) deps.acks?.show(ack)
 			else if (pending) deps.acks?.dismiss?.(operationId)
+			if (result.ok && options.source !== "webmcp") runner.onDone?.(name, raw)
 			return result
 		},
 	}
+	return runner
 }

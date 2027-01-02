@@ -18,7 +18,6 @@ export const ShortcutsSheet = deferred(
 	() => import("./ShortcutsSheet"),
 	(module) => module.ShortcutsSheet,
 )
-/** Only where Buna has no assistant (AppShell preloads it there). */
 export const PlanAheadSheet = deferred(
 	() => import("./PlanAheadSheet"),
 	(module) => module.PlanAheadSheet,
@@ -53,6 +52,14 @@ export const NameTips = deferred(
 
 /** What each frame can open, preloaded when idle. */
 export const AFTER_PAINT = {
-	desktop: [PlusDesktop, HouseholdMenu, HouseholdFaces, CommandPalette, ShortcutsSheet, NameTips],
-	mobile: [PlusMobile, HouseholdMenu, CommandPalette],
+	desktop: [
+		PlusDesktop,
+		HouseholdMenu,
+		HouseholdFaces,
+		CommandPalette,
+		ShortcutsSheet,
+		PlanAheadSheet,
+		NameTips,
+	],
+	mobile: [PlusMobile, HouseholdMenu, CommandPalette, PlanAheadSheet],
 } as const

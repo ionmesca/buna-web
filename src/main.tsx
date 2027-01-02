@@ -69,4 +69,12 @@ void boot().then((booted) => {
 			</AppProviders>
 		</StrictMode>,
 	)
+	// Visits are counted only where the host names a page for it, and only at that host's own addresses.
+	const visits = import.meta.env.VITE_BUNA_VISITS
+	if (visits && location.hostname.endsWith(`.${new URL(visits).hostname}`))
+		void import("./app/visits").then(
+			({ countVisits }) =>
+				countVisits({ page: visits, router, runner, billing: booted.runtime.billing }),
+			() => {},
+		)
 })

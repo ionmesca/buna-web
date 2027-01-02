@@ -13,7 +13,7 @@ anyone may change any file in a pull request. Other modules import a domain only
 | `src/shell/**` (presentational hosts with typed render slots, `src/shell/slots.ts`), `src/router.tsx`, `src/main.tsx`, `e2e/shell.spec.ts` | P1 | S1, S8, S9, S10 fill slots |
 | `src/routes/**` | P1, then the domain each URL belongs to | |
 | `src/domains/session/**` | S1 | P1 renders the gate |
-| `src/domains/onboarding/**` incl. `allergens.ts` | S2 | |
+| `src/domains/onboarding/**` | S2 | |
 | `src/domains/plan/**` incl. `FeedbackControl`, `set_slot_status`, `save_cook_feedback` | S3 | S7, S2 |
 | `src/domains/shopping/**` | S4 | |
 | `src/domains/library/**` incl. import intake, `ImportCard`, `useImportJob`, review editor, `save_import` | S5 | S2 |
@@ -42,7 +42,7 @@ any other function its tests pass test-local fakes (`createFakeBackend({ handler
 |---|---|
 | `oauthServer:*`, `deviceAuth:*` (fake world: `approvals` + `deviceAuthCodes` tables), `users:ensureHouseholdForAuthorization` | S1 session |
 | `users:getCurrentUser`, `users:ensureMyHousehold`, `selfHost:*` (fake world: `instance` + `instanceClaim` tables), `householdInvites:acceptInvite` | S1 session |
-| `agent/onboarding:*` | S2 onboarding |
+| `agent/onboarding:*`, `kitchen:*` | S2 onboarding |
 | `mealSlots:*`, `recipeSearch:searchForPlanning` | S3 plan |
 | `shoppingLists:*`, `shoppingItems:*`, `pantryItems:*`, `mealShoppingSync:*` | S4 shopping |
 | `recipes:cards`, `recipes:search`, `collections:*`, `importJobs:*`, `activityEvents:list` | S5 library |

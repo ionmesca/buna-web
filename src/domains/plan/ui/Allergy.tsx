@@ -1,7 +1,7 @@
 // The allergy a planned dish clashes with, said where it can still be changed: in the Plan's list, on the
 // evening's table, in the meal's sheet and over Cook's first step. It stays until the dish is another, or
 // until a person says it is fine. No agent can say so.
-import { type KeyboardEvent, useLayoutEffect, useRef } from "react"
+import { type KeyboardEvent, useLayoutEffect, useMemo, useRef } from "react"
 import { useRunner } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
@@ -41,12 +41,15 @@ export function useOnePress(dish: string) {
 	useLayoutEffect(() => {
 		if (shown.current.dish !== dish) shown.current = { dish, since: performance.now() }
 	}, [dish])
-	return {
-		held: () => performance.now() - shown.current.since < NEXT_DISH,
-		onKeyDown: (event: KeyboardEvent) => {
-			if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault()
-		},
-	}
+	return useMemo(
+		() => ({
+			held: () => performance.now() - shown.current.since < NEXT_DISH,
+			onKeyDown: (event: KeyboardEvent) => {
+				if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault()
+			},
+		}),
+		[],
+	)
 }
 
 /** Only for the clashes the person has in front of them, on the meal as they read it. */

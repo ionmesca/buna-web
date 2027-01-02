@@ -65,6 +65,22 @@ export const decide = (row: PlanMeal, action: "accept" | "skip" | "cook" | "unco
 	...(row.dishId ? { dishId: row.dishId } : {}),
 })
 
+/** The suggested meals that can be kept in one go, by day: nobody has decided a dish of them, and they have nothing
+ *  that somebody can't eat. */
+export function keepable(rows: readonly PlanMeal[]): PlanMeal[] {
+	const no = new Set(
+		rows.filter((row) => row.status !== "suggested" || row.clashes).map((row) => row.slotId),
+	)
+	const meals = new Map(rows.filter((row) => !no.has(row.slotId)).map((row) => [row.slotId, row]))
+	return [...meals.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+}
+
+/** The evening they are kept under in one go; none for a single one, which its own row and evening keep. */
+export function keepAfter(rows: readonly PlanMeal[]): Day | undefined {
+	const meals = keepable(rows)
+	return meals.length > 1 ? meals.at(-1)?.date : undefined
+}
+
 /** How a cooked dish went: `null` takes an answer back. */
 export const feedbackOn = (row: PlanMeal, said: "up" | "down" | null, note?: string) => ({
 	slotId: row.slotId,

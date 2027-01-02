@@ -2,8 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 import { z } from "zod/mini"
 import {
 	ASSISTANT_SECTIONS,
-	isSettingsSection,
-	movedSection,
+	settingsSectionAt,
 	settingsSectionBack,
 	settingsSectionTitle,
 } from "@/domains/settings"
@@ -16,10 +15,10 @@ import { SettingsPage } from "./-settings-page"
 // ?limit= is that page opened from a limit that ran out; ?connect= is "Connect an agent" open on its list
 // (`new`) or on one agent's steps.
 function Section() {
-	const { section } = Route.useParams()
+	const section = settingsSectionAt(Route.useParams().section)
 	const phone = useFrame() === "mobile"
 	const search = Route.useSearch()
-	if (!isSettingsSection(section)) return null
+	if (!section) return null
 	const page = (
 		<SettingsPage
 			{...search}
@@ -40,8 +39,8 @@ export const Route = createFileRoute("/settings/$section")({
 		connect: z.catch(z.optional(z.string()), undefined),
 	}),
 	beforeLoad: ({ params, search }) => {
-		if (isSettingsSection(params.section)) return
-		const section = movedSection(params.section)
+		const section = settingsSectionAt(params.section)
+		if (section === params.section) return
 		throw section
 			? redirect({ to: "/settings/$section", params: { section }, search, replace: true })
 			: redirect({ to: "/settings", replace: true })

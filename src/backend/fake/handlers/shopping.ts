@@ -20,6 +20,7 @@ const SHARED_FIELDS = [
 	"displayName",
 	"amount",
 	"unit",
+	"amounts",
 	"category",
 	"checked",
 	"sortOrder",

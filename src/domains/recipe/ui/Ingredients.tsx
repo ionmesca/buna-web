@@ -22,7 +22,7 @@ export function amountText(ingredient: Ingredient, lens: UnitsLens, scale: numbe
 	if (ingredient.amount === undefined) return undefined
 	const amount: Amount = { ...ingredient, value: ingredient.amount }
 	const text = formatAmount(amount, { lens, scale })
-	return text && ingredient.amountEstimated ? `about ${text}` : text
+	return text && ingredient.amountEstimated && !text.startsWith("about ") ? `about ${text}` : text
 }
 
 /** The ring is always there, so a row says it can be ticked and a tick never moves the amounts. */

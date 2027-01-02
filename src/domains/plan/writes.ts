@@ -34,6 +34,9 @@ function echo(rows: PlanMeal[]): DishEcho[] | null {
 const holdsAll = (rows: PlanMeal[], missing = 0) =>
 	rows.length > 0 && rows.length + missing === rows[0]?.dishCount
 
+/** Nothing of this meal is on the table any more. */
+export const isSkipped = (rows: PlanMeal[]) => rows.every((row) => row.status === "skipped")
+
 export type AddMealCall =
 	| {
 			kind: "insert"
@@ -62,7 +65,8 @@ export type AddMealCall =
 
 /**
  * Add a meal. `occupants` are every row the plan holds on that day and meal type. Empty: a new
- * accepted meal that refuses to overwrite one (expectAbsent). Taken: one more dish.
+ * accepted meal that refuses to overwrite one (expectAbsent). Taken: one more dish, or, where
+ * all of it was skipped, this one instead.
  */
 export function addMealCall(target: MealTarget, occupants: PlanMeal[]): AddMealCall {
 	const { date, mealType } = target
@@ -75,7 +79,7 @@ export function addMealCall(target: MealTarget, occupants: PlanMeal[]): AddMealC
 				expectAbsent: true,
 			},
 		}
-	const kept = holdsAll(occupants) ? echo(occupants) : null
+	const kept = holdsAll(occupants) ? echo(isSkipped(occupants) ? [] : occupants) : null
 	if (!kept) return { kind: "refuse", message: "Couldn't add to that meal. Refresh and try again." }
 	if (kept.length >= MAX_DISHES_PER_MEAL)
 		return { kind: "refuse", message: `That meal already has ${MAX_DISHES_PER_MEAL} dishes.` }

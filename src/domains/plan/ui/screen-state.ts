@@ -39,8 +39,12 @@ type JustAdded = { date: string; mealType: MealType; at: number } | null
 /** The newest dish of the meal that was just added lights once. */
 export function useGlow() {
 	const [justAdded, setJustAdded] = useState<JustAdded>(null)
-	const added = (target: { date: string; mealType: MealType }) =>
-		setJustAdded({ ...target, at: Date.now() })
+	const added = useCallback(
+		(target: { date: string; mealType: MealType }) => setJustAdded({ ...target, at: Date.now() }),
+		[],
+	)
+	/** A dinner was put on this evening from the ones on offer. */
+	const filled = useCallback((date: string) => added({ date, mealType: "dinner" }), [added])
 	const glow = useCallback(
 		(row: PlanMeal) =>
 			justAdded &&
@@ -51,7 +55,7 @@ export function useGlow() {
 				: null,
 		[justAdded],
 	)
-	return { glow, added }
+	return { glow, added, filled }
 }
 
 /** What the agent's read tools see of the Plan's view; the meals on screen come from the view
@@ -78,13 +82,18 @@ export function useScreenMeals(search: PlanSearch, today: string) {
 	const ready = plan.status === "ready" ? plan.data : null
 	const rows = useMemo(() => (ready ? [...ready.today, ...ready.upcoming] : []), [ready])
 	const nights = useMemo(() => evenings(rows, today), [rows, today])
-	const past = history.status === "ready" ? history.data.flatMap((d) => d.meals) : []
+	const cooked = history.status === "ready" ? history.data : null
+	const past = useMemo(() => cooked?.flatMap((day) => day.meals) ?? [], [cooked])
 	/** Every meal on this screen, wherever it stands. */
 	const known = [...rows, ...past, ...(month.meals.status === "ready" ? month.meals.data : [])]
 	const shown = applyFilters(rows, filters)
 	const state = weekState({ rows: shown, recentPast: past, filtered: filters.length > 0 })
-	// A Plan with nothing in it says so by itself: no evening stands beside or over it.
+	// A Plan with nothing in it asks for a dinner by itself: no evening stands beside or over it.
 	const nothing = plan.status === "error" || (ready !== null && rows.length === 0)
+	/** There is nothing to look back on. */
+	const newcomer = cooked !== null && past.length === 0
+	/** The Plan is only its question then: there are no places to choose from. */
+	const first = place === "upcoming" && ready !== null && nothing && newcomer
 	usePublishPlan({ place, today, filters })
 	useReachForMeal(search.meal, known, ready)
 	return {
@@ -92,8 +101,15 @@ export function useScreenMeals(search: PlanSearch, today: string) {
 		filters,
 		plan,
 		loaded: ready !== null,
+		/** What they ate lately and what they think of it is known, or can't be read. */
+		remembered: history.status !== "loading",
 		rows,
 		nights,
+		past,
+		newcomer,
+		first,
+		/** Whether there is anything to look back on is known. */
+		settled: rows.length > 0 || history.status !== "loading",
 		month,
 		known,
 		shown,

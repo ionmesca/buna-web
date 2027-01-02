@@ -30,6 +30,13 @@ const CANONICAL: Record<string, readonly [number, string]> = {
 	lb: [454, "g"],
 }
 
+/** Grams in a cup of what the demo measures that way, as the backend reads it off its chart. */
+const CUP_GRAMS: Record<string, number> = {
+	"Plain flour": 120,
+	Blueberries: 148,
+	"Red lentils": 190,
+}
+
 const LINE = new RegExp(
 	`^(~)?(?:([\\d.]+) (?:(${Object.keys(UNITS).join("|")}) )?)?([^,]+)(?:, (.+))?$`,
 )
@@ -59,6 +66,9 @@ export function ingredientRow(line: string) {
 		unitSystem: unit ? UNITS[unit]?.system : undefined,
 		...(canonical && amount !== undefined
 			? { amountCanonical: amount * canonical[0], unitCanonical: canonical[1] }
+			: {}),
+		...(/^cups?$/.test(unit ?? "") && amount !== undefined && CUP_GRAMS[label]
+			? { weight: { grams: amount * CUP_GRAMS[label] } }
 			: {}),
 		notes,
 		category: item.aisle,

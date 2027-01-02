@@ -4,8 +4,9 @@
 //     (confirm "none") is its own acknowledgement and shows nothing
 //   - an undoable success carries Undo, bound to `undo_run` with the run id the backend returned
 //   - a run Chat shows (a card's Use, a receipt's Undo: `shownIn: "chat"`) stands down on success
-//     while Chat is mounted, because the thread says it; every other success is acknowledged, Chat
-//     open or not, and failures always are
+//     while Chat is mounted, because the thread says it, and a step of something bigger
+//     (`shownIn: "screen"`) always does; every other success is acknowledged, Chat open or not, and
+//     failures always are
 //   - a run the person cancelled says nothing; every other failure shows its copy
 //   - acknowledgements never navigate, whoever ran the action
 // A slow acknowledged write shows a neutral pending line first (PENDING_AFTER_MS).
@@ -30,14 +31,14 @@ export interface AckSink {
 }
 
 /** Whether a run of `def` will be acknowledged at all on success (so a pending line is honest). */
-export function acknowledgesSuccess(def: ActionDef, chatShowsIt: boolean): boolean {
-	return def.effect === "write" && def.confirm !== "none" && !chatShowsIt
+export function acknowledgesSuccess(def: ActionDef, alreadyShown: boolean): boolean {
+	return def.effect === "write" && def.confirm !== "none" && !alreadyShown
 }
 
 export function acknowledgement(
 	def: ActionDef,
 	result: ActionResult,
-	{ chatShowsIt, failureInline = false }: { chatShowsIt: boolean; failureInline?: boolean },
+	{ alreadyShown, failureInline = false }: { alreadyShown: boolean; failureInline?: boolean },
 ): Ack | null {
 	const { operationId } = result
 	if (!result.ok) {
@@ -46,7 +47,7 @@ export function acknowledgement(
 		if (failureInline) return null
 		return { kind: "failure", operationId, message: result.message }
 	}
-	if (!acknowledgesSuccess(def, chatShowsIt)) return null
+	if (!acknowledgesSuccess(def, alreadyShown)) return null
 	const ack: Ack = { kind: "success", operationId, message: result.summary }
 	if (def.confirm === "undo" && result.runId)
 		ack.undo = { name: UNDO_ACTION, input: { runId: result.runId } }

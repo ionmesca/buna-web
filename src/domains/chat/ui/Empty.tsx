@@ -1,5 +1,5 @@
 // The empty room (native AgentChatView's empty state) and the gates. Empty: the sparkle, "Ask
-// Buna", and today's nudges as ready-to-send prompts, or one teaching line when there are none.
+// Buna", and ready-to-send prompts: today's nudges, then examples of what can be asked.
 // Gates name the role, not a person (docs/decisions/2026-10-04-s8-gate-copy.md): the instance
 // owner gets the door to Settings, everyone else learns who can open it.
 
@@ -23,12 +23,26 @@ export function ThreadSkeleton() {
 	)
 }
 
+/** What can be asked here, in the words to ask it: one of them is no matter of planning. */
+const EXAMPLES = [
+	"What can you do?",
+	"What can I cook in 20 minutes?",
+	"My sauce is too salty, what now?",
+]
+
 export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 	const signals = useProactiveSignals(false)
 	const nudges: ProactiveSignal[] = signals.status === "ready" ? signals.data : []
-	// Native's idle hero: centred in the room, the title at the large-title size, and the nudges in
-	// place of the teaching line when there are any (never both, never the line for a blink first).
-	const teach = signals.status !== "loading" && nudges.length === 0
+	// Native's idle hero: centred in the room, the title at the large-title size. Today's nudges come first, and
+	// examples fill up to three, so somebody new finds out what to ask (never the examples alone for a blink).
+	const asks = [
+		...nudges.map(({ id, message, suggestedPrompt }) => ({
+			id,
+			says: message,
+			asks: suggestedPrompt,
+		})),
+		...EXAMPLES.map((example) => ({ id: example, says: example, asks: example })),
+	].slice(0, Math.max(EXAMPLES.length, nudges.length))
 	return (
 		<div data-chat-empty className="flex flex-1 flex-col items-center justify-center gap-xl py-xl">
 			<div className="flex flex-col items-center gap-sm px-xl text-center">
@@ -37,28 +51,23 @@ export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 					<Icon name="sparkles" />
 				</span>
 				<h2 className="text-title text-label-primary">Ask Buna</h2>
-				{teach ? (
-					<p className="max-w-[34ch] text-balance text-subtitle text-label-secondary">
-						Plan meals, build the list, ask what's for dinner.
-					</p>
-				) : null}
 			</div>
-			{nudges.length > 0 ? (
+			{signals.status === "loading" ? null : (
 				<ul aria-label="Suggestions" className="flex w-full max-w-md flex-col gap-sm px-lg">
-					{nudges.map((nudge) => (
-						<li key={nudge.id}>
+					{asks.map((ask) => (
+						<li key={ask.id}>
 							<button
 								type="button"
-								onClick={() => onAsk(nudge.suggestedPrompt)}
+								onClick={() => onAsk(ask.asks)}
 								className="card-surface press-scale hover-wash flex min-h-(--touch-target) w-full items-center gap-sm px-lg py-sm text-left text-subtitle text-label-primary"
 							>
 								<Icon name="sparkles" size="sm" className="shrink-0 text-label-secondary" />
-								<span className="flex-1">{nudge.message}</span>
+								<span className="flex-1">{ask.says}</span>
 							</button>
 						</li>
 					))}
 				</ul>
-			) : null}
+			)}
 		</div>
 	)
 }

@@ -1,6 +1,7 @@
 // Edge parse for the Settings reads that are loosely typed: the signed-in user (`v.any()` on the
 // backend) and the token list (typed, parsed here for one display shape). Owner: S10.
 import { z } from "zod/mini"
+import { agentAt } from "@/lib/agent-sites"
 
 /** `users:getCurrentUser`: the app user (member rows carry this `_id`), or null when signed out. */
 export const currentUserSchema = z.pipe(
@@ -69,3 +70,15 @@ export const connectedTokensSchema = z.pipe(
 )
 
 export type ConnectedToken = z.output<typeof connectedTokenSchema>
+
+/** Whose agent this is, where its site is proven. */
+export const agentOf = (token: ConnectedToken) => agentAt(token.provenHost, token.onThisComputer)
+
+/** The agent that plans for them: one they can open and talk to before any other, the last to come by
+ *  first. One that never did, or that only reads, can't plan. */
+export const planningAgent = (tokens: readonly ConnectedToken[]): ConnectedToken | undefined => {
+	const talks = (token: ConnectedToken) => Number(Boolean(agentOf(token)?.opens))
+	return tokens
+		.filter((token) => token.lastUsedAt !== null && token.access === "full")
+		.sort((a, b) => talks(b) - talks(a) || Number(b.lastUsedAt) - Number(a.lastUsedAt))[0]
+}

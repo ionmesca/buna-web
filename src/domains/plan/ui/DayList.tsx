@@ -1,18 +1,19 @@
 // The Plan's days, on every width: a day's name and date with a + to add a meal, then its meals. Upcoming
 // has the seven days the stickers show, an empty one as a clean plate that takes a dinner, then the days
-// with meals further on; History has its days newest first. Filtered, only days with matches.
-import { type ReactNode, useMemo } from "react"
+// with meals further on. Where the list itself asks for the next dinner, it ends with that; History has its days newest first. Filtered, only days with matches.
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
-import { Icon } from "@/design-system/icons/Icon"
-import { buttonVariants } from "@/design-system/primitives/button"
-import { useInHand } from "@/lib/cook-in-hand"
+import { prefersReducedMotion, settleMs } from "@/design-system/motion"
 import { type Day, dayDate, dayLabel, monthDay, relativeDay } from "@/lib/days"
-import { useReadyToCook } from "../data"
-import { cookHref } from "../links"
 import { type HistoryDay, movingKey, type PlanMeal } from "../rows"
-import { PlanLink, usePlanHost } from "./context"
+import { keepAfter } from "../rules"
+import { useAsking } from "./ask/asking"
+import { DinnerAsk } from "./ask/DinnerAsk"
+import { CookTonight } from "./CookTonight"
+import { usePlanHost } from "./context"
+import { KeepThese } from "./KeepThese"
 import { READING } from "./layout"
 import { byDay, listedDays } from "./listed-days"
 import { MealRow } from "./MealRow"
@@ -109,38 +110,46 @@ function OpenDay({ day, title }: { day: Day; title: string }) {
 	)
 }
 
-/**
- * Tonight's dinner has its Cook right under it, unless it stands beside the list with its own, or is in
- * hand: its pill leads back, on this page as on any other.
- */
-function CookTonight({ rows }: { rows: PlanMeal[] }) {
-	const { eveningBeside } = usePlanHost()
-	const dinner = rows.find((row) => row.mealType === "dinner" && row.status === "planned")
-	const inHand = useInHand(dinner ?? {})
-	const href = dinner && !eveningBeside && !inHand ? cookHref(dinner) : undefined
-	useReadyToCook(href ? dinner : undefined)
-	if (!href) return null
+/** The next evening without a dinner, asked for in its place. */
+function AskedDay({ day }: { day: Day }) {
+	const { filled, lit } = useAsking()
+	const box = useRef<HTMLDivElement>(null)
+	const next = useEffectEvent(() => filled !== null)
+	// The evening before has just got its dinner: this one comes into sight whole, once the list has made room.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: once more as that dinner's row lights
+	useEffect(() => {
+		if (!next()) return
+		const behavior = prefersReducedMotion() ? "instant" : "smooth"
+		const show = () => box.current?.scrollIntoView({ block: "nearest", behavior })
+		const timer = setTimeout(show, settleMs("snappy-expand"))
+		return () => clearTimeout(timer)
+	}, [lit])
 	return (
-		<div {...listItem("#cook")} className="px-xl pt-sm desktop:px-lg desktop:pb-sm">
-			<PlanLink
-				href={href}
-				className={cn(
-					buttonVariants({ variant: "affirmative" }),
-					"min-h-14.5 w-full gap-sm rounded-capsule desktop:min-h-11 desktop:w-auto desktop:px-xl",
-				)}
-			>
-				<Icon name="play" active />
-				Cook
-			</PlanLink>
+		<div {...listItem("#ask")} ref={box} className="scroll-mb-28 py-sm">
+			<DinnerAsk day={day} size="list" />
 		</div>
 	)
 }
 
-/** What is where, for ListMotion: each day's name, then its meals or its open plate. */
-const orderOf = (id: string, day: Day, rows: PlanMeal[]) => [
+/** What is where, for ListMotion: each day's name, then its meals or its open plate, and the ask. */
+const orderOf = (id: string, day: Day, rows: PlanMeal[], { asked = false, keeps = false } = {}) => [
 	`#${id}`,
-	...(rows.length ? rows.map(movingKey) : [`#empty ${day}`]),
+	...(rows.length ? rows.map(movingKey) : asked ? [] : [`#empty ${day}`]),
+	...(asked ? ["#ask"] : []),
+	...(keeps ? ["#keep"] : []),
 ]
+
+/** The evening the list asks for: with the evenings beside it, their card does. It ends the list, but for
+ *  days further on that have something. */
+function useListed(rows: PlanMeal[], filtered: boolean) {
+	const { today, eveningBeside } = usePlanHost()
+	const { day } = useAsking()
+	const meals = useMemo(() => byDay(rows, today), [rows, today])
+	const listed = listedDays(today, meals, filtered)
+	const asked = eveningBeside || filtered ? undefined : day
+	const days = asked ? listed.filter((one) => one <= asked || meals.has(one)) : listed
+	return { meals, days, asked }
+}
 
 const LIST = "flex flex-col pb-xxl"
 
@@ -163,11 +172,17 @@ export function UpcomingDays({
 	through: Day
 }) {
 	const { today } = usePlanHost()
-	const meals = useMemo(() => byDay(rows, today), [rows, today])
-	const days = listedDays(today, meals, filtered)
-	const last = ended && !filtered ? days.at(-1) : undefined
+	const { meals, days, asked } = useListed(rows, filtered)
+	// Filtered rows leave out what is decided already of the same meal.
+	const keeps = filtered ? undefined : keepAfter(rows)
+	const last = ended && !filtered && !asked ? days.at(-1) : undefined
 	const order = [
-		...days.flatMap((day) => orderOf(`plan-day-${day}`, day, meals.get(day) ?? [])),
+		...days.flatMap((day) =>
+			orderOf(`plan-day-${day}`, day, meals.get(day) ?? [], {
+				asked: day === asked,
+				keeps: day === keeps,
+			}),
+		),
 		...(last ? ["#plan-ahead"] : []),
 	]
 	return (
@@ -183,10 +198,12 @@ export function UpcomingDays({
 						<DayHeading id={`plan-day-${day}`} level="h2" title={title} sub={sub} day={day} />
 						{own.length ? (
 							<DayRows rows={own} label={title} glow={glow} />
-						) : (
+						) : day === asked ? null : (
 							<OpenDay day={day} title={title} />
 						)}
 						{day === today ? <CookTonight rows={own} /> : null}
+						{day === keeps ? <KeepThese rows={rows} /> : null}
+						{day === asked ? <AskedDay day={day} /> : null}
 					</section>
 				)
 			})}

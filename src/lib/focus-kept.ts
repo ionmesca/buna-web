@@ -1,7 +1,7 @@
 // The keyboard keeps its place when what was pressed is gone.
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from "react"
 
-const lost = () => !document.activeElement || document.activeElement === document.body
+export const lost = () => !document.activeElement || document.activeElement === document.body
 
 /**
  * A press that changes what stands here (Keep it, It's fine) can take its own button away: the focus then

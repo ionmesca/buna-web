@@ -1,0 +1,126 @@
+/*
+ * What moves in the first session, loaded with its lazy room. Everything plays once:
+ *   ob-pop, ob-rise   the person speaks, an answer comes up
+ *   ob-roll           a dish rolls in from the side
+ *   ob-hop            somebody joins the kitchen
+ *   ob-dot            the agent is at work (the one that repeats, for as long as it is)
+ * `--i` staggers a row. Reduced motion shows the end at once.
+ */
+/* "Leo removed" and its Undo stand above the page's own buttons, one big and one quiet: on a phone always, on
+ * a computer where they float over a long page. */
+html:has(.ob-foot) {
+	--chrome-footprint: 8rem;
+}
+html:has(.ob-foot [role="alert"]) {
+	--chrome-footprint: 11rem;
+}
+html:has(.ob-float) {
+	--content-bottom: var(--chrome-footprint);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.ob-pop {
+		animation: ob-pop var(--dur-snappy-morph) var(--ease-snappy) backwards;
+		animation-delay: calc(var(--at, 0) * 1ms + var(--i, 0) * 90ms);
+	}
+	.ob-rise {
+		animation: ob-rise var(--dur-celebrate) var(--ease-enter) backwards;
+		animation-delay: calc(var(--at, 0) * 1ms + var(--i, 0) * 40ms);
+	}
+	.ob-roll {
+		animation: ob-roll 0.8s var(--ease-enter) backwards;
+		animation-delay: calc(var(--at, 0) * 1ms + var(--i, 0) * 300ms);
+	}
+	.ob-hop {
+		animation: ob-hop var(--dur-snappy-celebrate) var(--ease-snappy) backwards;
+		animation-delay: calc(var(--i, 0) * 110ms);
+	}
+	.ob-dot {
+		animation: ob-dot 1.1s var(--ease-in-out) infinite;
+		animation-delay: calc(var(--i, 0) * 150ms);
+	}
+}
+@keyframes ob-pop {
+	from {
+		opacity: 0;
+		scale: 0.6;
+	}
+}
+@keyframes ob-rise {
+	from {
+		opacity: 0;
+		translate: 0 14px;
+	}
+}
+@keyframes ob-roll {
+	from {
+		opacity: 0;
+		translate: 20rem 0;
+		rotate: 300deg;
+	}
+}
+@keyframes ob-hop {
+	from {
+		opacity: 0;
+		translate: 0 34px;
+	}
+}
+@keyframes ob-dot {
+	30% {
+		translate: 0 -4px;
+	}
+}
+/* A short phone (an iPhone SE): the film gives way, so that every way on is in sight. */
+@media (max-height: 700px) and (max-width: 699px) {
+	.ob-page {
+		padding-top: var(--spacing-sm);
+	}
+	.ob-film {
+		gap: var(--spacing-xs);
+		padding-block: var(--spacing-md);
+		& li img {
+			max-width: 64px;
+		}
+	}
+}
+/* A chosen dish comes a little nearer. Its picture is already cut out, so it needs no ground. */
+.ob-dish {
+	scale: 1.1;
+	transition:
+		scale var(--dur-snappy-expand) var(--ease-snappy),
+		translate var(--dur-snappy-expand) var(--ease-snappy);
+	[aria-pressed="true"] & {
+		scale: 1.16;
+		translate: 0 -5px;
+	}
+}
+.ob-check {
+	opacity: 0;
+	scale: 0.5;
+	transition:
+		opacity var(--dur-color) var(--ease-out),
+		scale var(--dur-snappy-color) var(--ease-snappy);
+	[aria-pressed="true"] & {
+		opacity: 1;
+		scale: 1;
+	}
+}
+/* The one button floats over a soft end of the page and waits below it until there is something to do. */
+.ob-float {
+	/* The page fades out above what stands here, never behind a line of text. */
+	background: linear-gradient(transparent, var(--color-background) 3rem);
+	transition:
+		translate var(--dur-celebrate) var(--ease-enter),
+		opacity var(--dur-color) var(--ease-out);
+	&[data-waiting] {
+		opacity: 0;
+		translate: 0 100%;
+		pointer-events: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.ob-dish,
+	.ob-check,
+	.ob-float {
+		transition: none;
+	}
+}
