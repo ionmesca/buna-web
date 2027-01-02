@@ -7,9 +7,10 @@ import type { ActionInput } from "@/actions/define"
 import { inputSchemaOf } from "@/actions/input-schema"
 import { api, type BackendClient, type Clock, type Id } from "@/backend"
 import { collectionsListSchema } from "@/backend/schemas/library"
+import { pantryListSchema } from "@/backend/schemas/pantry"
 import { recipeSearchSchema } from "@/backend/schemas/plan"
 import { recipeSchema } from "@/backend/schemas/recipe"
-import { activeListSchema, pantryListSchema } from "@/backend/schemas/shopping"
+import { activeListSchema } from "@/backend/schemas/shopping"
 import { mealsAround } from "@/domains/plan"
 
 export interface AgentRead {

@@ -11,28 +11,27 @@ import {
 	useBackendQuery,
 } from "@/backend"
 import { type PlanStatus, planStatusSchema } from "@/backend/schemas/billing"
+import { householdDocSchema, householdSummariesSchema } from "@/backend/schemas/household"
 import {
-	householdDocSchema,
-	householdSummariesSchema,
 	inviteOffersSchema,
 	invitesSchema,
 	membersSchema,
 	preparedInvitesSchema,
-} from "@/backend/schemas/household"
+} from "@/backend/schemas/household-people"
 import {
 	connectedTokensSchema,
 	safetyRulesSchema,
 	safetySuggestionsSchema,
 } from "@/backend/schemas/settings"
-import { shareCredentialSchema } from "@/backend/schemas/shopping"
+import { shareCredentialSchema } from "@/backend/schemas/shared-list"
 
+export type { HouseholdSummary } from "@/backend/schemas/household"
 export type {
-	HouseholdSummary,
 	InviteOfferRow,
 	InviteRow,
 	MemberRow,
 	PreparedInviteRow,
-} from "@/backend/schemas/household"
+} from "@/backend/schemas/household-people"
 export type { ConnectedToken, CurrentUser, SafetySuggestion } from "@/backend/schemas/settings"
 
 export { useCurrentUser, useSignedInPerson } from "./status"

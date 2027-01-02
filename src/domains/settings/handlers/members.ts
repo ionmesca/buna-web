@@ -2,7 +2,7 @@
 // the answer's summary.
 import type { ActionContext } from "@/actions"
 import { api, type Id, type OptimisticLocalStore } from "@/backend"
-import { membersSchema } from "@/backend/schemas/household"
+import { membersSchema } from "@/backend/schemas/household-people"
 
 type Row = { userId?: unknown; role?: unknown }
 

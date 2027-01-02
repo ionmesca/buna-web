@@ -1,6 +1,6 @@
 import { type ActionHandler, fromWrite } from "@/actions"
 import { api } from "@/backend"
-import { createdInviteSchema } from "@/backend/schemas/household"
+import { createdInviteSchema } from "@/backend/schemas/household-people"
 import { inviteLink } from "../rules"
 import { appOrigin, currentHouseholdId, NO_HOUSEHOLD } from "./household-id"
 

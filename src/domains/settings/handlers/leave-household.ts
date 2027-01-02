@@ -1,7 +1,7 @@
 import type { z } from "zod"
 import { type ActionHandler, type Done, fromWrite } from "@/actions"
 import { api } from "@/backend"
-import { membersSchema } from "@/backend/schemas/household"
+import { membersSchema } from "@/backend/schemas/household-people"
 import { currentUserSchema } from "@/backend/schemas/settings"
 import type { leaveInput } from "../actions/inputs"
 import { canLeaveHousehold } from "../rules"

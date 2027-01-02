@@ -1,7 +1,7 @@
 import type { z } from "zod"
 import { type ActionHandler, fromWrite } from "@/actions"
 import { api, type Id } from "@/backend"
-import { createdInviteSchema } from "@/backend/schemas/household"
+import { createdInviteSchema } from "@/backend/schemas/household-people"
 import type { preparedInviteInput } from "../actions/inputs"
 import { inviteLink } from "../rules"
 import { appOrigin } from "./household-id"

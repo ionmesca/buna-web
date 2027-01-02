@@ -1,7 +1,7 @@
 // The faces beside Activity's lines: the household's members with their pictures, and which one reads it.
 import { useMemo } from "react"
 import { api, querySpec, useBackendQuery } from "@/backend"
-import { membersSchema } from "@/backend/schemas/household"
+import { membersSchema } from "@/backend/schemas/household-people"
 import { currentUserSchema } from "@/backend/schemas/settings"
 import { useHousehold } from "@/domains/household"
 

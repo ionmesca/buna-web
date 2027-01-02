@@ -1,10 +1,7 @@
 import { expect, test } from "vitest"
-import {
-	activeListSchema,
-	pantryExclusionsSchema,
-	pantryListSchema,
-	sharedListSchema,
-} from "./shopping"
+import { pantryExclusionsSchema, pantryListSchema } from "./pantry"
+import { sharedListSchema } from "./shared-list"
+import { activeListSchema } from "./shopping"
 
 test("an active list parses loosely and every item carries the backend's version", () => {
 	const parsed = activeListSchema.parse({
