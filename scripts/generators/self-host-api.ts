@@ -19,6 +19,8 @@ export function renderApi(modules: string[]): string {
 	return `${HEAD}${imports.join("")}${MIDDLE}${types.join("")}${TAIL}`
 }
 
+// The text around the lists, as convex 1.48 writes it. It changes with convex.config.ts (the components at the
+// end) or a new convex version: then take it over from what `npx convex dev` writes.
 const HEAD = `/* eslint-disable */
 /**
  * Generated \`api\` utility.
