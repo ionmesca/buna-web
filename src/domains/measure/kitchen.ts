@@ -9,7 +9,7 @@ export interface Measure {
 }
 
 const REGULAR =
-	"cup|teaspoon|tablespoon|clove|slice|sprig|piece|can|tin|jar|stick|sheet|head|stalk|handful|packet|fillet|ball|cube|knob|strip|rib|ear|drop|bottle|block|gram|litre|liter|ounce|pound|quart|pint"
+	"cup|teaspoon|tablespoon|clove|slice|sprig|piece|can|tin|jar|stick|sheet|head|stalk|handful|packet|package|pack|sleeve|fillet|ball|cube|knob|strip|rib|ear|drop|bottle|block|gram|litre|liter|ounce|pound|quart|pint"
 const IRREGULAR: ReadonlyArray<readonly [string, string]> = [
 	["bunch", "bunches"],
 	["pinch", "pinches"],
