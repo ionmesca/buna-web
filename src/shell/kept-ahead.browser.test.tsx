@@ -17,7 +17,8 @@ test("the other rooms are drawn, hidden and out of reach, before they are visite
 	const history = createMemoryHistory({ initialEntries: ["/plan"] })
 	await render(<DemoApp path="/plan" history={history} />)
 	await expect.element(page.getByRole("heading", { name: "Plan", level: 1 })).toBeVisible()
-	await expect.poll(() => hiddenRoom("Library")).toBeTruthy()
+	// Its code and each room wait for an idle moment, up to 2 s each on a busy machine (whenIdle).
+	await expect.poll(() => hiddenRoom("Library"), { timeout: 10_000 }).toBeTruthy()
 	await expect.poll(() => hiddenRoom("Shopping")).toBeTruthy()
 	// Nothing was asked for them: with nothing remembered on this device, they have no rows yet.
 	await new Promise((resolve) => setTimeout(resolve, 300))
