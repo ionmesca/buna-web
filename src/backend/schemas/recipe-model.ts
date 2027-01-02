@@ -33,6 +33,8 @@ export interface RecipeIngredient {
 	unitCanonical?: string
 	/** Buna estimated this amount; the source did not state it. The page says "about". */
 	amountEstimated?: boolean
+	/** What a cup, a stick or a pack of it weighs; `about` when it is a pack's usual size. */
+	weight?: { grams: number; about?: boolean }
 }
 
 export interface RecipeTimer {

@@ -4,7 +4,7 @@
 // units. The public catalog reads its steps the same way.
 import { type Amount, formatAmount } from "./amounts"
 import { degreesText } from "./degrees"
-import type { UnitsLens } from "./rules"
+import { isSpoon, type UnitsLens } from "./rules"
 
 const NUMBER = String.raw`(?:\d+\s*[¼½¾⅛⅓⅔⅜⅝⅞]|\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[¼½¾⅛⅓⅔⅜⅝⅞])`
 const AMOUNT = String.raw`(${NUMBER})(?:\s*(?:to|or|[-–])\s*(${NUMBER}))?\s*(kg|g|ml|litres?|liters?|l|tsp|tbsp|teaspoons?|tablespoons?|cups?|fl oz|oz|ounces?|lbs?|pounds?|quarts?)\b`
@@ -80,6 +80,38 @@ const foodWord = ({ name = "" }: Amount) => single(name.split(/[\s-]+/).at(-1) ?
 const PHRASE_END =
 	/[.,;:()/–—]| (?:and|or|plus|for|from|in|into|on|onto|over|under|around|through|to|until|till|with|without|at|by|as|then|while|before|after|when) /i
 
+/** Words around a food that leave it the same food: "the remaining softened butter". */
+const PLAIN = new Set(
+	"a an the of all half its your and or plus with remaining rest reserved other more another extra about around cold soft softened sifted packed"
+		.split(" ")
+		.map(single),
+)
+/** The everyday kind of a food, which a step calls by the food alone: "butter" beside peanut butter. */
+const EVERYDAY = new Set(
+	"all purpose plain unsalted salted granulated caster".split(" ").map(single),
+)
+const words = (text: string) => text.split(/[\s-]+/).filter(Boolean)
+
+/**
+ * The one of these foods that `said` names, the words before its last ("powdered" sugar). Two
+ * sugars in a step, or words the ingredient doesn't have ("peanut" butter, "cooked" rice), and it
+ * may be another food: then it still follows the servings, but not what the ingredient weighs.
+ */
+function named(said: readonly string[], foods: readonly Amount[]): Amount | undefined {
+	const own = said.map(single).filter((word) => !PLAIN.has(word))
+	const first = (use: Amount) =>
+		words(use.name ?? "")
+			.slice(0, -1)
+			.map(single)
+	const fits = foods.filter((use) => own.every((word) => first(use).includes(word)))
+	const special = (use: Amount) => first(use).filter((word) => !EVERYDAY.has(word))
+	const exact = fits.filter((use) => special(use).every((word) => own.includes(word)))
+	const sure = exact.length === 1 ? exact[0] : fits.length === 1 && foods.length === 1 && fits[0]
+	if (sure) return sure
+	const use = fits[0] ?? foods[0]
+	return use && { value: use.value, unit: use.unit, name: use.name }
+}
+
 /**
  * The step's ingredient an amount is of: the food in the words after it ("1 tsp of the olive oil"),
  * or, when no words follow, the food right before it ("the flour (500 g)"). None when it is not sure:
@@ -94,21 +126,28 @@ function foodOf(before: string, sentence: string, rest: string, uses: readonly A
 		let at = next.findIndex(isFood)
 		// "1 cup chicken stock" is stock, also where the chicken is in the step.
 		if (isFood(next[at + 1])) at += 1
-		const use = uses.find((it) => foodWord(it) === next[at])
+		const foods = uses.filter((it) => foodWord(it) === next[at])
+		const use = named(next.slice(0, Math.max(at, 0)), foods)
 		// "1 cup milk powder" follows the milk's servings, but it is no milk to pour or to weigh.
 		const itself = next.slice(at + 1).every((word) => word.endsWith("ly"))
 		return itself || !use ? use : { value: use.value }
 	}
-	const word = /(\p{L}+)[\s,:(–—-]*(?:(?:about|around) )?$/u.exec(before)?.[1]
-	return word ? uses.find((use) => foodWord(use) === single(word)) : undefined
+	// "the flour (500 g)": what was said of it goes back to the last plain word.
+	const back = /((?:\p{L}+[ -]){0,3})(\p{L}+)[\s,:(–—-]*(?:(?:about|around) )?$/u.exec(before)
+	if (!back) return undefined
+	const earlier = words(back[1] ?? "").map(single)
+	const from = earlier.findLastIndex((word) => PLAIN.has(word)) + 1
+	const foods = uses.filter((use) => foodWord(use) === single(back[2] ?? ""))
+	return named(earlier.slice(from), foods)
 }
 
-/** An amount of an ingredient the import weighed is weighed alike: ½ cup of its 1 cup, 125 g. */
+/** An amount of an ingredient the import weighed is weighed alike: ½ cup of its 1 cup, 125 g. A
+ *  spoon of it stays a spoon. */
 function asWeighed(amount: Amount, use: Amount | undefined): Amount {
 	const { amountCanonical, unitCanonical, weight } = use ?? {}
 	const [part, whole] = [smallest(amount), use && smallest(use)]
 	if (!part || part.unit !== whole?.unit) return amount
-	if (weight)
+	if (weight && !isSpoon(amount.unit ?? ""))
 		return { ...amount, weight: { ...weight, grams: (weight.grams * part.value) / whole.value } }
 	if (!amountCanonical || !unitCanonical) return amount
 	return { ...amount, unitCanonical, amountCanonical: (amountCanonical * part.value) / whole.value }
