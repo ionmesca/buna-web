@@ -6,8 +6,8 @@ import type { ActionHandler } from "@/actions"
 import { api } from "@/backend"
 import { codedResultSchema } from "@/backend/schemas/session"
 import { linkedAuth, NO_AUTH } from "../auth-link"
+import { claimRefusal } from "../form-rules"
 import type { claimOwnerInput } from "../inputs"
-import { claimRefusal } from "../rules"
 
 type Input = z.output<typeof claimOwnerInput>
 

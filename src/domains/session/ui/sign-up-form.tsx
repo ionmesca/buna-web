@@ -11,7 +11,7 @@ import {
 	type Refusal,
 	type SignUp,
 	type SignUpField,
-} from "../rules"
+} from "../form-rules"
 import { BusyButton, Field, FormAlert, focusSoon, PasswordField } from "./fields"
 
 /** These forms show a failure in place, so the runner does not toast it too (POL F5). */

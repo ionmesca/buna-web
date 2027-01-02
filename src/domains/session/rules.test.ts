@@ -1,18 +1,8 @@
 // Session's pure rules: where a person may go (the gate), where sign-in returns them (`next`),
 // what a sign-up form must hold before it is sent, and the copy for every claim and invite refusal.
 import { describe, expect, test } from "vitest"
-import {
-	checkSignUp,
-	claimRefusal,
-	closedInvite,
-	gateFor,
-	heldMembership,
-	inviteRefusal,
-	membershipFrom,
-	onboardingFrom,
-	placeRefusal,
-	safeNext,
-} from "./rules"
+import { checkSignUp, claimRefusal, closedInvite, inviteRefusal, placeRefusal } from "./form-rules"
+import { gateFor, heldMembership, membershipFrom, onboardingFrom, safeNext } from "./rules"
 
 describe("safeNext keeps sign-in's return path on this app", () => {
 	test("a same-origin path with its search and hash survives", () => {
