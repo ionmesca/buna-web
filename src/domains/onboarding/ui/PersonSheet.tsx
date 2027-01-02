@@ -1,19 +1,19 @@
 // One person: the name, what they can't eat, the picture they go by. A food or a picture is saved with the
 // tap. The name, and the rules in their own words that were taken off, are saved once the sheet is left,
 // whichever way.
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { ANIMALS, FACES } from "@/design-system/art/people"
 import { cn } from "@/design-system/cn"
 import { Avatar } from "@/design-system/components/Avatar"
 import { Chip } from "@/design-system/components/Chip"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
-import { Input } from "@/design-system/primitives/input"
 import type { KitchenPerson } from "../data"
 import type { PersonChange } from "../people-changes"
 import { toggled } from "../rules"
 import { foodChange } from "../table"
 import { FoodChips } from "./FoodChips"
 import { Failure } from "./Frame"
+import { NameField, useOnLeaving } from "./NameField"
 
 const PICTURES: readonly string[] = [...ANIMALS, ...FACES]
 
@@ -83,42 +83,6 @@ const RuleChips = ({
 			{rule}
 		</Chip>
 	))
-
-function NameField({
-	value,
-	onChange,
-	onDone,
-}: {
-	value: string
-	onChange: (name: string) => void
-	onDone: () => void
-}) {
-	return (
-		<Input
-			aria-label="Name"
-			value={value}
-			maxLength={30}
-			autoComplete="off"
-			enterKeyHint="done"
-			onChange={(event) => onChange(event.target.value)}
-			onKeyDown={(event) => {
-				if (event.key !== "Enter" || event.nativeEvent.isComposing) return
-				// Closed, the person who was tapped has the focus: this Enter is not for them.
-				event.preventDefault()
-				onDone()
-			}}
-		/>
-	)
-}
-
-/** Runs the last `save` once the sheet is gone, also when the page under it went first. */
-function useOnLeaving(save: () => void) {
-	const latest = useRef(save)
-	useEffect(() => {
-		latest.current = save
-	})
-	useEffect(() => () => latest.current(), [])
-}
 
 export function PersonSheet({
 	person,

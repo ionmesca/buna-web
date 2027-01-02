@@ -12,8 +12,7 @@
 - **States:** rest (Regular), active (Fill). No hover state of its own; the control around it owns hover.
 - **Actions:** none. Icons are never the click target on their own; wrap them in `IconButton` or a button.
 - **Accessibility:** Without `label` the svg is `aria-hidden` (decorative beside visible text). With `label`
-  it is `role="img"` with that name. Icon-only controls name the control, not the icon; `iconLabel(name)` gives
-  the manifest's fallback name.
+  it is `role="img"` with that name. Icon-only controls name the control, not the icon.
 - **SwiftUI path:** `BunaNative/Theme/BunaIcon.swift`, `BunaIcon+Catalogue.swift`, `tools/icons/manifest.json`.
 - **Web path:** `src/design-system/icons/Icon.tsx`; generator `scripts/tokens/icons.generator.ts`.
 - **Web-transfer notes:** Never import `@phosphor-icons/react` outside `src/design-system/icons`

@@ -16,8 +16,8 @@
    scale; if one ever outgrows this, search moves to the server first.
 2. **Collection pages read the Library pool.** A collection's members come from
    `collections:list` (`memberRecipeIds`, newest filed first) laid over the loaded Library, so
-   cards carry time and cuisine like everywhere else. `collections:members` is wired as a paged
-   spec for later but not needed while the whole Library is loaded.
+   cards carry time and cuisine like everywhere else. `collections:members` is not needed while
+   the whole Library is loaded.
 3. **Imports use `importJobs:*`** (the REST routes have no CORS). `getVisibleJobs` returns only
    active and recently failed jobs, so stopped and saved rows leave the list at once; the web has
    no "Done" section in practice. `dismissJob` is internal, so **"Remove from Imports" is not

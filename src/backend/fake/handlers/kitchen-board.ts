@@ -1,6 +1,7 @@
 // The dishes a new kitchen chooses its first dinners from, for the fake `kitchen:board` and
 // `kitchenDinners:*`: what the agent brought along first, saying so where somebody can't eat it, then the
 // starter dishes, mixed kinds, none with something a person here can't eat. A chosen dish teaches its kind.
+import { addDays } from "../../../lib/days"
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
@@ -139,12 +140,6 @@ function recipeOf(ctx: FakeContext, runId: string, dish: FakeDoc): FakeDoc {
 	return ctx.db.get(id) as FakeDoc
 }
 
-function nextDay(date: string): string {
-	const day = new Date(`${date}T00:00:00Z`)
-	day.setUTCDate(day.getUTCDate() + 1)
-	return day.toISOString().slice(0, 10)
-}
-
 const dinnerDays = (ctx: FakeContext) =>
 	new Set(live(ctx).flatMap((slot) => (slot.mealType === "dinner" ? [String(slot.date)] : [])))
 
@@ -159,7 +154,7 @@ function planDinners(
 	const taken = dinnerDays(ctx)
 	let date = from
 	const planned = dishes.map((dish) => {
-		while (taken.has(date)) date = nextDay(date)
+		while (taken.has(date)) date = addDays(date, 1)
 		taken.add(date)
 		const recipe = recipeOf(ctx, runId, dish)
 		const id = ctx.db.insert("mealSlots", {
@@ -219,7 +214,7 @@ export function letAgentChoose(
 	const dishes = onOffer(ctx).filter((dish) => fits(dish) && !args.leaveOut?.includes(keyOf(dish)))
 	const taken = dinnerDays(ctx)
 	const week = [args.fromDate]
-	while (week.length < 7) week.push(nextDay(String(week.at(-1))))
+	while (week.length < 7) week.push(addDays(String(week.at(-1)), 1))
 	const due = Math.max(0, DINNERS - week.filter((date) => taken.has(date)).length)
 	return planDinners(ctx, runId, byTaste(ctx, dishes).slice(0, due), args.fromDate, "proposed")
 }

@@ -4,19 +4,7 @@
 // fields, a bad element of an array is dropped, and a deployment that predates a field renders the
 // way it did before. The Chat package owns this file's consumers.
 import { z } from "zod/mini"
-
-/** An array whose bad elements are dropped instead of failing the whole read. */
-function lenientArray<T extends z.ZodMiniType>(element: T) {
-	return z.pipe(
-		z.catch(z.array(z.unknown()), []),
-		z.transform((items) =>
-			items.flatMap((item) => {
-				const parsed = element.safeParse(item)
-				return parsed.success ? [parsed.data as z.output<T>] : []
-			}),
-		),
-	)
-}
+import { lenientArray } from "./lenient"
 
 const optionalString = z.catch(z.optional(z.string()), undefined)
 const record = z.record(z.string(), z.unknown())

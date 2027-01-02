@@ -28,7 +28,6 @@ export const ROW_GUTTER = cn("pl-xl", ROW_END)
 /** The desktop's edges, the Plan's: words start 16 in, a row's wash stands 8 off the column's
  *  edges, and the last 44 px lane (the check, or the Pantry's ⋯) ends where the wash does. */
 export const ROW_WASH = "desktop:mx-sm desktop:rounded-row"
-export const IN_WASH = "desktop:pr-0 desktop:pl-sm"
 export const IN_COLUMN = cn("desktop:pr-sm desktop:pl-lg", READING)
 
 /** Before the check (in the Pantry the cart), the desktop keeps the ⋯ its own lane, on the rows and on the

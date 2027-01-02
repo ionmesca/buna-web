@@ -1,5 +1,5 @@
 // Onboarding's pure rules about foods (no React, no backend): what somebody typed, what all of them share, what
-// a person has to check for themselves; and today's date.
+// a person has to check for themselves.
 import { capital, saysNothing } from "@/lib/food-lines"
 
 export const EVERYONE = "Everyone"
@@ -88,9 +88,3 @@ export function clashText(clashes: ReadonlyArray<{ person?: string; allergy: str
 		})
 		.join("\u00a0· ")
 }
-
-const pad = (n: number) => String(n).padStart(2, "0")
-
-/** Today in the person's own calendar, YYYY-MM-DD. */
-export const localDate = (now: Date) =>
-	`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`

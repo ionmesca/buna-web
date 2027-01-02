@@ -2,6 +2,7 @@
 // than the grant: every capability a scope opens has to be readable here, because this list is the
 // promise and Allow is the act.
 import type { IconName } from "@/design-system/icons/Icon"
+import { listed } from "@/lib/listed"
 
 export interface GrantRow {
 	icon: IconName
@@ -27,12 +28,6 @@ export function readOnly(scopes: readonly string[]): string[] {
 export const asksForNothing = (scopes: readonly string[]) =>
 	scopes.every((scope) => scope === STAY_SIGNED_IN)
 
-function join(words: string[]) {
-	return words.length <= 1
-		? (words[0] ?? "")
-		: `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`
-}
-
 export function grantRows(scopes: readonly string[]): GrantRow[] {
 	const access = new Map<string, Access>()
 	for (const scope of scopes) {
@@ -55,7 +50,7 @@ export function grantRows(scopes: readonly string[]): GrantRow[] {
 		const held = things.map(([domain, name]) => ({ name, level: levelOf(domain) }))
 		return (["write", "read"] as const).flatMap((level) => {
 			const names = held.filter((thing) => thing.level === level).map((thing) => thing.name)
-			return names.length > 0 ? [{ icon, text: `${verbs[level]} your ${join(names)}` }] : []
+			return names.length > 0 ? [{ icon, text: `${verbs[level]} your ${listed(names)}` }] : []
 		})
 	}
 

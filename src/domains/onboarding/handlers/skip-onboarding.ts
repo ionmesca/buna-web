@@ -4,14 +4,14 @@
 import type { z } from "zod"
 import type { ActionHandler } from "@/actions"
 import { api } from "@/backend"
+import { dayOf } from "@/lib/days"
 import type { skipOnboardingInput } from "../actions/inputs"
-import { localDate } from "../rules"
 
 const handler: ActionHandler<z.output<typeof skipOnboardingInput>> = {
 	async run(ctx, input) {
 		await ctx.backend.mutation(api.agent.onboarding.submitStructuredTurn, {
 			skipped: true,
-			fromDate: input.fromDate ?? localDate(new Date()),
+			fromDate: input.fromDate ?? dayOf(Date.now()),
 			horizonDays: 3,
 		})
 		return { ok: true, summary: "Skipped for now" }

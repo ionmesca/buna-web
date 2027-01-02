@@ -1,11 +1,11 @@
 // Somebody at the table: tapped to put their name right, or because they don't eat here. Leaving it,
 // whichever way, keeps the name. Whatever they are called, it is the same person.
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { Avatar } from "@/design-system/components/Avatar"
 import { Button } from "@/design-system/primitives/button"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
-import { Input } from "@/design-system/primitives/input"
 import { namedSo } from "../table"
+import { NameField, useOnLeaving } from "./NameField"
 import type { RowPerson } from "./PeopleRow"
 
 export function NameSheet({
@@ -30,12 +30,10 @@ export function NameSheet({
 	const name = typed.trim()
 	const other = namedSo(people, person.key, name)
 	const isNew = name !== "" && !other && name !== person.name
-	/** What is kept once the sheet is gone, also when the page under it goes first. */
-	const keep = useRef<(() => void) | undefined>(undefined)
-	useEffect(() => {
-		keep.current = leaves ? onRemove : isNew ? () => onName(name) : undefined
+	useOnLeaving(() => {
+		if (leaves) onRemove?.()
+		else if (isNew) onName(name)
 	})
-	useEffect(() => () => keep.current?.(), [])
 	return (
 		<Drawer
 			open={open}
@@ -50,18 +48,11 @@ export function NameSheet({
 				</DrawerHeader>
 				<div className="flex items-center gap-lg">
 					<Avatar name={person.name} picture={person.picture} size={76} />
-					<Input
-						aria-label="Name"
-						aria-invalid={other ? true : undefined}
+					<NameField
 						value={typed}
-						maxLength={30}
-						autoComplete="off"
-						enterKeyHint="done"
-						onChange={(event) => setTyped(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key !== "Enter" || event.nativeEvent.isComposing) return
-							// Closed, the person who was tapped has the focus: this Enter is not for them.
-							event.preventDefault()
+						invalid={Boolean(other)}
+						onChange={setTyped}
+						onDone={() => {
 							if (!other) setOpen(false)
 						}}
 					/>

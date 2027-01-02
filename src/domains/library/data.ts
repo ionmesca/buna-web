@@ -17,7 +17,6 @@ import {
 import { latestImports } from "./latest-imports"
 import {
 	type ImportReview,
-	readCollectionPage,
 	readCollections,
 	readImportJobs,
 	readImportReview,
@@ -87,20 +86,6 @@ export const collectionsSpec = remembered(querySpec(api.collections.list, {}, re
 /** The household's live collections, Want to Try first, then by name. */
 export function useCollections(): Loadable<Collection[]> {
 	return useBackendQuery(collectionsSpec)
-}
-
-/** A collection's members as the backend pages them (newest filed first). */
-export function collectionPages(collectionId: string): PagedSpec<LibraryRecipe> {
-	return {
-		ref: api.collections.members,
-		args: (cursor) => ({
-			collectionId: collectionId as Id<"recipeCollections">,
-			limit: LIBRARY_PAGE,
-			...(cursor ? { cursor } : {}),
-		}),
-		page: readCollectionPage,
-		id: (recipe) => recipe.id,
-	}
 }
 
 /** Remembered: the Library's shelves wait for the imports, whose card stands among them. */

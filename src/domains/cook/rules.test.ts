@@ -114,7 +114,7 @@ describe("the cook URL", () => {
 })
 
 describe("the keys Cook answers", () => {
-	const base = { inField: false, onButton: false }
+	const base = { inField: false }
 	test("forward, back, timer, ingredients and a question", () => {
 		for (const key of ["ArrowRight", "ArrowDown", " ", "j", "J"])
 			expect(cookKeyIntent({ ...base, key })).toBe("next")
@@ -127,10 +127,10 @@ describe("the keys Cook answers", () => {
 	})
 
 	test("Space is Next even on a focused button, Enter is the button's own, and fields keep their keys", () => {
-		expect(cookKeyIntent({ key: " ", inField: false, onButton: true })).toBe("next")
-		expect(cookKeyIntent({ key: "Enter", inField: false, onButton: true })).toBeNull()
-		expect(cookKeyIntent({ key: "j", inField: true, onButton: false })).toBeNull()
-		expect(cookKeyIntent({ key: "Escape", inField: true, onButton: false })).toBe("escape")
+		expect(cookKeyIntent({ key: " ", inField: false })).toBe("next")
+		expect(cookKeyIntent({ key: "Enter", inField: false })).toBeNull()
+		expect(cookKeyIntent({ key: "j", inField: true })).toBeNull()
+		expect(cookKeyIntent({ key: "Escape", inField: true })).toBe("escape")
 	})
 
 	test("modified keys belong to the browser", () => {

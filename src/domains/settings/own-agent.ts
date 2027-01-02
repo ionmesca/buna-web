@@ -5,6 +5,7 @@ import type { ActionContext } from "@/actions"
 import { api } from "@/backend"
 import { householdDocSchema } from "@/backend/schemas/household"
 import { agentOf, connectedTokensSchema, planningAgent } from "@/backend/schemas/settings"
+import { listed } from "@/lib/listed"
 import type { Preferences } from "./data"
 
 export interface OwnAgent {
@@ -25,16 +26,13 @@ function timeLimits({ weeknightMaxMinutes: weeknight, weekendMaxMinutes: weekend
 	return weekend ? `Take up to ${weekend} minutes at the weekend.` : null
 }
 
-const inWords = (names: readonly string[]) =>
-	names.length < 2 ? names.join() : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
-
 /** Only what the household chose and said: a number nobody set isn't mentioned. */
 export function planAheadRequest(numbers: Numbers, loved: readonly string[] = []): string {
 	return [
 		"Plan our dinners for the next five days in Buna.",
 		numbers.servings ? `Cook for ${numbers.servings}.` : null,
 		timeLimits(numbers),
-		loved.length ? `We loved ${inWords(loved)}, so more like that.` : null,
+		loved.length ? `We loved ${listed(loved)}, so more like that.` : null,
 		"Leave what's planned already, and suggest the meals so we can confirm them.",
 	]
 		.filter(Boolean)

@@ -1,6 +1,7 @@
 // What a recipe is made in and with (`kitchenTools` on `recipes:getById`): the tins, pans and machines
 // its steps name. Read by the recipe's page and by Cook, each with its own recipe shape.
 import { z } from "zod/mini"
+import { lenientArray } from "./lenient"
 
 const toolSchema = z.object({
 	/** Names its picture (public/art/kitchen), so it is a plain word and nothing else. */
@@ -25,12 +26,4 @@ const toolSchema = z.object({
 export type KitchenTool = z.output<typeof toolSchema>
 
 /** A backend without them sends nothing, and one odd tool never hides the rest. */
-export const kitchenToolsSchema = z.pipe(
-	z.catch(z.array(z.unknown()), []),
-	z.transform((list) =>
-		list.flatMap((item) => {
-			const parsed = toolSchema.safeParse(item)
-			return parsed.success ? [parsed.data] : []
-		}),
-	),
-)
+export const kitchenToolsSchema = lenientArray(toolSchema)

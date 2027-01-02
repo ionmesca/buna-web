@@ -2,7 +2,6 @@
 // A row of an unexpected shape throws here, and the query that read it shows its calm error.
 import {
 	type CollectionRow,
-	collectionMembersPageSchema,
 	collectionsListSchema,
 	type ImportJobRow,
 	importJobRowSchema,
@@ -86,27 +85,6 @@ export function readCollections(raw: unknown): Collection[] {
 		.map(readCollection)
 		.filter((collection) => collection.deletedAt === undefined)
 		.sort((a, b) => Number(b.isTrial) - Number(a.isTrial) || a.name.localeCompare(b.name))
-}
-
-/** One page of a collection's members, as Library recipes (the member read carries a subset). */
-export function readCollectionPage(raw: unknown): {
-	items: LibraryRecipe[]
-	cursor: string | null
-} {
-	const page = collectionMembersPageSchema.parse(raw)
-	if (!page.ok) throw new Error(`collections:members refused: ${page.error.code}`)
-	return {
-		items: page.members.map((member) => ({
-			id: member.recipe.id,
-			title: member.recipe.title,
-			...cardPicture(member.recipe),
-			tags: [],
-			timesMade: 0,
-			addedAt: member.addedAt ?? 0,
-			archived: false,
-		})),
-		cursor: page.hasMore ? page.cursor : null,
-	}
 }
 
 function intakeOf(context: string | null | undefined): ImportJob["intake"] {
