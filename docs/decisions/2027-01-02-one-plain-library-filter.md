@@ -19,8 +19,8 @@ phone's first screen before a single recipe, and there were two places to look f
   household's own words, so they have none, and a cuisine without a dish gets the globe.
 - The pictures are food, never flags: Mediterranean, Asian or Middle Eastern cooking has no flag, and flags look
   alike at this size. Every cuisine Buna's own recipes are filed under has a dish of its own, except International.
-- A recipe's cuisine is free text. "italian", "Italian" and "Italian-inspired" are one cuisine, and one choice. "None"
-  and "Other" are no cuisine.
+- A recipe's cuisine is free text. "italian", "Italian" and "Italian-inspired" are one cuisine, and one choice. "None",
+  "Other" and "Home-style" are no cuisine.
 - What applies stands over the recipes, each with its own ✕, and a Clear for all.
 - The fortune cookie ("Surprise me") is a round button beside the funnel, so it picks from what the search and
   the filter leave. With one recipe or none left it is dimmed.
