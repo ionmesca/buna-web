@@ -25,7 +25,7 @@ const once = (values: string[] = []) => [...new Set(values)]
 /** The filter the URL describes. */
 export const filterOf = (search: LibrarySearch): LibraryFilter => ({
 	tags: once(search.tags),
-	cuisines: once(search.cuisines?.map(cuisineName)),
+	cuisines: once(search.cuisines?.map(cuisineName)).filter(Boolean),
 	// One time at a time: a long evening leaves out the short ones.
 	maxMinutes: (!search.evening && search.time) || [],
 	evening: search.evening,
