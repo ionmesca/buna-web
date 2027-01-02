@@ -60,7 +60,7 @@ const FAMILIES: Record<string, readonly string[]> = {
 	soybean: SOYA,
 	sesame: list("sesame, tahini, hummus, halva, za'atar"),
 	celery: list("celery, celeriac"),
-	sulphite: list("sulphite, wine"),
+	sulphite: list("sulphite, wine, wine vinegar, cider vinegar"),
 	pork: PORK,
 	alcohol: ALCOHOL,
 	halal: [...PORK, ...ALCOHOL, "gelatine", "gelatin"],

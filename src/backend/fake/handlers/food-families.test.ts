@@ -30,6 +30,7 @@ describe("hasAny", () => {
 		["Halal", "1 tbsp dry sherry"],
 		["Kosher", "200 g king prawns"],
 		["Alcohol", "120 ml dry white wine"],
+		["Sulphites", "3 tbsp red wine vinegar"],
 	])("%s: %s", (food, line) => {
 		expect(hasAny(line, [food])).toBe(true)
 	})
