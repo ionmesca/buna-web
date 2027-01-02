@@ -223,6 +223,17 @@ describe("a recipe in parts, measured in sticks and cups", () => {
 		expect(stepChips(r, 0, "metric", 1)[0]?.amount).toBe("3 EL")
 	})
 
+	test("fluid ounces convert as the backend spells them", () => {
+		const milk = { name: "Milk", amount: 8, unit: "fl oz", unitNormalized: "fl_oz" }
+		const r = cookRecipeSchema.parse({
+			_id: "r11",
+			title: "Custard",
+			ingredients: [milk],
+			steps: [{ text: "Warm.", ingredientIndices: [0] }],
+		})
+		expect(stepChips(r, 0, "metric", 1)[0]?.amount).toBe("235 ml")
+	})
+
 	test("a step's own share of a cup weighs its share of the grams", () => {
 		const shared = {
 			...cake,
