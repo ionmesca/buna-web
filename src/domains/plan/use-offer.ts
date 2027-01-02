@@ -5,7 +5,7 @@ import { api, querySpec, remembered, useBackendQuery } from "@/backend"
 import { recipePageSchema } from "@/backend/schemas/plan"
 import { useBoard } from "@/domains/onboarding"
 import type { Day } from "@/lib/days"
-import { ENOUGH_DISHES, type OfferedDish, offerOf, ownDinners, type Plate, sameDish } from "./offer"
+import { ENOUGH_DISHES, type OfferedDish, offerOf, ownDinners, type Plate } from "./offer"
 
 /** The newest first, and enough of them to find what they cook again and again. */
 const recipesSpec = remembered(
@@ -51,13 +51,8 @@ export function useOffer(plate: Plate, day: Day): Offer | undefined {
 							expectAbsent: true,
 						},
 					]
-				// Dinners an agent brought and that are on the plan are only kept there if they are named, too.
-				const kept = (bunas?.dishes ?? []).filter(
-					(one) => one.plannedBy && plate.ahead.some((meal) => sameDish(meal.title, one.title)),
-				)
-				const dishKeys = [dish.key, ...kept.map((one) => one.key)]
-				return ["choose_dinners", { dishKeys, fromDate: date }]
+				return ["choose_dinners", { dishKeys: [dish.key], fromDate: date, oneEvening: true }]
 			},
 		}
-	}, [waits, own, bunas, saved, plate])
+	}, [waits, own, bunas, saved])
 }

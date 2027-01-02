@@ -107,6 +107,11 @@ describe("filtering the library", () => {
 			cuisines: ["Indian", "Japanese"],
 			tags: ["batch cooking", "quick", "vegetarian"],
 		})
+		const named = recipe({ title: "Noodles", tags: ["Chicken", "egg", "Chicken Sunday"] })
+		expect(filterFacets([named])).toMatchObject({
+			foods: [{ id: "chicken" }, { id: "eggs" }],
+			tags: ["Chicken Sunday"],
+		})
 		const [curry] = library
 		expect(filterFacets(curry ? [curry] : [])).toMatchObject({ maxMinutes: [45], evening: false })
 	})

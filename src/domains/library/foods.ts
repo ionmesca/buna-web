@@ -46,5 +46,11 @@ export const FOODS: readonly Food[] = [
 	{ id: "vegetables", label: "Vegetables", words: words("vegetable vegetarian vegan") },
 ]
 
+/** A tag that is a food's own name. The food finds all it finds, so the filter offers only the food. */
+export const isFoodName = (tag: string) => {
+	const name = tag.trim().toLowerCase()
+	return FOODS.some(({ id }) => name === id || `${name}s` === id)
+}
+
 export const isMadeOf = ({ title, protein = "", tags }: LibraryRecipe, food: Food) =>
 	[title, protein, ...tags].some((text) => food.words.test(text))
