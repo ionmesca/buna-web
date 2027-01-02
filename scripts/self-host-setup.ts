@@ -123,7 +123,7 @@ if (!secret.out) {
 console.log("2/4 Functions")
 const push = pushCommand(prod, deployment)
 if (!push)
-	console.log("   `npx convex dev` sends them: its last line should be `Convex functions ready!`")
+	console.log("   `npx convex dev` sends them: check that it says `Convex functions ready!`")
 else {
 	const pushed = Bun.spawnSync(["npx", "convex", ...push], {
 		cwd: repoRoot,

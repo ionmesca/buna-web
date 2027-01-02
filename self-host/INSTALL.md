@@ -42,7 +42,8 @@ npx convex dev
 
 Pick "Start without an account", then say yes to "Continue?". Without a terminal, as when an agent runs
 it, it asks nothing. If you are logged in to Convex, it asks for a project instead: stop it, and run
-`CONVEX_AGENT_MODE=anonymous npx convex dev`. Wait until it says `Convex functions ready!`.
+`CONVEX_AGENT_MODE=anonymous npx convex dev` (in PowerShell, `$env:CONVEX_AGENT_MODE="anonymous"` first). If it
+ever offers to link this Buna to your account, say no. Wait until it says `Convex functions ready!`.
 
 In a second terminal:
 
