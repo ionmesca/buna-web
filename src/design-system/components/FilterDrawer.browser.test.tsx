@@ -133,6 +133,24 @@ test.each([
 	},
 )
 
+test("a tag as long as a sentence takes two lines and pushes nothing off the sheet", async () => {
+	await page.viewport(390, 844)
+	const tags = [
+		"Things my grandmother used to make on Sundays in winter",
+		"Weeknight",
+		"Freezer",
+		"For the grill",
+		"Summer",
+		"Picnic",
+	].map((label) => ({ id: label, label }))
+	await render(<Page groups={[{ title: "Tags", chips: true, options: tags }]} />)
+	await page.getByRole("button", { name: "Filters" }).click()
+	const sheet = page.getByRole("dialog", { name: "Filters" })
+	await expect.element(sheet).toBeVisible()
+	for (const { label } of tags)
+		expect(choice(label).element().getBoundingClientRect().right).toBeLessThanOrEqual(390 - 16)
+})
+
 test("arrow keys walk the choices and go round", async () => {
 	await page.viewport(1280, 900)
 	await render(<Page />)

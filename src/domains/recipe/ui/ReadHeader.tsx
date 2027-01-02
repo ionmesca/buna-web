@@ -63,7 +63,7 @@ export function ReadHeader(props: ReadHeaderProps) {
 				<ReadTitle>{recipe.title}</ReadTitle>
 				<Facts recipe={recipe} />
 				{description ? (
-					<p className="max-w-(--measure-prose) pt-xs text-reading leading-prose text-pretty text-label-primary">
+					<p className="max-w-(--measure-prose) pt-xs text-reading leading-prose text-pretty text-label-primary [overflow-wrap:anywhere]">
 						{description}
 					</p>
 				) : null}

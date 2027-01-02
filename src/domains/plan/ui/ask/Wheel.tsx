@@ -136,7 +136,9 @@ export function WheelOnItsWay({ size }: { size: WheelSize }) {
 }
 
 /** One before or one after, for a mouse, the keyboard and a screen reader; a finger swipes. */
-export function Arrow({ way, onPress }: { way: 1 | -1; onPress(): void }) {
+/** With nothing to step to it keeps its room, unseen. */
+export function Arrow(props: { way: 1 | -1; alone: boolean; onPress(): void }) {
+	const { way, alone, onPress } = props
 	return (
 		<IconButton
 			icon={way < 0 ? "chevronLeft" : "chevronRight"}
@@ -144,7 +146,7 @@ export function Arrow({ way, onPress }: { way: 1 | -1; onPress(): void }) {
 			size="touch"
 			aria-label={way < 0 ? "The dinner before" : "Another dinner"}
 			onClick={onPress}
-			className="pointer-coarse:not-focus-visible:sr-only"
+			className={cn("pointer-coarse:not-focus-visible:sr-only", alone && "invisible")}
 		/>
 	)
 }

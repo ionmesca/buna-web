@@ -25,11 +25,62 @@ const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(-
 
 const lengthOf = (timer: StepTimer) => formatDurationRange(timer.fromMinutes, timer.seconds / 60)
 
+interface StartChipProps {
+	timer: StepTimer
+	/** What it is for, when the step has more than one. */
+	name: string | undefined
+	/** T starts this one. */
+	first: boolean
+	tight: boolean
+	desktop: boolean
+	onStart(): void
+}
+
+/** A waiting timer: its length, and Start, which is ▶ alone where there is no room for the word. */
+function StartChip({ timer, name, first, tight, desktop, onStart }: StartChipProps) {
+	return (
+		<button
+			type="button"
+			onClick={onStart}
+			aria-label={`Start ${timer.label} timer, ${lengthOf(timer)}`}
+			className={cn(
+				CHIP,
+				"hover-wash pr-sm pl-lg desktop:pr-1.5 desktop:pl-md",
+				tight && "gap-xs",
+				ON_CARD,
+			)}
+		>
+			{tight ? null : <Icon name="timer" size={desktop ? "sm" : "lg"} />}
+			<span className="flex min-w-0 flex-1 flex-col text-left">
+				{name ? (
+					<span className="max-w-[22ch] truncate text-caption font-normal text-label-secondary">
+						{name}
+					</span>
+				) : null}
+				<span className={cn(tight && "line-clamp-2 whitespace-normal leading-tight")}>
+					{lengthOf(timer)}
+				</span>
+			</span>
+			{tight ? (
+				<span className="grid size-12 shrink-0 place-items-center rounded-capsule bg-action-affirmative text-ink-on-solid">
+					<Icon name="play" active size="sm" />
+				</span>
+			) : (
+				<span className="inline-flex h-12 items-center gap-sm rounded-capsule bg-action-affirmative px-lg text-ink-on-solid desktop:h-9 desktop:px-md">
+					Start{desktop && first ? <Kbd onSolid>T</Kbd> : null}
+				</span>
+			)}
+		</button>
+	)
+}
+
 export function TimerDock(props: TimerDockProps) {
 	const { timers, startable, desktop, instant } = props
 	const now = useNow(timers.filter((t) => t.pausedAt === undefined).map((t) => t.endsAt))
 	const [open, setOpen] = useState<string | null>(null)
 	const shown = shownTimerNames([...timers, ...startable].map((t) => t.label))
+	/** On a phone more than two stand two beside each other. */
+	const tight = !desktop && timers.length + startable.length > 2
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
 	return (
 		<MotionConfig
@@ -41,7 +92,7 @@ export function TimerDock(props: TimerDockProps) {
 					aria-label="Timers"
 					className={cn(
 						"relative grid min-w-0 max-w-full gap-sm desktop:flex desktop:flex-wrap desktop:gap-y-md",
-						timers.length + startable.length > 2 && "grid-cols-2",
+						tight && "grid-cols-2",
 						props.className,
 					)}
 				>
@@ -60,29 +111,12 @@ export function TimerDock(props: TimerDockProps) {
 						))}
 						{startable.map((timer, i) => (
 							<Slot key={timer.id} layoutId={`${props.dishKey}/${timer.id}`} rise>
-								<button
-									type="button"
-									onClick={() => props.onStart(timer)}
-									aria-label={`Start ${timer.label} timer, ${lengthOf(timer)}`}
-									className={cn(
-										CHIP,
-										"hover-wash pr-sm pl-lg desktop:pr-1.5 desktop:pl-md",
-										ON_CARD,
-									)}
-								>
-									<Icon name="timer" size={desktop ? "sm" : "lg"} />
-									<span className="flex min-w-0 flex-1 flex-col text-left">
-										{props.nameStartable ? (
-											<span className="max-w-[22ch] truncate text-caption font-normal text-label-secondary">
-												{shown.get(timer.label)}
-											</span>
-										) : null}
-										<span>{lengthOf(timer)}</span>
-									</span>
-									<span className="inline-flex h-12 items-center gap-sm rounded-capsule bg-action-affirmative px-lg text-ink-on-solid desktop:h-9 desktop:px-md">
-										Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
-									</span>
-								</button>
+								<StartChip
+									{...{ timer, tight, desktop }}
+									name={props.nameStartable ? shown.get(timer.label) : undefined}
+									first={i === 0}
+									onStart={() => props.onStart(timer)}
+								/>
 							</Slot>
 						))}
 					</AnimatePresence>

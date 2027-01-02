@@ -75,7 +75,7 @@ function Chips<Id extends string>({
 }: Omit<FilterChoicesProps<Id>, "groups"> & { group: FilterGroup<Id> }) {
 	const marked = options.some(({ mark }) => mark)
 	return (
-		<fieldset className="flex flex-col">
+		<fieldset className="flex min-w-0 flex-col">
 			<legend className="pb-sm text-group-label text-label-secondary">{title}</legend>
 			<div
 				className={cn(
@@ -87,7 +87,16 @@ function Chips<Id extends string>({
 				)}
 			>
 				{options.map(({ id, label, mark }) => (
-					<Chip key={id} mark={mark} selected={selected.includes(id)} onClick={() => onToggle(id)}>
+					<Chip
+						key={id}
+						mark={mark}
+						selected={selected.includes(id)}
+						onClick={() => onToggle(id)}
+						// A tag is the household's own words, and may be a sentence.
+						className={cn(
+							!mark && "max-w-full whitespace-normal py-1 text-left [overflow-wrap:anywhere]",
+						)}
+					>
 						{label}
 					</Chip>
 				))}

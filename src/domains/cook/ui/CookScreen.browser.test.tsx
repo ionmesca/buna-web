@@ -196,6 +196,54 @@ describe("timers", () => {
 		await expect.poll(() => root.scrollWidth - root.clientWidth).toBeLessThanOrEqual(0)
 	})
 
+	test("phone: three timers stand two by two, and no button covers a length", async () => {
+		await page.viewport(360, 740)
+		await mount((app) => {
+			const { pancakes } = app.cook.recipes
+			const steps = app.fake.db.get(pancakes)?.steps as Array<Record<string, unknown>>
+			const timers = [
+				{ id: "a", label: "Potatoes", durationMinutes: 45 },
+				{ id: "b", label: "Chicken", durationMinutes: 15, durationMinMinutes: 12 },
+				{ id: "c", label: "Green beans", durationMinutes: 90 },
+			]
+			app.fake.db.patch(pancakes, { steps: [{ ...steps[0], timers }, ...steps.slice(1)] })
+			return { recipeId: pancakes }
+		})
+		const clear = () => {
+			for (const chip of page.getByRole("button", { name: /^Start / }).elements()) {
+				const [words, start] = [...chip.children].map((part) => part.getBoundingClientRect())
+				const length = document.createRange()
+				length.selectNodeContents(chip.firstElementChild as Element)
+				expect(length.getBoundingClientRect().right).toBeLessThanOrEqual(start?.left ?? 0)
+				expect(words?.right).toBeLessThanOrEqual(start?.left ?? 0)
+			}
+		}
+		await expect.poll(() => page.getByRole("button", { name: /^Start / }).elements().length).toBe(3)
+		clear()
+		await userEvent.click(page.getByRole("button", { name: /^Start Potatoes/ }))
+		await expect.poll(() => page.getByRole("button", { name: /^Start / }).elements().length).toBe(2)
+		clear()
+	})
+
+	test("a second tap on Start does not pause the timer; a press of its own does", async () => {
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
+		const start = page.getByRole("button", { name: /^Start Rest the batter/ }).element()
+		const { right, top, height } = start.getBoundingClientRect()
+		const tap = () =>
+			document
+				.elementFromPoint(right - 32, top + height / 2)
+				?.closest("button")
+				?.click()
+		tap()
+		const pause = page.getByRole("button", { name: /^Pause Rest the batter/ })
+		await expect.element(pause).toBeVisible()
+		tap()
+		await new Promise((resolve) => setTimeout(resolve, 600))
+		await expect.element(pause).toBeVisible()
+		await userEvent.click(pause)
+		await expect.element(page.getByRole("button", { name: /^Resume Rest the/ })).toBeVisible()
+	})
+
 	test("with reduced motion, two timers started back to back rest in their places at once", async () => {
 		await page.viewport(1440, 900)
 		await cdp().send("Emulation.setEmulatedMedia", {

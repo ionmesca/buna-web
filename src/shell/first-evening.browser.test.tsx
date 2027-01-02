@@ -71,6 +71,14 @@ test("an empty Plan asks one thing; the dish goes to tonight, and tomorrow is as
 	expect(middle()).not.toBe(first)
 })
 
+test("with no dish to offer the last place stands alone, with no arrows beside it", async () => {
+	const arrange = without("mealSlots", "recipes", "catalogEntries")
+	await open("/plan", { arrange, width: 1280 })
+	await expect.element(button("Add a recipe")).toBeVisible()
+	expect(button("Another dinner").elements()).toHaveLength(0)
+	expect(button("The dinner before").elements()).toHaveLength(0)
+})
+
 test("three evenings in a row are enough, and a second tap never plans the next one", async () => {
 	const { fake } = await open("/plan", { arrange: empty })
 	const planned = () => expect.poll(() => dinners(fake).length)

@@ -186,6 +186,20 @@ describe("Chat", () => {
 		expect(picked[0]).toMatch(/^agentSessions_/)
 	})
 
+	test("History that can't be read says so, and Retry brings it", async () => {
+		const { world } = await mount({}, <ChatRoomActions frame="desktop" onSession={() => {}} />)
+		world.fake.failQuery("agent/sessions:listSessions", new Error("Server Error"))
+		world.fake.refresh()
+		await page.getByRole("button", { name: "History" }).click()
+		const dialog = page.getByRole("dialog", { name: "History" })
+		await expect.element(dialog.getByText("Couldn't load your chats")).toBeVisible()
+		world.fake.failQuery("agent/sessions:listSessions", undefined)
+		await dialog.getByRole("button", { name: "Retry" }).click()
+		await expect
+			.element(dialog.getByRole("button", { name: /What should we have for dinner Thursday/ }))
+			.toBeVisible()
+	})
+
 	test("Shift+Enter adds a line, and the field grows to five lines, then scrolls", async () => {
 		await mount()
 		const field = page.getByRole("textbox", { name: "Ask Buna" })
@@ -452,6 +466,16 @@ describe("Chat", () => {
 		await expect.poll(() => page.getByRole("listitem").elements().length).toBe(3)
 		await ask("What can you do?").click()
 		await expect.element(said("What can you do?")).toBeVisible()
+	})
+
+	test("a double tap asks once", async () => {
+		const { world } = await mount({ seed: false, replies: [{ reply: "One." }, { reply: "Two." }] })
+		const asked = () =>
+			world.fake.db.all("agentChatMessages").filter((message) => message.role === "user").length
+		await userEvent.dblClick(ask("What can you do?"))
+		await expect.element(said("One.")).toBeVisible()
+		await world.settle()
+		expect(asked()).toBe(1)
 	})
 
 	test("Chat opens on tonight's dinner once the last talk is over, and History has that talk", async () => {

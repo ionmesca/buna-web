@@ -158,7 +158,7 @@ export function ResultCard({ result, onAccept, tall = false }: ResultCardProps) 
 				) : null}
 				<span
 					className={cn(
-						"text-label-primary",
+						"text-label-primary [overflow-wrap:anywhere]",
 						tall ? "line-clamp-2 text-balance text-subtitle-strong" : "truncate text-row-title",
 					)}
 				>

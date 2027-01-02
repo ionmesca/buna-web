@@ -54,7 +54,7 @@ function Named(props: { name: string; facts: string; warning: string; warns: boo
 	return (
 		<>
 			<p className="dinner-named flex flex-col items-center gap-0.5">
-				<span className="line-clamp-2 px-sm text-balance text-section text-label-primary">
+				<span className="line-clamp-2 px-sm text-balance text-section text-label-primary [overflow-wrap:anywhere]">
 					{name}
 				</span>
 				<span className="text-subtitle text-label-secondary">{facts}</span>
@@ -95,11 +95,14 @@ function Middle({
 	onStep,
 	way,
 	waits,
+	alone,
 	children,
 }: {
 	onStep(by: 1 | -1): void
 	way: number
 	waits: boolean
+	/** The last place is the only one. */
+	alone: boolean
 	children: ReactNode
 }) {
 	return (
@@ -109,7 +112,7 @@ function Middle({
 				waits && "invisible",
 			)}
 		>
-			<Arrow way={-1} onPress={() => onStep(-1)} />
+			<Arrow way={-1} alone={alone} onPress={() => onStep(-1)} />
 			<div
 				aria-live="polite"
 				data-way={way || undefined}
@@ -118,7 +121,7 @@ function Middle({
 			>
 				{children}
 			</div>
-			<Arrow way={1} onPress={() => onStep(1)} />
+			<Arrow way={1} alone={alone} onPress={() => onStep(1)} />
 		</div>
 	)
 }
@@ -160,7 +163,12 @@ export function DinnerAsk({ day, size }: { day: Day; size: WheelSize }) {
 			) : (
 				<WheelOnItsWay size={size} />
 			)}
-			<Middle waits={!offer} way={spot.way ?? 0} onStep={(by) => wheel.current?.step(by)}>
+			<Middle
+				waits={!offer}
+				alone={dishes.length === 0}
+				way={spot.way ?? 0}
+				onStep={(by) => wheel.current?.step(by)}
+			>
 				<Named
 					key={dish?.key ?? "other"}
 					name={dish?.title ?? other.name}

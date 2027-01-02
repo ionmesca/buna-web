@@ -92,7 +92,7 @@ function StepRow({ recipe, step, shown, ...reading }: StepRowProps) {
 				<StepNumber className="size-[2.125rem] text-subtitle-strong">{number}</StepNumber>
 			)}
 			<div className="flex min-w-0 flex-1 flex-col items-start gap-md pt-1">
-				<p className="max-w-(--measure-prose) text-reading leading-prose text-pretty text-label-primary">
+				<p className="max-w-(--measure-prose) text-reading leading-prose text-pretty text-label-primary [overflow-wrap:anywhere]">
 					<span className="sr-only">Step {number}. </span>
 					{read(step.text, recipe, step, reading).text}
 				</p>
