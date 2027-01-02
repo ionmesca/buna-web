@@ -287,6 +287,13 @@ export function demoReply(message: string, withPhoto = false): ScriptedReply {
 				"I can see milk, eggs and lemons on the receipt. Lemons are already on your list. Tell me which items to change and I'll do it.",
 		}
 	const asked = message.toLowerCase()
+	if (/can you do/.test(asked))
+		return {
+			reply:
+				"I plan dinners around what everyone eats, keep the shopping list, and help while you cook. Ask me anything about food, too.",
+		}
+	if (/salty/.test(asked))
+		return { reply: "Add a splash of water or cream, then a squeeze of lemon. Taste, and repeat." }
 	if (/shopping|list|buy/.test(asked))
 		return {
 			reply: "Lemons are on the list.",

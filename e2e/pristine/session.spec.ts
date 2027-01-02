@@ -46,7 +46,7 @@ test("a replaced link gets its copy; a double press claims once and opens onboar
 	await page.goto(`/claim?token=${encodeURIComponent(current)}`)
 	await fillClaim(page, "Ana", "ana@anas-kitchen.test")
 	await page.getByRole("button", { name: "Claim this Buna" }).dblclick()
-	await expect(page).toHaveURL(/\/onboarding\/welcome$/, { timeout: 30_000 })
+	await expect(page).toHaveURL(/\/onboarding\/who$/, { timeout: 30_000 })
 	expect(await anonymous(pristine).query("selfHost:instanceStatus")).toMatchObject({
 		claimed: true,
 	})
@@ -76,7 +76,7 @@ test("two tabs claim at once: exactly one owner, the other tab is told it was ju
 
 		// The loser may first hear "someone is claiming right now" (the winner holds the lease), then
 		// the page turns to "just claimed" as the install's status flips.
-		const onboarding = /\/onboarding\/welcome$/
+		const onboarding = /\/onboarding\/who$/
 		const justClaimed = (page: Page) =>
 			page.getByRole("heading", { name: "This Buna was just claimed" })
 		const settled = async (page: Page) => {

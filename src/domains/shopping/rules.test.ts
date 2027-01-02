@@ -69,39 +69,20 @@ describe("aisles", () => {
 })
 
 describe("How much of a line to buy", () => {
-	const byHand = (amount?: number, unit?: string): GrocerySource => ({ ...you(amount), unit })
-
-	test("the backend's total wins, whatever the sources say", () => {
-		const sources = [recipe("r1", "Cheesecake", 230, "g"), byHand(70, "g")]
-		expect(amountsOf({ amount: 300, unit: "g", sources })).toEqual([{ value: 300, unit: "g" }])
-	})
-
-	test("units with no common total stand side by side, one amount per unit", () => {
-		const sources = [
-			byHand(1, "cup"),
-			recipe("r1", "Cheesecake", 230, "g"),
-			recipe("r2", "Goulash", 100, "g"),
-		]
-		const both = [
-			{ value: 1, unit: "cup" },
-			{ value: 330, unit: "g" },
-		]
-		expect(amountsOf({ sources })).toEqual(both)
-		const [dairy] = sectionsFor([line("sour cream", "dairy", { sources })], "aisle")
-		expect(dairy?.rows[0]?.amounts).toEqual(both)
-		expect(amountText(both, "original")).toBe("1 cup + 330 g")
-		expect(amountText(both, "metric")).toBe("240 ml + 330 g")
-	})
-
-	test("one share unknown, and none is shown: the rest would read as all of it", () => {
-		const sources = [you(), recipe("r1", "Cheesecake", 230, "g")]
-		expect(amountsOf({ sources })).toEqual([])
-	})
-
-	test("nothing known says nothing", () => {
-		expect(amountsOf({ sources: [you()] })).toEqual([])
+	test("the total, and nothing where nothing is known", () => {
+		expect(amountsOf({ amount: 300, unit: "g" })).toEqual([{ value: 300, unit: "g" }])
 		expect(amountsOf({})).toEqual([])
 		expect(amountText([], "original")).toBeUndefined()
+	})
+
+	test("parts with no common total stand side by side", () => {
+		const amounts = [
+			{ value: 1, unit: "can" },
+			{ value: 330, unit: "g" },
+		]
+		const [pantry] = sectionsFor([line("chickpeas", "pantry", { amounts })], "aisle")
+		expect(pantry?.rows[0]?.amounts).toEqual(amounts)
+		expect(amountText(amounts, "original")).toBe("1 can + 330 g")
 	})
 })
 

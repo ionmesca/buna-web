@@ -66,8 +66,18 @@ they like, and the first dinners. A **guess** in it is something the agent assum
 _Avoid_: profile, preferences
 
 **Onboarding**:
-A new household's first run, ending in its first plan.
+A new household's first run: who plans with them, who eats here, what they would eat. It ends in the first dinners.
 _Avoid_: setup, wizard
+
+**Agent** (onboarding):
+Whoever plans with this household: the assistant a person already talks to (ChatGPT, Claude…), connected with one
+message, or Buna's own. One agent plans for everyone; the others who eat here need none.
+_Avoid_: bot, AI, copilot
+
+**Kitchen**:
+What is known about who eats here: the people, each with a picture and what they can't eat, what they like, and what
+the agent only guessed. An allergy is never a guess.
+_Avoid_: profile, preferences (that is Settings' page)
 
 ## Plan
 

@@ -7,6 +7,8 @@ import {
 	applyFilters,
 	feedbackOn,
 	filterOptions,
+	keepAfter,
+	keepable,
 	mealMenu,
 	moveButtonLabel,
 	moveChoice,
@@ -232,4 +234,23 @@ test("how it was goes to the dish it was said of; no answer is an answer too, an
 		sentiment: "down",
 		note: "Less salt",
 	})
+})
+
+test("several suggestions are kept in one go, but none that is half decided or that somebody can't eat", () => {
+	const later = (slotId: string, date: string, over: Partial<PlanMeal> = {}) =>
+		row({ key: `${slotId}:${over.dishId ?? "d1"}`, slotId, date, status: "suggested", ...over })
+	const clashes = [{ person: "Leo", allergy: "shellfish", ingredient: "prawns" }]
+	const kept = keepable([
+		row(),
+		later("third", "2026-10-08"),
+		later("first", TOMORROW),
+		later("first", TOMORROW, { dishId: "d2" }),
+		later("half", "2026-10-07"),
+		later("half", "2026-10-07", { dishId: "d2", status: "skipped" }),
+		later("prawns", "2026-10-09", { clashes }),
+	])
+	expect(kept.map((meal) => meal.slotId)).toEqual(["first", "third"])
+	// Under the last of them; a single one is kept by itself.
+	expect(keepAfter([later("third", "2026-10-08"), later("first", TOMORROW)])).toBe("2026-10-08")
+	expect(keepAfter([later("first", TOMORROW)])).toBeUndefined()
 })

@@ -52,6 +52,7 @@ export function toGrocery(item: ShoppingItem): Grocery {
 		name: displayName(item),
 		amount: item.amount,
 		unit: item.unit,
+		amounts: item.amounts?.map(({ amount, unit }) => ({ value: amount, unit })),
 		aisle: aisleOf(item.category),
 		meals: (item.recipeSources ?? []).flatMap((source) =>
 			source.recipeTitle ? [source.recipeTitle] : [],

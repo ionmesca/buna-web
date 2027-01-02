@@ -5,8 +5,8 @@ import type { ActionHandler } from "@/actions"
 import { api } from "@/backend"
 import { codedResultSchema } from "@/backend/schemas/session"
 import { linkedAuth, NO_AUTH } from "../auth-link"
+import { inviteRefusal } from "../form-rules"
 import type { joinHouseholdInput } from "../inputs"
-import { inviteRefusal } from "../rules"
 
 type Input = z.output<typeof joinHouseholdInput>
 

@@ -4,6 +4,7 @@
 import { useToday } from "../data"
 import { type FilterId, serializeFilters } from "../rules"
 import { toggleCalendar } from "../search"
+import { AskingProvider } from "./ask/asking"
 import { PlanHostProvider } from "./context"
 import { PlanFiltersOn } from "./PlanFilters"
 import { PlanLead } from "./PlanLead"
@@ -20,9 +21,9 @@ export function PlanScreen(props: PlanScreenProps) {
 	const today = useToday()
 	const desktop = useDesktop()
 	const meals = useScreenMeals(search, today)
-	const { place } = meals
+	const { place, first } = meals
 	const [opened, setOpened] = useOpened()
-	const { glow, added } = useGlow()
+	const { glow, added, filled } = useGlow()
 	const Beside = desktop ? props.Beside : undefined
 	const host = useScreenHost(today, setOpened, { ...props, Beside })
 
@@ -44,7 +45,7 @@ export function PlanScreen(props: PlanScreenProps) {
 	const page = (
 		<>
 			<div className="flex flex-col">
-				{inHeader ? null : (
+				{inHeader || first ? null : (
 					<TabRow applied={place === "history" ? null : <PlanFiltersOn {...filtering} />}>
 						{bar}
 					</TabRow>
@@ -62,23 +63,26 @@ export function PlanScreen(props: PlanScreenProps) {
 			/>
 		</>
 	)
-	const actions = desktop ? null : (
-		<CalendarButton round on={place === "calendar"} onPress={onCalendar} />
-	)
+	const actions =
+		desktop || first ? null : (
+			<CalendarButton round on={place === "calendar"} onPress={onCalendar} />
+		)
 	return (
 		<PlanHostProvider host={host}>
-			{Frame ? (
-				<Frame
-					title="Plan"
-					tabs={inHeader ? bar : null}
-					actions={actions}
-					options={place === "history" ? undefined : options}
-				>
-					{page}
-				</Frame>
-			) : (
-				page
-			)}
+			<AskingProvider {...{ meals, today }} onFilled={filled}>
+				{Frame ? (
+					<Frame
+						title="Plan"
+						tabs={inHeader && !first ? bar : null}
+						actions={actions}
+						options={place === "history" ? undefined : options}
+					>
+						{page}
+					</Frame>
+				) : (
+					page
+				)}
+			</AskingProvider>
 		</PlanHostProvider>
 	)
 }

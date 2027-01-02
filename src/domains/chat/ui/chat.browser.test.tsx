@@ -436,15 +436,17 @@ describe("Chat", () => {
 		await expect.poll(() => history.location.search).toBe("?limit=messages")
 	})
 
-	const teaching = "Plan meals, build the list, ask what's for dinner."
+	const example = (name: string) => page.getByRole("button", { name, exact: true })
 
-	test("an empty room with no nudges teaches in one line", async () => {
-		await mount({ seed: false })
+	test("an empty room with no nudges shows what can be asked, and one tap asks", async () => {
+		await mount({ seed: false, replies: [{ reply: "Plan, shop and cook with you." }] })
 		await expect.element(page.getByRole("heading", { name: "Ask Buna" })).toBeVisible()
-		await expect.element(page.getByText(teaching)).toBeVisible()
+		await expect.poll(() => page.getByRole("listitem").elements().length).toBe(3)
+		await example("What can you do?").click()
+		await expect.element(said("What can you do?")).toBeVisible()
 	})
 
-	test("an empty room offers today's nudges in place of that line, and one tap asks", async () => {
+	test("an empty room offers today's nudges before the examples, and one tap asks", async () => {
 		const signals = [
 			{
 				id: "s1",
@@ -456,7 +458,8 @@ describe("Chat", () => {
 		await mount({ seed: false, signals, replies: [{ reply: "Here's a start." }] })
 		const nudge = page.getByRole("button", { name: "Next week has no dinners yet" })
 		await expect.element(nudge).toBeVisible()
-		await expect.element(page.getByText(teaching)).not.toBeInTheDocument()
+		await expect.element(example("What can you do?")).toBeVisible()
+		await expect.element(example("My sauce is too salty, what now?")).not.toBeInTheDocument()
 		await shot("empty")
 		await nudge.click()
 		await expect.element(said("Plan dinners for next week")).toBeVisible()

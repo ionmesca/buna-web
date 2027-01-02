@@ -15,6 +15,7 @@ export const undoRunInput = z.strictObject({
 })
 
 const NOTHING_LEFT = "That was already undone, or there is nothing left to undo."
+const CHANGED_SINCE = "Something was changed after that, so it can't be undone."
 const REASON_REQUIRED = "Say why in a few words (reason)."
 
 // Small and always needed, so it ships with the core instead of loading on first use.
@@ -30,6 +31,7 @@ const handler: ActionHandler<z.output<typeof undoRunInput>> = {
 		})
 		const done = fromWrite(raw, "Undone")
 		if (!done.ok && done.code === "nothing_to_undo") return { ...done, message: NOTHING_LEFT }
+		if (!done.ok && done.code === "undo_conflict") return { ...done, message: CHANGED_SINCE }
 		return done
 	},
 }

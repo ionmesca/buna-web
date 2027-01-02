@@ -5,24 +5,8 @@ import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skelet
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
 import type { PlanMeal } from "../rows"
-import { usePlanHost, useShownMeals } from "./context"
+import { useShownMeals } from "./context"
 import { UpcomingDays } from "./DayList"
-
-/** The quiet ask for more: the agent plans the days ahead (native "Let's plan your week", worded
- *  for a rolling horizon, never a week). */
-export function PlanAheadLink() {
-	const { askAgent, ownAgent } = usePlanHost()
-	if (!askAgent) return null
-	return (
-		<button
-			type="button"
-			onClick={askAgent}
-			className="mx-auto cursor-pointer text-subtitle text-action-ordinary underline underline-offset-2"
-		>
-			{ownAgent ? "Plan ahead" : "Ask Buna to plan ahead"}
-		</button>
-	)
-}
 
 /** A widening that failed and rolled back: the rows stay, and Retry asks again. */
 export function ReachFailed({ retry }: { retry(): void }) {

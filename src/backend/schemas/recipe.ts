@@ -49,6 +49,7 @@ const ingredient = z.catch(
 		amountCanonical: num,
 		unitCanonical: str,
 		amountEstimated: opt(z.boolean()),
+		weight: opt(z.object({ grams: z.number(), about: opt(z.boolean()) })),
 	}),
 	{},
 )

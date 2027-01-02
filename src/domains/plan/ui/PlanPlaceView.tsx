@@ -38,6 +38,7 @@ export function PlanPlaceView({
 						window={meals.plan}
 						rows={meals.shown}
 						state={meals.state}
+						settled={meals.settled}
 						filtered={filters.length > 0}
 						{...{ glow, clearFilters }}
 					/>

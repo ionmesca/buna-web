@@ -1,198 +1,132 @@
-// Onboarding for the signed-in owner: one screen per step, the step in the URL
-// (`/onboarding/$step`), what was said kept in the draft, every write through an action. Skip is
-// always there and lands on Plan; it writes a skipped answer only when nothing was answered yet,
-// so the session gate lets the person go without wiping what the table keeps off.
-import { useEffect, useRef, useState } from "react"
-import { useRunAction } from "@/actions"
-import { useSession } from "@/backend"
-import { useSignedInPerson } from "@/domains/settings"
-import { useOnboardingState } from "../data"
-import { type OnboardingStep, readHouse, toSetUpInput } from "../rules"
-import { CookingStep, seatName } from "./CookingStep"
-import { DraftProvider, type DraftStore, useClearDraft, useDraft } from "./draft"
-import { picksForTable } from "./keep-off-ui"
-import { ListStep } from "./ListStep"
-import { PlanStep } from "./PlanStep"
-import { TableStep } from "./TableStep"
-import { WelcomeStep } from "./WelcomeStep"
-
-/** These forms show a failure in place, so the runner does not toast it too (POL F5). */
-const INLINE = { failureShown: "inline" } as const
-
-/** Where onboarding sends the person outside itself. */
-export const ONBOARDING_EXITS = {
-	plan: "/plan",
-	chat: "/chat",
-	imports: "/library/imports",
-	invite: "/settings/household",
-} as const
+// Onboarding for the signed-in owner: one page per step, the step in the URL (`/onboarding/$step`),
+// where they are kept in the draft, every write through an action, the moment something is said. Arriving at a step that can't be
+// asked yet, or was answered elsewhere (the agent set the kitchen up from its own chat), leads to the
+// right one; from then on only the person moves (AGENTS.md rule 9).
+import { useEffect, useState } from "react"
+import { type Loadable, useSession } from "@/backend"
+import { type Kitchen, useKitchen } from "../data"
+import { inFull } from "../people-changes"
+import type { OnboardingStep } from "../status"
+import { ChangesProvider, useChanges } from "./changes"
+import { DraftProvider, type DraftStore, type OnboardingDraft, useDraft } from "./draft"
+import { Failure, Frame, MainButton, QuietButton } from "./Frame"
+import { PAGES } from "./pages"
+import { type Navigate, pathOf, useLeave } from "./use-steps"
+import { useWarnOnLeaving } from "./use-warn-on-leaving"
 
 export interface OnboardingScreenProps {
 	step: OnboardingStep
 	/** The router's navigate, given a path. */
-	onNavigate: (to: string) => void
+	onNavigate: Navigate
 	/** Tests and stories pass their own (in memory); the app keeps it in the tab's session. */
 	draft?: DraftStore
 }
 
-/** Out of onboarding to Plan, forgetting the draft: the next visit starts fresh. */
-function useFinish(onNavigate: (to: string) => void) {
-	const clear = useClearDraft()
-	return () => {
-		clear()
-		onNavigate(ONBOARDING_EXITS.plan)
-	}
+/** How long a page may stay blank for the kitchen's first answer. */
+const GRACE_MS = 1200
+
+const EMPTY_KITCHEN: Kitchen = {
+	state: "empty",
+	by: null,
+	people: [],
+	householdCantEat: [],
+	householdRules: [],
+	likes: [],
+	dislikes: [],
+	guesses: [],
+	notLookedFor: [],
+	assumedAllergies: [],
 }
 
-function useSkip(onNavigate: (to: string) => void) {
-	const finish = useFinish(onNavigate)
-	const state = useOnboardingState()
-	const skip = useRunAction("skip_onboarding")
-	const [error, setError] = useState<string | null>(null)
-	const run = async () => {
-		setError(null)
-		const answered = state.status === "ready" && state.data.quickSet !== null
-		if (!answered) {
-			const result = await skip.run({}, INLINE)
-			if (!result.ok) return setError(result.message)
-		}
-		finish()
-	}
-	return { run, pending: skip.pending, error }
-}
+/** The pages that say, or save again, what the kitchen knows: without its answer they would be wrong. */
+const NEEDS_KITCHEN: ReadonlySet<OnboardingStep> = new Set(["table", "food", "kitchen"])
 
-/** False once the step is gone: a save that finishes after Back or Skip must not move anyone. */
-function useStillHere() {
-	const here = useRef(true)
+function useGrace(): boolean {
+	const [over, setOver] = useState(false)
 	useEffect(() => {
-		here.current = true
-		return () => {
-			here.current = false
-		}
+		const timer = setTimeout(() => setOver(true), GRACE_MS)
+		return () => clearTimeout(timer)
 	}, [])
-	return () => here.current
+	return over
 }
 
-function useLooksRight(onDone: () => void) {
-	const [draft, update] = useDraft()
-	const session = useSession()
-	const setUp = useRunAction("set_up_household")
-	const suggest = useRunAction("suggest_first_meals")
-	const [error, setError] = useState<string | null>(null)
-	const stillHere = useStillHere()
-	const owner = session.status === "signedIn" ? session.user.name : ""
-	const run = async () => {
-		setError(null)
-		const house = readHouse(draft.text)
-		const picks = picksForTable(draft.picks, house.people.map(seatName))
-		const input = toSetUpInput(house, owner, picks)
-		const saved = await setUp.run(input, INLINE)
-		if (!stillHere()) return
-		if (!saved.ok) return setError(saved.message)
-		// Always asked, even with nothing to plan from yet: the answer records the table, and an
-		// empty one sends the next step to "Bring a few recipes".
-		const asked = await suggest.run(
-			{ headcount: input.people.length, keepOff: input.keepOff },
-			INLINE,
-		)
-		if (!stillHere()) return
-		if (!asked.ok) return setError(asked.message)
-		update({ picks, asked: true, leftOut: [] })
-		onDone()
+/** The step that has to come first, when this one can't be asked. */
+export function insteadOf(
+	step: OnboardingStep,
+	draft: Pick<OnboardingDraft, "agent">,
+	state: Kitchen["state"],
+): OnboardingStep | null {
+	const own = draft.agent === "buna"
+	if (step === "who") {
+		if (draft.agent || state === "empty") return null
+		return state === "started" ? "food" : "choose"
 	}
-	return { run, saving: setUp.pending || suggest.pending, error }
+	if (step === "connect") return own ? "table" : draft.agent ? null : "who"
+	if (step === "table") return draft.agent ? null : "who"
+	// Who eats comes before what they can't.
+	if (step === "food" && state === "empty") return draft.agent ? "table" : "who"
+	// Somebody who eats here hasn't been asked about: an agent added them while the others were saved.
+	if (step === "choose" && state === "started") return "food"
+	return null
 }
 
-type Skip = ReturnType<typeof useSkip>
-
-function StepView({
-	step,
+/** The kitchen can't be read, and this page is about nothing else. */
+function Unread({
+	kitchen,
+	unsaved,
 	onNavigate,
-	skip,
-}: Omit<OnboardingScreenProps, "draft"> & { skip: Skip }) {
-	const [draft, update] = useDraft()
-	const go = (to: OnboardingStep) => onNavigate(`/onboarding/${to}`)
-	const looksRight = useLooksRight(() => go("plan"))
-	const finish = useFinish(onNavigate)
-	const { name: me } = useSignedInPerson()
-	const house = readHouse(draft.text)
-	const skipping = skip.pending
-	switch (step) {
-		case "welcome":
-			return <WelcomeStep onStart={() => go("table")} onSkip={skip.run} skipping={skipping} />
-		case "table":
-			return (
-				<TableStep
-					text={draft.text}
-					onText={(text) => update({ text })}
-					onSend={() => go("cooking")}
-					onBack={() => go("welcome")}
-					onSkip={skip.run}
-					skipping={skipping}
-					me={me}
-				/>
-			)
-		case "cooking":
-			return (
-				<CookingStep
-					people={house.people}
-					picks={draft.picks}
-					onPicks={(picks) => update({ picks })}
-					onConfirm={looksRight.run}
-					onBack={() => go("table")}
-					onSkip={skip.run}
-					skipping={skipping || looksRight.saving}
-					me={me}
-					saving={looksRight.saving}
-					error={looksRight.error}
-				/>
-			)
-		case "plan":
-			return (
-				<PlanStep
-					headcount={house.people.length}
-					picks={draft.picks}
-					leftOut={draft.leftOut}
-					onLeftOut={(leftOut) => update({ leftOut })}
-					asked={draft.asked}
-					onAsked={(asked) => update({ asked })}
-					onBack={() => go("cooking")}
-					onSkip={skip.run}
-					skipping={skipping}
-					onPlanned={() => go("list")}
-					onFinish={finish}
-					onChat={() => onNavigate(ONBOARDING_EXITS.chat)}
-					onReview={(jobId) =>
-						onNavigate(`${ONBOARDING_EXITS.imports}?review=${encodeURIComponent(jobId)}`)
-					}
-				/>
-			)
-		case "list":
-			return (
-				<ListStep
-					invitee={house.people.find((person) => !person.you)?.name}
-					onBack={() => go("plan")}
-					onFinish={finish}
-					onInvite={() => onNavigate(ONBOARDING_EXITS.invite)}
-				/>
-			)
-	}
+}: {
+	kitchen: Extract<Loadable<Kitchen>, { status: "error" }>
+	unsaved: string | null
+	onNavigate: Navigate
+}) {
+	const leave = useLeave(onNavigate)
+	return (
+		<Frame
+			title="Your kitchen"
+			footer={
+				<>
+					<Failure>{inFull(unsaved, leave.error) ?? kitchen.error.message}</Failure>
+					<MainButton onClick={kitchen.retry}>Retry</MainButton>
+					<QuietButton onClick={leave.run} disabled={leave.pending}>
+						Skip for now
+					</QuietButton>
+				</>
+			}
+		/>
+	)
 }
+
+const Blank = () => <div className="min-h-dvh bg-background" />
 
 function Steps({ step, onNavigate }: Omit<OnboardingScreenProps, "draft">) {
-	const skip = useSkip(onNavigate)
+	const [draft] = useDraft()
+	const changes = useChanges()
+	const kitchen = useKitchen()
+	const late = useGrace()
+	/** Decided once: what the agent does while this page is open changes the page, not the step. */
+	const [arrived, setArrived] = useState(false)
+	const waiting = kitchen.status === "loading" && (NEEDS_KITCHEN.has(step) || !late)
+	const data = kitchen.status === "ready" ? kitchen.data : EMPTY_KITCHEN
+	const now = changes.on(data)
+	const unsaved = changes.failure(kitchen.status === "ready" ? now : null)
+	useWarnOnLeaving(changes.pending || unsaved !== null)
+	const instead = arrived || waiting ? null : insteadOf(step, draft, data.state)
+	if (!arrived && !waiting && !instead) setArrived(true)
+	useEffect(() => {
+		if (instead) onNavigate(pathOf(instead), { replace: true })
+	}, [instead, onNavigate])
+	if (instead || waiting) return <Blank />
+	if (kitchen.status === "error" && NEEDS_KITCHEN.has(step))
+		return <Unread kitchen={kitchen} unsaved={unsaved} onNavigate={onNavigate} />
+	const Page = PAGES[step]
 	return (
-		<>
-			{skip.error ? (
-				<p
-					role="alert"
-					className="fixed inset-x-0 top-0 z-10 bg-error-surface px-xl py-sm text-center text-body text-error-ink"
-				>
-					{skip.error}
-				</p>
-			) : null}
-			<StepView step={step} onNavigate={onNavigate} skip={skip} />
-		</>
+		<Page
+			kitchen={now}
+			unsaved={unsaved}
+			go={(to) => onNavigate(pathOf(to))}
+			onNavigate={onNavigate}
+		/>
 	)
 }
 
@@ -200,8 +134,10 @@ export function OnboardingScreen({ step, onNavigate, draft }: OnboardingScreenPr
 	const session = useSession()
 	return (
 		<DraftProvider store={draft} scope={session.status === "signedIn" ? session.user.id : ""}>
-			{/* Keyed by step: each step mounts fresh, so its title takes focus on arrival. */}
-			<Steps key={step} step={step} onNavigate={onNavigate} />
+			<ChangesProvider>
+				{/* Keyed by step: each step mounts fresh, so its title takes focus on arrival. */}
+				<Steps key={step} step={step} onNavigate={onNavigate} />
+			</ChangesProvider>
 		</DraftProvider>
 	)
 }

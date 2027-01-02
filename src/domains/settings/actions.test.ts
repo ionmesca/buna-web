@@ -10,7 +10,7 @@ import { type MemberKey, seedHousehold } from "../../../fixtures/household"
 import { seedSettings } from "../../../fixtures/household/settings"
 import { settingsWorldHandlers } from "../../../fixtures/household/settings-fakes"
 import { SETTINGS_CONTEXT_KEY } from "./actions/confirm-copy"
-import { movedSection, settingsSectionBack } from "./actions/sections"
+import { settingsSectionAt, settingsSectionBack } from "./actions/sections"
 import { settingsActions } from "./index"
 
 type CopyOf = { confirmCopy?: (input: Record<string, unknown>, screen: unknown) => unknown }
@@ -52,14 +52,11 @@ const onHousehold = (screen: ReturnType<typeof createScreenContext>) =>
 
 describe("pages", () => {
 	test("a page's older address stands for it, and nothing else does", () => {
-		expect(["general", "keyboard", "preferences", "connected-apps"].map(movedSection)).toEqual([
-			"you",
-			"you",
-			"food",
-			"agents",
-		])
-		for (const other of ["you", "nowhere", "constructor"])
-			expect(movedSection(other)).toBeUndefined()
+		expect(["general", "keyboard", "preferences", "connected-apps"].map(settingsSectionAt)).toEqual(
+			["you", "you", "food", "agents"],
+		)
+		expect(settingsSectionAt("you")).toBe("you")
+		for (const other of ["nowhere", "constructor"]) expect(settingsSectionAt(other)).toBeUndefined()
 	})
 
 	test("‹ leads to the page a page was opened from; on the desktop the menu does the rest", () => {

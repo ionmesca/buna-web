@@ -12,12 +12,15 @@ const mealType = z
 	.enum(["breakfast", "lunch", "dinner", "snack"])
 	.check(z.describe("Breakfast, lunch, dinner or snack."))
 
+/** How many meals are decided in one go. */
+export const MOST_SLOTS = 28
+
 export const setSlotStatusInput = z.strictObject({
 	slotIds: z
 		.array(z.string())
 		.check(
 			z.minLength(1),
-			z.maxLength(28),
+			z.maxLength(MOST_SLOTS),
 			z.describe("The meals to decide. One id to decide one meal."),
 		),
 	action: z.enum(["accept", "skip", "cook", "uncook"]).check(z.describe("What to do with them.")),
@@ -86,7 +89,9 @@ export const replaceSlotInput = z.strictObject({
 		),
 	expectAbsent: z
 		.optional(z.boolean())
-		.check(z.describe("Refuse if that day and meal already hold food, instead of adding a dish.")),
+		.check(
+			z.describe("Refuse if that day and meal already hold food. Skipped food doesn't count."),
+		),
 })
 
 export const removeSlotInput = z.strictObject({
