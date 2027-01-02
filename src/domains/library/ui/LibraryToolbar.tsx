@@ -5,7 +5,6 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
-import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { FIELD } from "@/design-system/primitives/input"
 import type { Facets, LibraryFilter } from "../browse"
@@ -14,7 +13,8 @@ import { SurpriseMe, type SurpriseMeProps } from "./SurpriseMe"
 
 export type LibraryView = "grid" | "list"
 
-const PLACE = "size-(--touch-target) shrink-0 rounded-full desktop:size-8"
+/** The ground of a button that is not there yet: still, as the search field beside it. */
+const PLACE = "size-(--touch-target) shrink-0 rounded-full bg-muted desktop:size-8"
 
 export interface LibrarySearchFieldProps {
 	query: string
@@ -95,8 +95,8 @@ export function LibrarySearchField(props: LibrarySearchFieldProps & { className?
 			</div>
 			{loading ? (
 				<>
-					<SkeletonBlock className={PLACE} />
-					<SkeletonBlock className={PLACE} />
+					<span aria-hidden className={PLACE} />
+					<span aria-hidden className={PLACE} />
 				</>
 			) : (
 				<LibraryFilters facets={facets} filter={filter} onFilter={onFilter} />
