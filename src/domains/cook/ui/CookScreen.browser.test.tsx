@@ -226,8 +226,8 @@ describe("timers", () => {
 		clear()
 	})
 
-	test.each([30, 200])(
-		"a second tap on Start after %i ms starts, pauses and opens nothing; a later press does",
+	test.each([30, 90, 120, 200])(
+		"a second tap on Start after %i ms does nothing more; a later press does",
 		async (gap) => {
 			await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
 			const start = page.getByRole("button", { name: /^Start Second side/ })
@@ -245,9 +245,11 @@ describe("timers", () => {
 			await expect.element(page.getByRole("button", { name: /^Pause Second side/ })).toBeVisible()
 			const other = page.getByRole("button", { name: /^Start First side/ })
 			await expect.element(other).toBeVisible()
+			await expect.element(counter()).toHaveTextContent("Step 4 of 5")
 			// The other one has moved under the finger, and a press of its own starts it.
 			tap()
 			await expect.element(page.getByRole("button", { name: /^Pause First side/ })).toBeVisible()
+			await wait(600) // so that the next test's first press is not this one's second
 		},
 	)
 
@@ -508,7 +510,7 @@ describe("layers open from their controls", () => {
 		await userEvent.keyboard("{Escape}")
 		await expect.element(sheet).not.toBeInTheDocument()
 
-		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
+		await userEvent.keyboard("t")
 		await userEvent.click(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
 		const options = page.getByRole("dialog", { name: "Rest the batter" })
 		await userEvent.click(options.getByRole("button", { name: "Add 1 minute" }))
