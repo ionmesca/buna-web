@@ -300,6 +300,35 @@ test("You'll need names only the tools a cook can't do without", async () => {
 	expect(plain.getByRole("heading", { name: "You'll need" }).elements()).toHaveLength(0)
 })
 
+test("on a phone many tools stay in one row that goes on past its edge", async () => {
+	const { stew } = harness.recipes
+	const tools = ["cake-tin", "mixer", "food-processor", "piping-bag"]
+	harness.fake.db.patch(stew, {
+		kitchenTools: tools.map((key) => ({ key, name: key, needed: true, steps: [0] })),
+	})
+	await page.viewport(PHONE.width, PHONE.height)
+	const screen = await open(stew)
+	const items = screen.getByRole("region", { name: "You'll need" }).getByRole("listitem")
+	await expect.element(items.last()).toBeInTheDocument()
+	const boxes = items.elements().map((item) => item.getBoundingClientRect())
+	expect(new Set(boxes.map(({ top }) => Math.round(top))).size).toBe(1)
+	expect(boxes[3].left).toBeLessThan(PHONE.width - 24)
+	expect(boxes[3].right).toBeGreaterThan(PHONE.width)
+	expect(document.documentElement.scrollWidth).toBe(PHONE.width)
+})
+
+test("the phone's Cook button has the same room on every side", async () => {
+	await page.viewport(PHONE.width, PHONE.height)
+	const screen = await open(harness.recipes.stew)
+	const cook = screen.getByRole("button", { name: "Start cooking" })
+	await expect.element(cook).toBeVisible()
+	const button = cook.element().getBoundingClientRect()
+	const bar = cook.element().parentElement?.getBoundingClientRect() as DOMRect
+	expect(button.left - bar.left).toBe(8)
+	expect(button.top - bar.top).toBe(8)
+	expect(bar.bottom - button.bottom).toBe(8)
+})
+
 test("on a narrow phone a suggested meal's Add to plan keeps its words, and Swap its name", async () => {
 	await page.viewport(320, 640)
 	const screen = await open(harness.recipes.stew, {
