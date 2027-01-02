@@ -19,9 +19,7 @@ import {
 	kitchenSchema,
 } from "@/backend/schemas/kitchen"
 import { type OnboardingState, onboardingStateSchema } from "@/backend/schemas/onboarding"
-import { connectedTokensSchema } from "@/backend/schemas/settings"
-import type { PlanningAgent } from "./agents"
-import { connectedAs } from "./connected"
+import { type ConnectedToken, connectedTokensSchema } from "@/backend/schemas/settings"
 
 export type { Board, BoardDish, Kitchen, KitchenPerson }
 
@@ -38,13 +36,10 @@ const connectionsSpec = querySpec(api.bearerAuth.listMyConnectionTokens, {}, (ra
 	connectedTokensSchema.parse(raw),
 )
 
-/** What to call the agent once it is connected, live; null until then, and while that can't be read. */
-export function useConnectedAs(agent: PlanningAgent): string | null {
+/** The agents that are connected, live; null while that can't be read. */
+export function useConnections(): readonly ConnectedToken[] | null {
 	const connections = useBackendQuery(connectionsSpec)
-	const tokens = connections.status === "ready" ? connections.data : null
-	const [before, setBefore] = useState<string[] | null>(null)
-	if (tokens && !before) setBefore(tokens.map(({ id }) => id))
-	return tokens && before ? connectedAs(agent, tokens, before) : null
+	return connections.status === "ready" ? connections.data : null
 }
 
 /** How long the live answer may take to follow, and how often the dishes are asked for before it is an

@@ -111,7 +111,7 @@ export async function mount({
 		fake.refresh()
 	}
 	/** Claude gets its connection, and has said nothing yet. */
-	const connects = () =>
+	const connects = (how: { onThisComputer?: boolean } = {}) =>
 		void fake.db.insert("bearerTokens", {
 			userId: fake.db.all("users").find((user) => user.email === HOUSEHOLD.members[0].email)?._id,
 			householdId: fake.db.all("households")[0]?._id,
@@ -119,6 +119,7 @@ export async function mount({
 			tokenClass: "full",
 			createdAt: Date.now(),
 			provenHost: "claude.ai",
+			...how,
 		})
 	const dinners = () =>
 		fake.db

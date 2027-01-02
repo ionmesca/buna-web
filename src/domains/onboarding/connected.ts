@@ -10,7 +10,7 @@ import type { PlanningAgent } from "./agents"
 export function connectedAs(
 	{ name, mark }: PlanningAgent,
 	tokens: readonly ConnectedToken[],
-	/** The connections there were when this was first asked, by id. */
+	/** The connections there were when they picked it, by id. */
 	before: readonly string[],
 ): string | null {
 	if (tokens.some((token) => agentOf(token)?.mark === mark)) return name

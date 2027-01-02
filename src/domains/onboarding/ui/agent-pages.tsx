@@ -1,8 +1,10 @@
 // The two pages about the agent: who plans with them, and the message that connects it. With them, which
 // page comes after the agent is in, and which one Back leads to.
+import { useEffect } from "react"
 import { agentAddress } from "@/backend"
-import { type AgentKey, agentOf } from "../agents"
-import { type Kitchen, useConnectedAs } from "../data"
+import { type AgentKey, agentOf, type PlanningAgent } from "../agents"
+import { connectedAs } from "../connected"
+import { type Kitchen, useConnections } from "../data"
 import { inFull } from "../people-changes"
 import type { OnboardingStep } from "../status"
 import { ConnectStep } from "./ConnectStep"
@@ -23,7 +25,7 @@ export function Who({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const [, update] = useDraft()
 	const skip = useLeave(onNavigate)
 	const pick = (agent: AgentKey) => {
-		update({ agent, before: kitchen.by?.key ?? null, sent: false })
+		update({ agent, before: kitchen.by?.key ?? null, connections: null, sent: false })
 		go(agent === "buna" ? "table" : "connect")
 	}
 	return (
@@ -47,6 +49,17 @@ export function backTo(
 	{ by }: Kitchen,
 ): OnboardingStep | null {
 	return agent && (agent === "buna" || !by ? question : "connect")
+}
+
+/** What the agent they picked is called once it is connected. It stays in, whatever page they come back from. */
+function useConnectedAs(agent: PlanningAgent): string | null {
+	const [{ connections: before }, update] = useDraft()
+	const tokens = useConnections()
+	const first = tokens && !before ? tokens.map(({ id }) => id) : null
+	useEffect(() => {
+		if (first) update({ connections: first })
+	})
+	return tokens && connectedAs(agent, tokens, before ?? first ?? [])
 }
 
 export function Connect({ kitchen, unsaved, go, onNavigate }: StepProps) {

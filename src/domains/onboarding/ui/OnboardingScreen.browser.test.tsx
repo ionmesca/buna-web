@@ -77,7 +77,7 @@ describe("planning with their own agent", () => {
 			draft: { agent: "claude", sent: true },
 		})
 		await titled("Send this to Claude")
-		meanwhile(connects)
+		meanwhile(() => connects())
 		await titled("Claude is in")
 		await button("Next").click()
 		await titled("Who eats with you?")
@@ -101,13 +101,30 @@ describe("planning with their own agent", () => {
 		expect(steps).not.toContain("who")
 	})
 
+	test("another one connected than they picked: it is called by its name, also on the way back", async () => {
+		const { button, titled, store, meanwhile, connects } = await mount()
+		await button("Claude").click()
+		await titled("Send this to Claude")
+		await expect.poll(() => store.get().connections).toEqual([])
+		meanwhile(() => connects({ onThisComputer: true }))
+		await titled("Claude Code is in")
+		await button("Next").click()
+		await titled("Who eats with you?")
+		await button("Back").click()
+		await titled("Claude Code is in")
+		// Picked afresh, it was there before.
+		await button("Back").click()
+		await button("Claude").click()
+		await titled("Send this to Claude")
+	})
+
 	test("an agent that connects first and sets the kitchen up after: the page shows what it knows", async () => {
 		const { screen, button, titled, meanwhile, connects, agentSetsUp } = await mount({
 			step: "connect",
 			draft: { agent: "claude", sent: true },
 		})
 		await titled("Send this to Claude")
-		meanwhile(connects)
+		meanwhile(() => connects())
 		await expect
 			.element(screen.getByText("Two quick questions, then your first dinners"))
 			.toBeVisible()
