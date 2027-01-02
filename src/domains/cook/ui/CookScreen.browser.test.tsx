@@ -139,6 +139,24 @@ describe("moving through the steps", () => {
 		await expect.element(counter()).toHaveTextContent("Step 2 of 5")
 	})
 
+	test("a step taken out or added while cooking leaves the cook where they stand", async () => {
+		const { app } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
+		const id = app.cook.recipes.pancakes
+		const steps = app.fake.db.get(id)?.steps as { text: string }[]
+		const current = page.getByRole("listitem", { name: /Current step/ })
+		await expect.element(current.getByText(/^Melt a little butter/)).toBeVisible()
+		app.fake.db.patch(id, { steps: steps.filter((_, i) => i !== 1) })
+		app.fake.refresh()
+		await expect.element(counter()).toHaveTextContent("Step 3 of 4")
+		await expect.element(current.getByText(/^Melt a little butter/)).toBeVisible()
+		app.fake.db.patch(id, { steps: [...steps, { text: "Eat them warm." }] })
+		app.fake.refresh()
+		await expect.element(counter()).toHaveTextContent("Step 4 of 6")
+		await userEvent.keyboard("{ArrowRight}{ArrowRight}")
+		await expect.element(counter()).toHaveTextContent("Step 6 of 6")
+		await expect.element(page.getByRole("button", { name: "I cooked it" })).toBeVisible()
+	})
+
 	test("opens on the step the address names, and a reload comes back to it", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
 		await expect.element(counter()).toHaveTextContent("Step 4 of 5")

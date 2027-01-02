@@ -2,7 +2,7 @@
 // animates movement, a pointer may), timers started on a tap (which also warms the chime and asks
 // once to notify), the finish (a planned dish's cook is written at once, native finishPressed),
 // putting it down for a moment (its step and its timers wait, useInHandAfter) and the keys.
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { type Runner, useRunner } from "@/actions"
 import { useBackend } from "@/backend"
 import type { CookRecipe } from "@/backend/schemas/cook"
@@ -25,10 +25,11 @@ import type { MoveOrigin } from "./useWheel"
 export function useCookController(props: CookViewProps) {
 	const { recipe, meal } = props
 	const dishKey = meal?.dishId ?? recipe._id
+	const steps = useMemo(() => recipe.steps.map((step) => step.text), [recipe.steps])
 	const session = useCookSession({
 		recipeId: recipe._id,
 		meal,
-		stepCount: recipe.steps.length,
+		steps,
 		dishKey,
 		step: props.initialStep,
 	})

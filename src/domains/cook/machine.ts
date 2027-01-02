@@ -40,6 +40,7 @@ export type CookEvent =
 	| { type: "clearTimer"; id: string; now: number }
 	| { type: "finish"; hasNext?: boolean }
 	| { type: "startNextDish"; stepCount: number; dishKey: string }
+	| { type: "recipeChanged"; from: readonly string[]; to: readonly string[] }
 
 export interface CookStart {
 	stepCount: number
@@ -62,6 +63,42 @@ export function initialCook(start: CookStart): CookState {
 
 const clampStep = (step: number, count: number) =>
 	Math.min(Math.max(0, Math.floor(step)), Math.max(0, count - 1))
+
+/**
+ * Where a step stands once the recipe was corrected, here or by somebody else: found by its words, and
+ * one that was only reworded keeps its number. None when it was taken out.
+ */
+function stepNow(step: number, from: readonly string[], to: readonly string[]): number | undefined {
+	const words = from[step]
+	const nth = from.slice(0, step).filter((text) => text === words).length
+	const same = to.flatMap((text, i) => (text === words ? [i] : []))[nth]
+	return same ?? (from.length === to.length ? step : undefined)
+}
+
+/** The cook goes on at the same step, its timers with their steps. */
+function afterCorrection(
+	state: CookState,
+	from: readonly string[],
+	to: readonly string[],
+): CookState {
+	// A step that was taken out gives way to the one after it.
+	let before = state.step
+	while (before >= 0 && stepNow(before, from, to) === undefined) before -= 1
+	const step = (stepNow(before, from, to) ?? -1) + (before === state.step ? 0 : 1)
+	return {
+		...state,
+		step: clampStep(step, to.length),
+		stepCount: to.length,
+		timers: state.timers.map((t) => {
+			const own = `${state.dishKey}/${t.stepIndex}:`
+			if (!t.id.startsWith(own)) return t
+			const stepIndex = stepNow(t.stepIndex, from, to)
+			// It runs on without its step.
+			if (stepIndex === undefined) return { ...t, id: `gone:${t.id}` }
+			return { ...t, id: `${state.dishKey}/${stepIndex}:${t.id.slice(own.length)}`, stepIndex }
+		}),
+	}
+}
 
 export function timerView(timer: CookTimer, now: number) {
 	const remaining = Math.max(0, Math.ceil((timer.endsAt - (timer.pausedAt ?? now)) / 1000))
@@ -143,6 +180,8 @@ export function cookReducer(state: CookState, event: CookEvent): CookState {
 				step: 0,
 				stepCount: Math.max(0, event.stepCount),
 			}
+		case "recipeChanged":
+			return afterCorrection(state, event.from, event.to)
 	}
 }
 
