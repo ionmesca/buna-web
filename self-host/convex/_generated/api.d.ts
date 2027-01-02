@@ -39,6 +39,8 @@ import type * as householdMembers from "../householdMembers.js";
 import type * as households from "../households.js";
 import type * as http from "../http.js";
 import type * as importJobs from "../importJobs.js";
+import type * as kitchen from "../kitchen.js";
+import type * as kitchenDinners from "../kitchenDinners.js";
 import type * as lib_agentActivity from "../lib/agentActivity.js";
 import type * as lib_agentHome from "../lib/agentHome.js";
 import type * as lib_agentKeys from "../lib/agentKeys.js";
@@ -114,6 +116,8 @@ declare const fullApi: ApiFromModules<{
   households: typeof households;
   http: typeof http;
   importJobs: typeof importJobs;
+  kitchen: typeof kitchen;
+  kitchenDinners: typeof kitchenDinners;
   "lib/agentActivity": typeof lib_agentActivity;
   "lib/agentHome": typeof lib_agentHome;
   "lib/agentKeys": typeof lib_agentKeys;

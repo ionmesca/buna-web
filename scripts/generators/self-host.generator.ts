@@ -6,6 +6,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { defineGenerator } from "../lib/generator.ts"
+import { modulesIn, renderApi } from "./self-host-api.ts"
 
 // Loaded at run time so this script's type check (node16 module rules) stays out of the app's
 // and the backend's sources, which have their own.
@@ -48,6 +49,7 @@ const names = [
 const moduleOf = (name: string) => name.slice(0, name.indexOf(":"))
 const modules = [...new Set(names.map(moduleOf))]
 const fileOf = (module: string) => `self-host/convex/${module}.ts`
+const API_TYPES = "self-host/convex/_generated/api.d.ts"
 
 /** One export, wrapped the way the formatter would at 100 columns, so the output passes biome as is. */
 function exportLine(fn: string, kind: string, name: string): string {
@@ -79,13 +81,8 @@ function render(module: string, kinds: Map<string, string>): string {
 
 export default defineGenerator({
 	name: "self-hosted backend functions",
-	inputs: [
-		"inputs/function-spec.json",
-		"src/backend/fake/handlers",
-		"self-host/convex/lib/extra.ts",
-		"self-host/convex/lib/policy.ts",
-	],
-	outputs: modules.map(fileOf),
+	inputs: ["inputs/function-spec.json", "src/backend/fake/handlers", "self-host/convex"],
+	outputs: [...modules.map(fileOf), API_TYPES],
 	async generate(root) {
 		const spec = JSON.parse(await readFile(join(root, "inputs/function-spec.json"), "utf8")) as {
 			functions: Array<{ identifier: string; functionType: keyof typeof KIND }>
@@ -98,5 +95,6 @@ export default defineGenerator({
 			await mkdir(dirname(file), { recursive: true })
 			await writeFile(file, render(module, kinds))
 		}
+		await writeFile(join(root, API_TYPES), renderApi(modulesIn(join(root, "self-host/convex"))))
 	},
 })

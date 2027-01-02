@@ -1,10 +1,7 @@
 // The scripts that install a self-hosted Buna (self-host/INSTALL.md).
-import { readdirSync, readFileSync } from "node:fs"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
-import { join } from "node:path"
 import { describe, expect, test } from "vitest"
-import { repoRoot } from "./lib/repo.ts"
 import { answers, pushCommand, reason, runsHere } from "./lib/self-host.ts"
 
 describe("the backend setup talks to", () => {
@@ -53,18 +50,4 @@ describe("why a call failed", () => {
 			"one\ntwo\n✖ No CONVEX_DEPLOYMENT set",
 		)
 	})
-})
-
-// `npx convex dev` rewrites this file, so one that is behind shows up as a change in every install.
-test("the generated types name every module of the backend", () => {
-	const convex = join(repoRoot, "self-host/convex")
-	const types = readFileSync(join(convex, "_generated/api.d.ts"), "utf8")
-	const modules = readdirSync(convex, { recursive: true, encoding: "utf8" })
-		.map((file) => file.replaceAll("\\", "/"))
-		.filter(
-			(file) =>
-				file.endsWith(".ts") && !/^_generated\/|\.(test|d|config)\.ts$|^schema\.ts$/.test(file),
-		)
-		.map((file) => file.replace(/\.ts$/, ""))
-	expect(modules.filter((module) => !types.includes(`"../${module}.js"`))).toEqual([])
 })
