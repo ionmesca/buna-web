@@ -17,7 +17,7 @@ import {
 import type { UnitsLens } from "@/domains/measure"
 import { dishesOf, isCutOut } from "../bag"
 import { useDishPictures } from "../dish-pictures"
-import { AISLES, type Grocery } from "../rules"
+import { AISLES, amountsOf, type Grocery } from "../rules"
 import { amountText } from "./amount"
 import type { Beside } from "./BagCard"
 import { RoundDish } from "./DishRings"
@@ -63,7 +63,7 @@ function For({ line, lens, onDish }: AboutProps) {
 					const amount =
 						source?.amount === undefined
 							? undefined
-							: amountText({ value: source.amount, unit: source.unit }, lens)
+							: amountText([{ value: source.amount, unit: source.unit }], lens)
 					const face = (
 						<>
 							<RoundDish
@@ -110,10 +110,7 @@ function For({ line, lens, onDish }: AboutProps) {
 
 /** What it is, how much of it and what for. */
 function About({ line, lens, onDish }: AboutProps) {
-	const amount = amountText(
-		line.amount === undefined ? undefined : { value: line.amount, unit: line.unit },
-		lens,
-	)
+	const amount = amountText(amountsOf(line), lens)
 	return (
 		<>
 			<Picture line={line} />

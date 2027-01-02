@@ -6,6 +6,7 @@ import { exclusionDigest, pantryGroups } from "./pantry/rules"
 import {
 	ADDED_BY_YOU,
 	aisleOf,
+	amountsOf,
 	checkedCount,
 	findSection,
 	type Grocery,
@@ -15,6 +16,7 @@ import {
 	sectionsFor,
 	staleLine,
 } from "./rules"
+import { amountText } from "./ui/amount"
 
 const recipe = (id: string, title: string, amount?: number, unit?: string): GrocerySource => ({
 	origin: { kind: "recipe", id, title },
@@ -66,6 +68,43 @@ describe("aisles", () => {
 	})
 })
 
+describe("How much of a line to buy", () => {
+	const byHand = (amount?: number, unit?: string): GrocerySource => ({ ...you(amount), unit })
+
+	test("the backend's total wins, whatever the sources say", () => {
+		const sources = [recipe("r1", "Cheesecake", 230, "g"), byHand(70, "g")]
+		expect(amountsOf({ amount: 300, unit: "g", sources })).toEqual([{ value: 300, unit: "g" }])
+	})
+
+	test("units with no common total stand side by side, one amount per unit", () => {
+		const sources = [
+			byHand(1, "cup"),
+			recipe("r1", "Cheesecake", 230, "g"),
+			recipe("r2", "Goulash", 100, "g"),
+		]
+		const both = [
+			{ value: 1, unit: "cup" },
+			{ value: 330, unit: "g" },
+		]
+		expect(amountsOf({ sources })).toEqual(both)
+		const [dairy] = sectionsFor([line("sour cream", "dairy", { sources })], "aisle")
+		expect(dairy?.rows[0]?.amounts).toEqual(both)
+		expect(amountText(both, "original")).toBe("1 cup + 330 g")
+		expect(amountText(both, "metric")).toBe("240 ml + 330 g")
+	})
+
+	test("one share unknown, and none is shown: the rest would read as all of it", () => {
+		const sources = [you(), recipe("r1", "Cheesecake", 230, "g")]
+		expect(amountsOf({ sources })).toEqual([])
+	})
+
+	test("nothing known says nothing", () => {
+		expect(amountsOf({ sources: [you()] })).toEqual([])
+		expect(amountsOf({})).toEqual([])
+		expect(amountText([], "original")).toBeUndefined()
+	})
+})
+
 describe("By recipe", () => {
 	const lines = [
 		line("broccoli", "produce", {
@@ -96,18 +135,18 @@ describe("By recipe", () => {
 
 	test("a line two recipes need shows under both, each with that recipe's own amount", () => {
 		const sections = sectionsFor(lines, "recipe")
-		const amountsOf = (title: string) =>
-			sections.find((s) => s.title === title)?.rows.map((r) => [r.line.id, r.amount ?? null])
-		expect(amountsOf("Sheet-pan chicken")).toEqual([
+		const shown = (title: string) =>
+			sections.find((s) => s.title === title)?.rows.map((r) => [r.line.id, ...r.amounts])
+		expect(shown("Sheet-pan chicken")).toEqual([
 			["broccoli", { value: 1, unit: "bunch" }],
-			["garlic", null],
+			["garlic"],
 		])
-		expect(amountsOf("Grain bowl")).toEqual([
+		expect(shown("Grain bowl")).toEqual([
 			["broccoli", { value: 1, unit: "bunch" }],
 			["salmon", { value: 4, unit: undefined }],
 		])
 		// A ledger line with no origins keeps its own amount: that is all we know about it.
-		expect(amountsOf(ADDED_BY_YOU)).toEqual([
+		expect(shown(ADDED_BY_YOU)).toEqual([
 			["water", { value: 6, unit: undefined }],
 			["mystery", { value: 3, unit: undefined }],
 		])

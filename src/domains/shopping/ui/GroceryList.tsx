@@ -83,7 +83,7 @@ export function GroceryList({
 									<GroceryRow
 										row={row}
 										soon={first.has(row)}
-										amount={amountText(row.amount, lens)}
+										amount={amountText(row.amounts, lens)}
 										desktop={desktop}
 										open={open === row.line.id}
 										aside={dish !== null && !dishesOf(row.line).some(({ id }) => id === dish)}
