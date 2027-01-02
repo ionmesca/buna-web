@@ -272,11 +272,13 @@ export const WEEKENDS: Record<string, RecipeNote> = {
 			"1 bunch Basil",
 		],
 		steps: [
+			"# Dough",
 			{
 				text: "Knead the flour, yeast, oil and 190 ml of warm water. Leave to rise.",
 				uses: ["Bread flour", "Dried yeast", "Olive oil"],
 				timers: [["Rise", 35]],
 			},
+			"# On top",
 			"Heat the oven as hot as it goes with a tray inside.",
 			{
 				text: "Stretch two rounds and top with passata and mozzarella.",

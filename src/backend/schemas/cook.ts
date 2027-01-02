@@ -36,6 +36,7 @@ const stepSchema = z.looseObject({
 	equipment: z.optional(z.array(z.string())),
 	tip: z.optional(z.string()),
 	imageUrl: z.optional(z.string()),
+	section: z.catch(z.optional(z.string()), undefined),
 })
 
 const ingredientSchema = z.looseObject({

@@ -5,23 +5,12 @@
 // the call's pill, right above; ComposerSlot.tsx). The draft is shared with the "+" field and
 // survives a reload (draft.ts). So is a staged photo, for as long as the page is open
 // (ComposerPhoto.tsx).
-import {
-	type FocusEvent,
-	type KeyboardEvent,
-	type RefObject,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react"
-import { useRunner } from "@/actions"
-import { useScreenContextStore } from "@/context"
+import { useRef } from "react"
 import { cn } from "@/design-system/cn"
-import { focusInPlace, useKeyboardInPlace } from "@/design-system/primitives/sheet-keyboard"
-import { useVoiceStatus } from "@/domains/voice"
-import { sharedChatDraft, useChatDraft } from "../draft"
-import { captureChatScope } from "../status"
+import { type ChatDraft, sharedChatDraft, useChatDraft } from "../draft"
 import { AttachMenu, PhotoGlyph, StagedPhoto, usePhotoPicker, usePhotoTray } from "./ComposerPhoto"
-import { type SlotKind, slotKind, Trailing } from "./ComposerSlot"
+import { slotKind, Trailing } from "./ComposerSlot"
+import { useFocusInPlace, useSend, useSlotFocus, useTabbed, useVoiceDoor } from "./composer-hooks"
 import { useAutoGrow } from "./use-auto-grow"
 
 const FIELD = cn(
@@ -46,85 +35,6 @@ const BAR = cn(
 	"transition-[margin,opacity,visibility] duration-(--dur-snappy-selection) ease-snappy motion-reduce:transition-opacity starting:opacity-0",
 	"data-tabbed:[box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light),inset_0_0_0_1.5px_var(--color-label-secondary)]",
 )
-
-/** A finger's screen: focus there raises the keyboard, so the field waits to be asked. */
-const touchFirst = () => window.matchMedia("(pointer: coarse)").matches
-
-/**
- * Voice is S9's: offered only when its action is registered and available on this page, and no call
- * is up. `onTalk` runs once the call is asked for (the "+" sheet closes, as native's does).
- */
-function useVoiceDoor(onTalk?: () => void): (() => void) | undefined {
-	const runner = useRunner()
-	const screen = useScreenContextStore()
-	const call = useVoiceStatus()
-	const def = runner.registry.get("talk_to_buna")
-	if (call.state !== "idle" || !def || (def.available && !def.available({ screen })))
-		return undefined
-	return () => {
-		void runner.run("talk_to_buna", {}, { source: "pointer" })
-		onTalk?.()
-	}
-}
-
-/**
- * The slot's control is replaced when its kind changes, and a removed button takes keyboard focus
- * with it. When the keyboard had the slot, focus comes back to the field (to type the next
- * message). A tap or a click is left alone, so a phone never opens its keyboard on its own.
- */
-function useSlotFocus(field: RefObject<HTMLTextAreaElement | null>, kind: SlotKind) {
-	const onSlot = useRef(false)
-	// biome-ignore lint/correctness/useExhaustiveDependencies: runs after each swap of the slot
-	useLayoutEffect(() => {
-		const el = field.current
-		if (!onSlot.current || !el) return
-		onSlot.current = false
-		if (!el.form?.contains(document.activeElement)) el.focus({ preventScroll: true })
-	}, [field, kind])
-	return {
-		// A removed element fires no blur, so a focused control that left still counts as "on".
-		onFocus: (event: FocusEvent<HTMLFormElement>) => {
-			const target: Element = event.target
-			onSlot.current = target !== field.current && target.matches(":focus-visible")
-		},
-		onBlur: (event: FocusEvent<HTMLFormElement>) => {
-			if (!event.currentTarget.contains(event.relatedTarget)) onSlot.current = false
-		},
-	}
-}
-
-/** Whether the Tab key brought the focus: it lets go inside the field it went to. */
-function useTabbed() {
-	const [tabbed, setTabbed] = useState(false)
-	const handlers = {
-		onKeyUp: (event: KeyboardEvent) => event.key === "Tab" && setTabbed(true),
-		onBlur: () => setTabbed(false),
-	}
-	return [tabbed, handlers] as const
-}
-
-/**
- * Enter sends, Shift+Enter adds a line, and an IME composition is never cut. `take` clears the
- * field and sends; words a check refused before they left come back, unless something new was
- * typed meanwhile, or Chat has moved to someone else or another household.
- */
-function useSend(canSend: boolean, take: () => { text: string; reached: Promise<boolean> }) {
-	const send = () => {
-		if (!canSend) return
-		const stillHere = captureChatScope()
-		const { text, reached } = take()
-		void Promise.resolve(reached).then((ok) => {
-			const draft = sharedChatDraft()
-			if (ok === false && stillHere() && draft.get() === "") draft.set(text)
-		})
-	}
-	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-		if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
-		event.preventDefault()
-		send()
-	}
-	return { send, onKeyDown }
-}
 
 export interface ComposerProps {
 	streaming: boolean
@@ -151,6 +61,8 @@ export interface ComposerProps {
 	 */
 	photoDoor?: "menu" | "glyph"
 	onPhotoChosen?(): void
+	/** In Cook: what it asks about, in its own draft, with a camera; a call would not know the step. */
+	here?: { ask: string; draft: ChatDraft }
 	className?: string
 }
 
@@ -165,29 +77,28 @@ export function Composer({
 	bare = false,
 	photoDoor = "menu",
 	onPhotoChosen,
+	here,
 	className,
 }: ComposerProps) {
-	const [draft, setDraft] = useChatDraft()
+	const words = here?.draft ?? sharedChatDraft()
+	const [draft, setDraft] = useChatDraft(words)
 	const tray = usePhotoTray()
 	const picker = usePhotoPicker(onPhotoChosen)
 	const menu = photoDoor === "menu"
 	// Words are always asked with a photo: it is something to look at, never an instruction.
 	const photoId = menu ? tray.photo?.id : undefined
 	const field = useRef<HTMLTextAreaElement>(null)
-	useKeyboardInPlace(field, inBar)
-	const voice = useVoiceDoor(onTalk)
+	const voice = useVoiceDoor(!here, onTalk)
 	const text = draft.trim()
 	const canSend = text !== "" && !disabled
 	const kind = slotKind(streaming, canSend, voice !== undefined)
 	const slotFocus = useSlotFocus(field, kind)
 	useAutoGrow(field, draft)
-	// Not the autoFocus attribute: its focus() once lifted the whole desktop frame.
-	useLayoutEffect(() => {
-		if (autoFocus && !touchFirst()) focusInPlace(field.current)
-	}, [autoFocus])
+	useFocusInPlace(field, { inBar, onMount: autoFocus })
 	const [tabbed, tabKey] = useTabbed()
+	const ask = here?.ask ?? "Ask Buna"
 
-	const { send, onKeyDown } = useSend(canSend, () => {
+	const { send, onKeyDown } = useSend(words, canSend, () => {
 		setDraft("")
 		return { text, reached: onSend(text, photoId) }
 	})
@@ -208,7 +119,8 @@ export function Composer({
 			)}
 		>
 			{picker.field}
-			{menu ? <AttachMenu pick={picker.pick} disabled={disabled} /> : null}
+			{here ? <PhotoGlyph pick={picker.pick} icon="camera" /> : null}
+			{menu && !here ? <AttachMenu pick={picker.pick} disabled={disabled} /> : null}
 			<textarea
 				ref={field}
 				rows={1}
@@ -216,8 +128,8 @@ export function Composer({
 				onChange={(event) => setDraft(event.target.value)}
 				onKeyDown={onKeyDown}
 				{...tabKey}
-				placeholder={photoId && !inBar ? "Ask about the photo" : "Ask Buna"}
-				aria-label="Ask Buna"
+				placeholder={photoId && !inBar ? "Ask about the photo" : ask}
+				aria-label={ask}
 				disabled={disabled}
 				enterKeyHint="send"
 				className={FIELD}

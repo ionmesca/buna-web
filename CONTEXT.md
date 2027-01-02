@@ -158,6 +158,10 @@ _Avoid_: edit form, edit mode
 The step-by-step view used while cooking.
 _Avoid_: cooking view, guided mode
 
+**Part**:
+A named stretch of a recipe ("Crust", "Filling") that its ingredients and steps belong to. Cook counts steps within it.
+_Avoid_: section (the code's field name), group
+
 **Done**:
 The moment a person finishes cooking; it shows the dish, records the cook and asks how it was.
 _Avoid_: complete, finish screen

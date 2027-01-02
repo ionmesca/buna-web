@@ -1,6 +1,17 @@
 // Where a thread's sittings begin and what Buna still remembers (pure; chat-session-boundary.md,
 // native ChatSessionBoundary.swift), read straight off listMessages' session attribution.
 
+/** As a saved row keeps it: with the recipe's title then, and the step as Cook counts it. */
+export interface AskedAt {
+	recipeId: string
+	step?: number
+	ingredient?: number
+	servings?: number
+	units?: "metric" | "us"
+	title?: string
+	place?: string
+}
+
 type Raw = Record<string, unknown>
 
 /** A photo on a saved user row (structurally the edge schema's output). */
@@ -24,6 +35,8 @@ export interface ThreadMessage {
 	clientTurnId?: string
 	/** The photo a person's turn carried (one per turn), as saved. */
 	attachments?: SavedPhotoRow[]
+	/** Where in Cook the person asked. */
+	about?: AskedAt
 	executionState?: "queued" | "running" | "settled" | "failed"
 	replyComplete?: boolean
 	createdAt: number

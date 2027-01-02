@@ -1,12 +1,21 @@
-// The ingredients beside a cook: at the right of the steps, in a side sheet where there is no room, and
-// in the phone's Steps | Ingredients. "For 4", the household's last note, then every ingredient; the
-// current step's stand out.
-// Also the Steps tab: every step, the current one marked, a tap goes there.
+// The ingredients beside a cook: at the right of the steps, and in Steps | Ingredients.
+// "For 4", the household's last note, then the ingredients; the current step's stand out, and what no step
+// needs any more steps back.
+// Also the Steps tab: every step by part, the current one marked, a tap goes there.
 import type { CookRecipe } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
-import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import { Icon } from "@/design-system/icons/Icon"
 import type { UnitsLens } from "@/domains/measure"
-import { amountText, ingredientName, inParts, servingsLine, stepsRead } from "./ingredients"
+import { stepRuns } from "../parts"
+import { IngredientRow } from "./IngredientRow"
+import {
+	alsoText,
+	amountText,
+	ingredientName,
+	inParts,
+	servingsLine,
+	stepsRead,
+} from "./ingredients"
 
 export interface IngredientsPanelProps {
 	recipe: CookRecipe
@@ -15,6 +24,11 @@ export interface IngredientsPanelProps {
 	servings: number | undefined
 	lastNote: string | undefined
 	linked?: ReadonlySet<number>
+	/** Only these (the part on the stove), by their place in the list. */
+	only?: readonly number[]
+	/** Done with: what no step needs any more. */
+	used?: ReadonlySet<number>
+	onOpen?: (index: number) => void
 }
 
 export function IngredientsPanel({
@@ -24,7 +38,11 @@ export function IngredientsPanel({
 	servings,
 	lastNote,
 	linked,
+	only,
+	used,
+	onOpen,
 }: IngredientsPanelProps) {
+	const parts = inParts(recipe.ingredients, only)
 	return (
 		<div className="flex flex-col">
 			<p className="text-subtitle text-label-secondary">{servingsLine(servings, lens)}</p>
@@ -36,36 +54,34 @@ export function IngredientsPanel({
 			) : null}
 			{recipe.ingredients.length ? (
 				<div className="mt-md">
-					{inParts(recipe.ingredients).map(({ title, indices }) => (
+					{parts.map(({ title, indices }) => (
 						<div key={title ?? ""}>
-							{title ? (
-								<h3 className="pt-sm pb-xs text-subtitle-strong text-label-primary">{title}</h3>
+							{title && parts.length > 1 ? (
+								<h3 className="pt-md pb-xs text-subtitle-strong text-label-primary">{title}</h3>
 							) : null}
-							<ul aria-label={title ?? "Ingredients"} className="-mx-sm flex flex-col">
+							<ul aria-label={title ?? "Ingredients"} className="-mx-md flex flex-col">
 								{indices.map(({ ing, i }) => (
 									<li
 										key={i}
 										aria-current={linked?.has(i) ? "true" : undefined}
 										className={cn(
-											"flex min-h-12 items-center gap-md rounded-row px-sm py-1.5 transition-[background-color] duration-(--dur-color) ease-out",
-											linked?.has(i) && "bg-muted",
+											"rounded-row transition-[background-color,opacity] duration-(--dur-color) ease-out",
+											linked?.has(i) ? "bg-muted" : used?.has(i) && "opacity-55",
 										)}
 									>
-										<IngredientThumb
-											size={36}
-											category={ing.category}
-											imageUrl={ing.imageUrl}
-											className={linked?.has(i) ? "bg-card" : undefined}
+										<IngredientRow
+											size="list"
+											chip={{
+												key: `${i}`,
+												name: ingredientName(ing),
+												amount: amountText(ing, lens, scale),
+												also: alsoText(ing, lens, scale),
+												index: i,
+												ingredient: ing,
+											}}
+											onOpen={onOpen}
+											className="rounded-row px-md"
 										/>
-										<span className="flex min-w-0 flex-1 flex-col">
-											<span className="text-body text-label-primary">{ingredientName(ing)}</span>
-											{ing.notes ? (
-												<span className="text-footnote text-label-secondary">{ing.notes}</span>
-											) : null}
-										</span>
-										<span className="tabular shrink-0 text-body font-semibold text-label-primary">
-											{amountText(ing, lens, scale)}
-										</span>
 									</li>
 								))}
 							</ul>
@@ -92,31 +108,70 @@ export function StepsList({
 	step: number
 	onSelect: (i: number) => void
 }) {
+	const steps = stepsRead(recipe, lens, scale)
+	const runs = stepRuns(recipe.steps)
 	return (
-		<ol aria-label="Steps" className="flex flex-col">
-			{stepsRead(recipe, lens, scale).map((s, i) => (
-				// biome-ignore lint/suspicious/noArrayIndexKey: steps are addressed by position
-				<li key={i}>
-					<button
-						type="button"
-						aria-current={i === step ? "step" : undefined}
-						onClick={() => onSelect(i)}
-						className="press-row grid w-full grid-cols-[38px_minmax(0,1fr)] gap-x-md rounded-row py-[10px] text-left"
-					>
-						<span
-							className={cn(
-								"mt-0.5 grid size-[25px] place-items-center justify-self-center rounded-full text-subtitle-strong",
-								i === step ? "bg-label-primary text-background" : "bg-muted text-label-primary",
-							)}
-						>
-							{i + 1}
-						</span>
-						<span className={cn("text-body text-label-primary", i === step && "font-semibold")}>
-							{s.text}
-						</span>
-					</button>
-				</li>
+		<div className="flex flex-col">
+			{runs.map(({ part, first, count }) => (
+				<div key={first}>
+					{part ? (
+						<h3 className="pt-md pb-xs text-subtitle-strong text-label-primary">{part}</h3>
+					) : null}
+					<ol aria-label={part ?? "Steps"} className="flex flex-col">
+						{steps.slice(first, first + count).map((s, n) => (
+							<StepLine
+								// biome-ignore lint/suspicious/noArrayIndexKey: steps are addressed by position
+								key={n}
+								n={n + 1}
+								text={s.text}
+								at={first + n === step ? "here" : first + n < step ? "done" : "ahead"}
+								onPress={() => onSelect(first + n)}
+							/>
+						))}
+					</ol>
+				</div>
 			))}
-		</ol>
+		</div>
+	)
+}
+
+function StepLine({
+	n,
+	text,
+	at,
+	onPress,
+}: {
+	n: number
+	text: string
+	at: "done" | "here" | "ahead"
+	onPress: () => void
+}) {
+	return (
+		<li>
+			<button
+				type="button"
+				aria-current={at === "here" ? "step" : undefined}
+				onClick={onPress}
+				className="press-row grid w-full grid-cols-[25px_minmax(0,1fr)] gap-x-md rounded-row py-[10px] text-left"
+			>
+				<span
+					className={cn(
+						"mt-0.5 grid size-[25px] place-items-center rounded-full text-subtitle-strong",
+						at === "here" ? "bg-label-primary text-background" : "bg-muted text-label-primary",
+					)}
+				>
+					{at === "done" ? <Icon name="check" size="sm" label={`Step ${n}, done`} /> : n}
+				</span>
+				<span
+					className={cn(
+						"text-body",
+						at === "done" ? "text-label-secondary" : "text-label-primary",
+						at === "here" && "font-semibold",
+					)}
+				>
+					{text}
+				</span>
+			</button>
+		</li>
 	)
 }

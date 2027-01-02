@@ -70,7 +70,7 @@ const answered = msg({
 })
 
 function streaming(text: string): LiveTurn {
-	let turn = startTurn("Plan Friday", "ct_1", NOW)
+	let turn = startTurn({ message: "Plan Friday", clientTurnId: "ct_1" }, NOW)
 	turn = applyEvent(turn, { type: "turn", runId: "r1", clientTurnId: "ct_1" })
 	return applyEvent(turn, { type: "text", id: "t0", delta: text })
 }
@@ -81,7 +81,7 @@ test("nothing loads into nothing: no rows, so the room shows its empty state", (
 })
 
 test("a sent message shows at once, then the reply streams beneath it", () => {
-	const sent = rows(page([]), [startTurn("Plan Friday", "ct_1", NOW)])
+	const sent = rows(page([]), [startTurn({ message: "Plan Friday", clientTurnId: "ct_1" }, NOW)])
 	expect(sent.map((r) => [r.kind, "pending" in r ? r.pending : undefined])).toEqual([
 		["user", true],
 		["working", undefined],
@@ -96,7 +96,7 @@ test("a sent message shows at once, then the reply streams beneath it", () => {
 })
 
 test("a reply being written shows its words in the reply's own row, and Stop keeps them", () => {
-	let turn = startTurn("Plan Friday", "ct_1", NOW)
+	let turn = startTurn({ message: "Plan Friday", clientTurnId: "ct_1" }, NOW)
 	turn = applyEvent(turn, { type: "turn", runId: "r1", clientTurnId: "ct_1" })
 	turn = applyEvent(turn, { type: "draft", step: 0, delta: "Friday is lentil" })
 	const writing = rows(page([asked]), [turn])[1]
@@ -154,7 +154,7 @@ test("a failed question offers to send the words again", () => {
 
 test("a refusal before Buna ran keeps the bubble and offers Retry; a failure after it does not", () => {
 	const refused = endTurn(
-		applyEvent(startTurn("Plan Friday", "ct_1", NOW), {
+		applyEvent(startTurn({ message: "Plan Friday", clientTurnId: "ct_1" }, NOW), {
 			type: "admission-error",
 			code: "attachment_expired",
 		}),
@@ -288,7 +288,7 @@ describe("session cues", () => {
 
 	test("the footer leaves once a message the page has not seen sits at the bottom", () => {
 		const list = rows(page([new1, new2], { sessionExpiresAt: NOW - 1 }), [
-			startTurn("Hello", "ct_9", NOW),
+			startTurn({ message: "Hello", clientTurnId: "ct_9" }, NOW),
 		])
 		expect(kinds(list)).not.toContain("fresh-start")
 	})

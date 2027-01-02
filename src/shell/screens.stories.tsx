@@ -79,11 +79,11 @@ export const ReadImported = at("/recipes/lentil-curry", /Buna wrote the steps/)
 export const ReadBare = at("/recipes/pizza-night", "Pizza night")
 export const ReadMissing = at("/recipes/no-such-recipe", "This recipe isn't here")
 
-export const Cook = at("/recipes/red-lentil-dal/cook", "Step 1")
-export const CookPhone = at("/recipes/red-lentil-dal/cook", "Step 1", { phone: true })
+export const Cook = at("/recipes/red-lentil-dal/cook", "1 of 5")
+export const CookPhone = at("/recipes/red-lentil-dal/cook", "1 of 5", { phone: true })
 /** Begun and put down: the way back stands in its pill, over the page the cook was opened from. */
 const putDown = (options: { phone?: boolean } = {}): Story => {
-	const cook = at("/recipes/red-lentil-dal/cook", "Step 1", options)
+	const cook = at("/recipes/red-lentil-dal/cook", "1 of 5", options)
 	return {
 		...cook,
 		beforeEach: () => () => {

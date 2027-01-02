@@ -4,6 +4,7 @@
 // accrete, changes and results arrive as cards, a refusal before admission changed nothing, and a
 // failure after admission may have changed things (the durable rows will say). A draft shows the reply
 // while it is written; the checked text takes its place.
+import type { ChatAbout } from "./about"
 import type { TurnPhoto } from "./photo"
 import { type ChatChange, type ChatResult, changeFromWire, resultFromWire } from "./rules"
 
@@ -47,6 +48,8 @@ export interface LiveTurn {
 	message: string
 	/** The photo sent with the words, shown from this page until the saved row names its own. */
 	photo?: TurnPhoto
+	/** Where in Cook it was asked. */
+	about?: ChatAbout
 	sentAt: number
 	runId?: string
 	phase: TurnPhase
@@ -107,15 +110,11 @@ const admitted = (turn: LiveTurn) =>
 	turn.results.length > 0
 
 export function startTurn(
-	message: string,
-	clientTurnId: string,
+	turn: Pick<LiveTurn, "message" | "clientTurnId" | "photo" | "about">,
 	now: number,
-	photo?: TurnPhoto,
 ): LiveTurn {
 	return {
-		clientTurnId,
-		message,
-		...(photo ? { photo } : {}),
+		...turn,
 		sentAt: now,
 		phase: "sending",
 		text: "",

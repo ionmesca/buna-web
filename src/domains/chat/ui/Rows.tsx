@@ -42,6 +42,7 @@ export function UserBubble({ row }: { row: RowOf<"user"> }) {
 					<p>{words}</p>
 				)}
 			</div>
+			{row.where ? <p className="text-caption text-label-secondary">{row.where}</p> : null}
 			{row.queued ? (
 				<p className="flex items-center gap-xs text-caption text-label-secondary">
 					<Icon name="clock" />
@@ -152,7 +153,7 @@ export function Failed({
 	onRetry,
 }: {
 	row: RowOf<"failed">
-	onRetry(message: string, turnId?: string, resend?: boolean, photo?: boolean): void
+	onRetry(row: RowOf<"failed">): void
 }) {
 	return (
 		<div
@@ -164,11 +165,7 @@ export function Failed({
 			<div className="flex min-w-0 flex-col items-start gap-sm">
 				<p>{row.message}</p>
 				{row.retry ? (
-					<Button
-						variant="ordinary"
-						size="sm"
-						onClick={() => onRetry(row.retry ?? "", row.turnId, row.resend, row.photo)}
-					>
+					<Button variant="ordinary" size="sm" onClick={() => onRetry(row)}>
 						<Icon name="retry" size="sm" />
 						Retry
 					</Button>

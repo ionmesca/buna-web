@@ -145,11 +145,12 @@ export function StagedPhoto({ tray, pick }: { tray: TraySnapshot; pick(): void }
 	)
 }
 
-/** The "+" sheet field's photo glyph: stages a photo for Chat, then `onChosen` opens Ask. */
-export function PhotoGlyph({ pick }: { pick(): void }) {
+/** The "+" sheet field's photo glyph: stages a photo for Chat, then `onChosen` opens Ask. In Cook it is a
+ *  camera: what it is asked about is in the pan. */
+export function PhotoGlyph({ pick, icon = "image" }: { pick(): void; icon?: "image" | "camera" }) {
 	return (
 		<IconButton
-			icon="image"
+			icon={icon}
 			aria-label="Ask about a photo"
 			data-attach=""
 			register="chrome"

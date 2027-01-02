@@ -7,7 +7,7 @@
  */
 // Chat is a lazy room (scripts/check-dist.ts): this file holds the action metadata and thin lazy
 // doors; the /chat room loads with its route.
-import { type ComponentType, lazy, Suspense } from "react"
+import { type ComponentType, lazy, type ReactNode, Suspense } from "react"
 import { chatActionList } from "./actions"
 import { callBeganHere, captureChatScope } from "./status"
 import type { AskContentProps } from "./ui/AskContent"
@@ -57,19 +57,25 @@ export function handBackToDraft(words: string): void {
 	})
 }
 
-function door<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+function door<P extends object>(
+	load: () => Promise<{ default: ComponentType<P> }>,
+	meanwhile: (props: P) => ReactNode = () => null,
+) {
 	const Lazy = lazy(load)
 	return function Door(props: P) {
 		return (
-			<Suspense fallback={null}>
+			<Suspense fallback={meanwhile(props)}>
 				<Lazy {...props} />
 			</Suspense>
 		)
 	}
 }
 
-/** The shell's AskContent slot: Chat in the desktop panel. */
-export const AskContent = door<AskContentProps>(() => import("./ui/AskContent"))
+/** The shell's AskContent slot: Chat in the desktop panel. Cook asks with it about the step on screen. */
+export const AskContent = door<AskContentProps>(
+	() => import("./ui/AskContent"),
+	({ place }) => (place ? <div className="flex-1 px-xl desktop:px-lg">{place.intro}</div> : null),
+)
 
 /** The shell's PlusAskField slot: the "+" sheet's field on the shared draft. */
 export const PlusAskField = door<PlusAskFieldProps>(() => import("./ui/PlusAskField"))

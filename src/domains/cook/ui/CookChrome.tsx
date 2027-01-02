@@ -1,25 +1,26 @@
-// The top of Cook: the way to put it down for a moment, the dish, "Step 2 of 5" and a segmented progress
-// bar. On a phone "Step 2 of 5" opens the steps and the ingredients; on a desktop without room for the
-// ingredients beside the steps there is a button for them (I). A dinner of several dishes adds its dots
-// before the dish and, under the progress, the dish waiting behind this one (native EveningDots,
-// CookQueueChip). The progress fills from the leading edge on the progress spring (none with reduced
-// motion).
-import type { ReactNode, Ref } from "react"
+// The top of Cook: the way to put it down for a moment, the part of the recipe that is on ("Filling"), how
+// far into it the cook is, which opens all steps and ingredients, and a progress bar with a piece per step.
+// A dinner of several dishes adds its dots and, under the progress, the dish waiting behind this one
+// (native EveningDots, CookQueueChip). On a phone it floats over the steps.
+import type { Ref } from "react"
+import type { CookRecipe } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { formatDuration } from "@/lib/duration"
+import { placeOf, stepRuns } from "../parts"
 import type { MealQueue, QueueDish } from "../rules"
-import { Kbd } from "./Kbd"
 
 export interface ChromeProps {
 	title: string
 	step: number
-	count: number
+	steps: CookRecipe["steps"]
 	queue: MealQueue | undefined
 	onPutDown: () => void
+	/** Every step and every ingredient. */
+	onMenu: () => void
 }
 
 /** The one way out of Cook: it waits, with its timers, in the pill. */
@@ -60,35 +61,48 @@ export function EveningDots({ queue }: { queue: MealQueue }) {
 	)
 }
 
-export function Progress({
-	step,
-	count,
-	className,
-}: {
-	step: number
-	count: number
-	className?: string
-}) {
-	const fill =
-		"block h-full w-full origin-left rounded-[inherit] bg-status-success transition-transform duration-(--dur-spring-progress) ease-progress motion-reduce:duration-0"
-	if (count > 30)
+const SEGMENT =
+	"h-[5px] flex-1 rounded-full transition-[background-color] duration-(--dur-spring-progress) ease-out motion-reduce:duration-0"
+
+/** One piece per step, the parts a little apart: done, the one on the stove, and what is to come. */
+export function Progress({ step, steps, className }: ProgressProps) {
+	if (steps.length > 30)
 		return (
-			<div aria-hidden className={cn("flex h-1", className)}>
-				<div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
-					<i className={fill} style={{ transform: `scaleX(${(step + 1) / count})` }} />
-				</div>
+			<div aria-hidden className={cn("h-[5px] overflow-hidden rounded-full bg-muted", className)}>
+				<i
+					className="block h-full w-full origin-left rounded-[inherit] bg-status-success transition-transform duration-(--dur-spring-progress) ease-progress motion-reduce:duration-0"
+					style={{ transform: `scaleX(${(step + 1) / steps.length})` }}
+				/>
 			</div>
 		)
 	return (
-		<div aria-hidden className={cn("flex h-1 gap-1 desktop:gap-1.5", className)}>
-			{Array.from({ length: count }, (_, i) => (
-				// biome-ignore lint/suspicious/noArrayIndexKey: one segment per step position
-				<div key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
-					<i className={fill} style={{ transform: i <= step ? "none" : "scaleX(0)" }} />
+		<div aria-hidden className={cn("flex gap-2.5", className)}>
+			{stepRuns(steps).map(({ first, count }) => (
+				<div key={first} className="flex gap-[3px]" style={{ flex: `${count} 1 0%` }}>
+					{Array.from({ length: count }, (_, n) => (
+						<i
+							// biome-ignore lint/suspicious/noArrayIndexKey: one piece per step position
+							key={n}
+							className={cn(
+								SEGMENT,
+								first + n < step
+									? "bg-status-success"
+									: first + n === step
+										? "bg-label-primary"
+										: "bg-muted",
+							)}
+						/>
+					))}
 				</div>
 			))}
 		</div>
 	)
+}
+
+interface ProgressProps {
+	step: number
+	steps: CookRecipe["steps"]
+	className?: string
 }
 
 /**
@@ -110,86 +124,57 @@ function NextDish({ dish }: { dish: QueueDish }) {
 	)
 }
 
-function Top({
-	title,
-	step,
-	count,
-	queue,
-	onPutDown,
-	rail = false,
-	children,
-}: ChromeProps & { rail?: boolean; children: ReactNode }) {
+/**
+ * Where the cook is. A recipe in parts says the part and counts within it ("Filling, 3 of 6"); otherwise,
+ * and in a dinner of several dishes, where the dish matters more, it is the recipe and all its steps.
+ */
+function whereIs({ title, step, steps, queue }: ChromeProps) {
+	const place = placeOf(steps, step)
+	if (!place.part || (queue && queue.evening.length > 1))
+		return { name: title, n: step + 1, of: steps.length }
+	return { name: place.part, recipe: title, n: place.n, of: place.of }
+}
+
+export function CookTop(props: ChromeProps & { chromeRef?: Ref<HTMLDivElement> }) {
+	const { step, steps, queue, onPutDown, onMenu, chromeRef } = props
+	const { name, recipe, n, of } = whereIs(props)
 	return (
-		<>
-			<div className="flex h-15 items-center gap-sm pr-lg pl-sm desktop:h-(--header-height) desktop:pl-md">
-				<PutDown onPress={onPutDown} />
-				{queue && queue.evening.length > 1 ? <EveningDots queue={queue} /> : null}
-				<h1 className="min-w-0 flex-1 truncate text-row-title text-label-primary">{title}</h1>
+		<div
+			ref={chromeRef}
+			className="absolute inset-x-0 top-0 z-10 pt-[max(var(--spacing-xs),env(safe-area-inset-top))] desktop:static desktop:shrink-0 desktop:pt-0"
+		>
+			<div className="grid h-15 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-sm px-sm desktop:h-(--header-height) desktop:px-md">
+				<div className="flex items-center gap-sm">
+					<PutDown onPress={onPutDown} />
+					{queue && queue.evening.length > 1 ? <EveningDots queue={queue} /> : null}
+				</div>
+				<h1 className="truncate text-row-title text-label-primary">
+					{recipe ? <span className="sr-only">{recipe}, </span> : null}
+					{name}
+				</h1>
 				<p aria-live="polite" className="sr-only">
-					Step {step + 1} of {count}
+					Step {n} of {of}
 				</p>
-				{children}
+				<Button
+					variant="quiet"
+					className="tabular gap-sm justify-self-end px-sm font-normal desktop:min-h-8 desktop:text-subtitle"
+					aria-haspopup="dialog"
+					aria-label={`Step ${n} of ${of}, steps and ingredients`}
+					onClick={onMenu}
+				>
+					{n} of {of}
+					<Icon name="list" size="md" />
+				</Button>
 			</div>
 			<div className="flex flex-col gap-md px-lg pb-xs">
-				<Progress step={step} count={count} />
+				<Progress step={step} steps={steps} />
 				{queue?.next ? (
-					// Over the steps, which leave the ingredients their column; a phone on its side has no room for it.
-					<div className={cn("[@media(height<26rem)]:hidden", rail && "mr-78")}>
+					// A phone on its side has no room for it.
+					<div className="[@media(height<26rem)]:hidden">
 						<NextDish dish={queue.next} />
 					</div>
 				) : null}
 			</div>
-		</>
-	)
-}
-
-export function PhoneTop(
-	props: ChromeProps & { onMenu: () => void; chromeRef: Ref<HTMLDivElement> },
-) {
-	const { step, count, onMenu, chromeRef } = props
-	return (
-		<div
-			ref={chromeRef}
-			className="absolute inset-x-0 top-0 z-10 pt-[max(var(--spacing-xs),env(safe-area-inset-top))]"
-		>
-			<Top {...props}>
-				<Button
-					className="tabular shrink-0 gap-xs px-md"
-					aria-haspopup="dialog"
-					aria-label={`Step ${step + 1} of ${count}, steps and ingredients`}
-					onClick={onMenu}
-				>
-					Step {step + 1} of {count}
-				</Button>
-			</Top>
-		</div>
-	)
-}
-
-export function DesktopTop(
-	props: ChromeProps & { rail: boolean; sheet: boolean; onIngredients: () => void },
-) {
-	const { step, count, rail, sheet, onIngredients } = props
-	return (
-		<div className="shrink-0">
-			<Top {...props}>
-				<span aria-hidden className="tabular shrink-0 text-subtitle text-label-secondary">
-					Step {step + 1} of {count}
-				</span>
-				{rail ? null : (
-					<Button
-						variant="quiet"
-						size="sm"
-						onClick={onIngredients}
-						aria-expanded={sheet}
-						className="gap-sm"
-					>
-						<Icon name="listNumbers" size="sm" />
-						Ingredients
-						<Kbd>I</Kbd>
-					</Button>
-				)}
-			</Top>
 		</div>
 	)
 }

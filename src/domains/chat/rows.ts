@@ -1,8 +1,8 @@
 // The thread (pure): durable rows from agent/chat:listMessages, overlaid by the turns streaming on
 // this page, into the rows Chat draws. The durable rows are the record and win as soon as they land;
 // a live turn shows only what the page does not have yet (the bubble, the reply as it streams).
-// Session cues follow chat-session-boundary.md and native ChatSessionBoundary.swift, read straight
-// off the rows (a web thread rendered from listMessages needs no alignment step).
+// Session cues are read straight off the rows (timeline.ts).
+import { type AskedAt, askedAt, type ChatAbout, whereAsked } from "./about"
 import { hasLiveContent, isStreaming, type LiveTurn, workingLabel } from "./machine"
 import { photoOf, type TurnPhoto } from "./photo"
 import { type ChangeGroup, type ChatChange, type ChatResult, cardsOf, groupChanges } from "./rules"
@@ -26,6 +26,8 @@ type Bare =
 			/** Waiting for the reply before it. */
 			queued: boolean
 			photo?: TurnPhoto
+			/** What was being cooked when it was asked, where the row does not stand there itself. */
+			where?: string
 	  }
 	| {
 			kind: "reply"
@@ -49,6 +51,8 @@ type Bare =
 			resend?: boolean
 			/** The turn carried the staged photo: it goes again with it. */
 			photo?: boolean
+			/** Where in Cook it was asked: it goes again from there. */
+			about?: AskedAt
 	  }
 	| { kind: "results"; key: string; results: ChatResult[] }
 	| { kind: "changes"; key: string; group: ChangeGroup; undone: boolean; undoing: boolean }
@@ -65,6 +69,8 @@ export interface ThreadInput {
 	undoing: ReadonlySet<string>
 	/** New chat: rows created at or before this instant are filed to History and leave the room. */
 	cutAt?: number
+	/** In Cook: only what was asked and answered there. */
+	at?: ChatAbout
 	now: number
 }
 
@@ -134,7 +140,12 @@ function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): Ba
 				key: `${key}:failed`,
 				message: "Buna couldn't finish that.",
 				// The words alone would ask something else than the photo did.
-				...(message.attachments?.length ? {} : { retry: message.content }),
+				...(message.attachments?.length
+					? {}
+					: {
+							retry: message.content,
+							...(message.about ? { about: message.about } : {}),
+						}),
 			},
 		]
 	return []
@@ -184,6 +195,7 @@ function liveReplyRows(turn: LiveTurn, input: ThreadInput): Bare[] {
 						// A photo turn always goes again as the same request, with the same photo.
 						...(turn.failure.uncertain || turn.photo ? { resend: true } : {}),
 						...(turn.photo ? { photo: true } : {}),
+						...(turn.about ? { about: turn.about } : {}),
 					}),
 		})
 	return rows
@@ -218,6 +230,7 @@ function rowsOfItem(
 			message,
 			input.live.find((t) => t.clientTurnId === message.clientTurnId)?.photo,
 		)
+		const where = input.at ? undefined : whereAsked(message.about)
 		return [
 			{
 				kind: "user",
@@ -226,6 +239,7 @@ function rowsOfItem(
 				pending: false,
 				queued: message.executionState === "queued" && !answered,
 				...(photo ? { photo } : {}),
+				...(where ? { where } : {}),
 			},
 			...pendingRows(message, key, answered),
 		]
@@ -261,22 +275,19 @@ function placed(rows: Bare[], starts: ReadonlySet<Bare>): ChatRow[] {
 }
 
 /** Everything the thread draws, in order. Empty when there is nothing to show (the room's empty state). */
-export function threadRows(input: ThreadInput): ChatRow[] {
-	if (!input.page) return []
-	const cut = input.cutAt
-	const messages = input.page.messages.filter((m) => cut === undefined || m.createdAt > cut)
+export function threadRows(given: ThreadInput): ChatRow[] {
+	const input = given.at ? askedAt(given, given.at) : given
+	const { page, at, now, cutAt: cut } = input
+	if (!page) return []
+	const messages = page.messages.filter((m) => cut === undefined || m.createdAt > cut)
 	const items = itemsOf(input, messages)
 	const replies = new Set(
 		messages.flatMap((m) => (m.role === "assistant" && m.runId ? [m.runId] : [])),
 	)
 	const live = new Set(items.flatMap((i) => (i.from === "live-reply" ? [i.turn.clientTurnId] : [])))
-	const cues = sessionCues(
-		items.map((i) => (i.marked ? i.message : null)),
-		input.page,
-		input.now,
-	)
-	const rows: Bare[] = []
-	const starts = new Set<Bare>()
+	// A few questions about one step are no thread: nothing to say about sittings there.
+	const cues = sessionCues(at ? [] : items.map((i) => (i.marked ? i.message : null)), page, now)
+	const [rows, starts]: [Bare[], Set<Bare>] = [[], new Set()]
 	items.forEach((item, index) => {
 		if (cues.dividers.has(index)) rows.push({ kind: "divider", key: `divider:${index}` })
 		if (cues.fadeIndex === index) rows.push({ kind: "memory-marker", key: "memory-marker" })

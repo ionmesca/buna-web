@@ -21,6 +21,7 @@ import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
 import { recordCookEvent } from "../../src/backend/fake/handlers/cook"
 import { observeConnection } from "../../src/backend/query"
 import { createScreenContext } from "../../src/context"
+import { scriptedTurns } from "./chat"
 import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
 
 const step = (text: string, extra: Record<string, unknown> = {}) => ({ text, ...extra })
@@ -356,6 +357,8 @@ export function createCookApp(options: {
 	latencyMs?: number
 	registry: Registry
 	handlers?: FakeHandlers
+	/** What Buna answers to a question asked from Cook. */
+	reply?: Parameters<typeof scriptedTurns>[1]
 }) {
 	const clock = options.clock ?? realClock
 	const fake = createFakeBackend({
@@ -372,7 +375,11 @@ export function createCookApp(options: {
 			users: [{ email: ana.email, password: "x", name: ana.name }],
 			signedInAs: ana.email,
 		}),
-		chat: createScriptedChat(() => sseTurn("t", "t", "Nothing here.")),
+		chat: createScriptedChat(
+			options.reply
+				? scriptedTurns(fake.client, options.reply)
+				: () => sseTurn("t", "t", "Nothing here."),
+		),
 		clock,
 		connection: observeConnection(fake.client, { clock }),
 		appOrigins: [],

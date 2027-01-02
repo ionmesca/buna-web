@@ -4,15 +4,22 @@
 // Measure, in this device's units lens.
 
 import type { CookIngredient, CookRecipe, CookStep } from "@/backend/schemas/cook"
-import { formatAmount, stepWords, type UnitsLens } from "@/domains/measure"
+import { type Amount, formatAmount, stepWords, type UnitsLens } from "@/domains/measure"
+import { ingredientsOf, placeName, placeOf } from "../parts"
 
 export interface Chip {
 	key: string
 	name: string
 	amount?: string
+	/** The same in the recipe's other measure: "1 stick" beside 113 g. */
+	also?: string
+	/** The amount is the whole recipe's, and other steps take of it too. */
+	inAll?: boolean
+	/** Its place in the recipe's list; absent with `ingredient`. */
+	index?: number
 	/** The listed ingredient behind it, for its square: absent for a component or implicit use, which
 	 *  is a text-only chip. */
-	ingredient?: Pick<CookIngredient, "category" | "imageUrl">
+	ingredient?: CookIngredient
 }
 
 /** "olive-oil" → "Olive oil" (native RecipeIngredient.humanize): many rows carry only a slug. */
@@ -27,9 +34,10 @@ export const ingredientName = (ing: CookIngredient) =>
 
 /** The list in the recipe's own parts ("Crust", "Filling"), lines without one first, as the recipe
  *  page has them. Each keeps its place in the recipe, which is how a step names it. */
-export function inParts(ingredients: readonly CookIngredient[]) {
+export function inParts(ingredients: readonly CookIngredient[], only?: readonly number[]) {
 	const parts = new Map<string | undefined, { ing: CookIngredient; i: number }[]>()
 	for (const [i, ing] of ingredients.entries()) {
+		if (only && !only.includes(i)) continue
 		const title = ing.section?.trim() || undefined
 		parts.set(title, [...(parts.get(title) ?? []), { ing, i }])
 	}
@@ -38,10 +46,27 @@ export function inParts(ingredients: readonly CookIngredient[]) {
 		.sort((a, b) => Number(a.title !== undefined) - Number(b.title !== undefined))
 }
 
-export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) {
+const amountOf = (ing: CookIngredient): Amount | undefined => {
 	if (ing.amount === undefined) return undefined
 	const { unit, unitNormalized, name, weight } = ing
-	const amount = { value: ing.amount, unit, unitNormalized, name, weight }
+	return { value: ing.amount, unit, unitNormalized, name, weight }
+}
+
+/** The other measure to have beside an amount: grams while the recipe's own are shown, else the recipe's
+ *  own. Nothing where both read the same. */
+function otherMeasure(amount: Amount | undefined, lens: UnitsLens, scale: number) {
+	if (!amount) return undefined
+	const other = formatAmount(amount, { lens: lens === "original" ? "metric" : "original", scale })
+	return other && other !== formatAmount(amount, { lens, scale }) ? other : undefined
+}
+
+/** The whole line's amount in the other measure. */
+export const alsoText = (ing: CookIngredient, lens: UnitsLens, scale: number) =>
+	otherMeasure(amountOf(ing), lens, scale)
+
+export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) {
+	const amount = amountOf(ing)
+	if (!amount) return undefined
 	const text = formatAmount(amount, { lens, scale }) || undefined
 	// Buna's estimate, not the source's (docs/decisions/2026-11-20-import-estimated-amounts.md).
 	return text && ing.amountEstimated && !text.startsWith("about ") ? `about ${text}` : text
@@ -96,7 +121,7 @@ function shareOfWeight(use: IngredientUse, ing: CookIngredient, unit: string) {
 /** One preparation use of a listed ingredient (native preparationChips): its own amount, scaled. */
 function chipForUse(use: IngredientUse, ing: CookIngredient, lens: UnitsLens, scale: number): Chip {
 	const label = ingredientName(ing)
-	const base = { key: `use-${use.id}`, ingredient: ing }
+	const base = { key: `use-${use.id}`, ingredient: ing, index: use.ingredientIndex }
 	const optional = (name: string) => (use.role === "optional" ? `${name} (optional)` : name)
 	if ((use.form === "yolks" || use.form === "whites") && use.amount !== undefined) {
 		const count = use.amount * scale
@@ -124,6 +149,7 @@ function chipForUse(use: IngredientUse, ing: CookIngredient, lens: UnitsLens, sc
 		return {
 			...base,
 			amount: formatAmount(amount, { lens, scale }) || number,
+			also: otherMeasure(amount, lens, scale),
 			name: optional(label),
 		}
 	}
@@ -161,15 +187,18 @@ export function stepChips(
 	return (recipe.steps[stepIndex]?.ingredientIndices ?? []).flatMap((index) => {
 		const ing = recipe.ingredients[index]
 		if (!ing) return []
-		const whole = amountText(ing, lens, scale)
+		const amount = amountText(ing, lens, scale)
 		// The list's amount is the whole recipe's: on a line two steps share, it says so, or a
 		// "splash of broth" step reads as 500 ml (docs/decisions/2026-12-01-cook-shared-amounts.md).
-		const amount = whole && stepsUsing(recipe, index) > 1 ? `${whole} in all` : whole
+		const inAll = amount !== undefined && stepsUsing(recipe, index) > 1
 		return [
 			{
 				key: `i${index}`,
 				name: ingredientName(ing),
 				amount,
+				also: alsoText(ing, lens, scale),
+				...(inAll ? { inAll } : {}),
+				index,
 				ingredient: ing,
 			},
 		]
@@ -182,13 +211,43 @@ const stepsUsing = (recipe: CookRecipe, index: number) =>
 
 /** The ingredients the current step uses, for the rail's highlight. */
 export const linkedIndices = (recipe: CookRecipe, stepIndex: number) =>
-	new Set(
-		recipe.preparation
-			? recipe.preparation.ingredientUses
-					.filter((use) => use.stepIndex === stepIndex)
-					.map((use) => use.ingredientIndex)
-			: (recipe.steps[stepIndex]?.ingredientIndices ?? []),
+	new Set(ingredientsOf(recipe, stepIndex))
+
+/** Where else the same food goes in this recipe, and how much of it. */
+export interface FoodUse {
+	where: string
+	amount?: string
+	/** The one that was asked about. */
+	here: boolean
+}
+
+/**
+ * The same food in the recipe's other parts ("Crust 25 g, Filling 250 g"), or the steps that share its
+ * one line. Empty when it is used once.
+ */
+export function foodUses(
+	recipe: CookRecipe,
+	at: { index: number; step: number },
+	lens: UnitsLens,
+	scale: number,
+): FoodUse[] {
+	const asked = recipe.ingredients[at.index]
+	if (!asked) return []
+	const food = fold(ingredientName(asked))
+	const lines = recipe.ingredients.flatMap((ing, i) =>
+		ing.section?.trim() && fold(ingredientName(ing)) === food
+			? [{ where: ing.section.trim(), amount: amountText(ing, lens, scale), here: i === at.index }]
+			: [],
 	)
+	if (lines.length > 1) return lines
+	const steps = recipe.steps.flatMap((_, step) => {
+		const chip = stepChips(recipe, step, lens, scale).find((each) => each.index === at.index)
+		if (!chip) return []
+		const amount = chip.inAll ? undefined : chip.amount
+		return [{ where: placeName(placeOf(recipe.steps, step)), amount, here: step === at.step }]
+	})
+	return steps.length > 1 ? steps : []
+}
 
 const LENS_LINE: Record<UnitsLens, string> = {
 	original: "",

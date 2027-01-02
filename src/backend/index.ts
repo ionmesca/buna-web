@@ -20,6 +20,7 @@ export type {
 	BillingLinks,
 	BillingLinkTrouble,
 } from "./billing-links"
+export type { ChatAbout } from "./chat-about"
 export type {
 	ChatPhotos,
 	PhotoBytes,

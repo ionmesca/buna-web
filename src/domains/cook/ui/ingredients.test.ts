@@ -6,7 +6,15 @@
 import { describe, expect, test } from "vitest"
 import { cookRecipeSchema } from "@/backend/schemas/cook"
 import { aisleIcon } from "@/design-system/art/aisles"
-import { inParts, linkedIndices, servingsLine, stepChips, stepsRead } from "./ingredients"
+import {
+	alsoText,
+	foodUses,
+	inParts,
+	linkedIndices,
+	servingsLine,
+	stepChips,
+	stepsRead,
+} from "./ingredients"
 
 const fresh = { available: true, valid: true, stale: false }
 
@@ -92,9 +100,10 @@ describe("without a fresh graph", () => {
 		const r = recipe(status)
 		// Both steps link the sugar and the eggs, so neither step claims the whole amount.
 		expect(faces(stepChips(r, 0, "original", 1))).toEqual([
-			"200 g in all | Sugar | packaged",
-			"4 in all | Eggs | dairy",
+			"200 g | Sugar | packaged",
+			"4 | Eggs | dairy",
 		])
+		expect(stepChips(r, 0, "original", 1).map((c) => c.inAll)).toEqual([true, true])
 		expect(stepChips(r, 2, "original", 1)).toEqual([])
 		expect([...linkedIndices(r, 0)]).toEqual([0, 1, 7])
 	})
@@ -113,7 +122,7 @@ test("a line only one step links keeps its plain amount", () => {
 		],
 	})
 	expect(faces(stepChips(r, 0, "original", 1))).toEqual([
-		"500 ml in all | Vegetable broth | bag",
+		"500 ml | Vegetable broth | bag",
 		"about 1 tsp | Ground cumin | bag",
 	])
 })
@@ -255,6 +264,31 @@ describe("a recipe in parts, measured in sticks and cups", () => {
 			[undefined, [3]],
 			["Crust", [0, 1]],
 			["Filling", [2]],
+		])
+	})
+
+	test("has the recipe's other measure beside it, never the same one twice", () => {
+		expect(stepChips(cake, 0, "metric", 1)[0]?.also).toBe("1 stick")
+		expect(stepChips(cake, 0, "original", 2)[0]?.also).toBe("225 g")
+		expect(alsoText({ name: "Sugar", amount: 200, unit: "g" }, "metric", 1)).toBeUndefined()
+		expect(alsoText({ name: "Eggs", amount: 4 }, "original", 1)).toBeUndefined()
+	})
+
+	test("says where else the same food goes: another part's line, or the steps that share one", () => {
+		expect(foodUses(cake, { index: 2, step: 1 }, "original", 1)).toEqual([
+			{ where: "Crust", amount: "2 tbsp", here: false },
+			{ where: "Filling", amount: "1 cup", here: true },
+		])
+		expect(foodUses(cake, { index: 0, step: 0 }, "original", 1)).toEqual([])
+		const split = recipe(fresh)
+		expect(foodUses(split, { index: 0, step: 1 }, "original", 1)).toEqual([
+			{ where: "Step 1", amount: "50 g", here: false },
+			{ where: "Step 2", amount: "150 g", here: true },
+		])
+		// Steps that only link one line don't say how they share it.
+		expect(foodUses(recipe(), { index: 0, step: 0 }, "original", 1)).toEqual([
+			{ where: "Step 1", amount: undefined, here: true },
+			{ where: "Step 2", amount: undefined, here: false },
 		])
 	})
 })

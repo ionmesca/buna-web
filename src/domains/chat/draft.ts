@@ -88,6 +88,17 @@ export function sharedChatDraft(): ChatDraft {
 	return shared
 }
 
+let cooking: ChatDraft | undefined
+
+/** What is being typed in Cook: its own, and only for as long as the page is open. */
+export function cookDraft(): ChatDraft {
+	if (!cooking) {
+		cooking = createChatDraft()
+		followChatScope(cooking.rescope)
+	}
+	return cooking
+}
+
 /**
  * Words a voice call heard but no request carried (native preserveDraft), so the person can finish
  * them by typing. They follow anything already typed rather than replacing it.
@@ -99,9 +110,8 @@ export function handBack(draft: ChatDraft, words: string): void {
 	draft.set(typed ? `${typed} ${spoken}` : spoken)
 }
 
-/** The shared draft and its setter, for a composer. */
-export function useChatDraft(): [string, (text: string) => void] {
-	const draft = sharedChatDraft()
+/** A draft's text and its setter, for a composer. */
+export function useChatDraft(draft: ChatDraft): [string, (text: string) => void] {
 	const text = useSyncExternalStore(draft.subscribe, draft.get, draft.get)
 	return [text, draft.set]
 }

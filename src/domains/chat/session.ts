@@ -8,7 +8,8 @@
 // carries no chat transport yet (docs/decisions/2026-10-04-s8-chat-transport-in-actions.md).
 // Everything here is one person's in one household (status.ts ChatScope): when that changes, the
 // bound store lets go of its streams and starts empty.
-import type { ChatTransport } from "@/backend"
+import type { ChatTransport, ChatTurnRequest } from "@/backend"
+import type { ChatAbout } from "./about"
 import {
 	endTurn,
 	isActive,
@@ -40,15 +41,22 @@ export interface ChatSnapshot {
 	cutAt?: number
 }
 
+/** What goes with the words. */
+export interface SendWith {
+	/** The staged photo: it goes up first and the turn carries it (photo-send.ts). */
+	photoId?: string
+	/** Where in Cook they were asked. */
+	about?: ChatAbout
+}
+
 export interface ChatStore {
 	read(): ChatSnapshot
 	subscribe(listener: () => void): () => void
-	/** `photoId`: the staged photo goes up first and the turn carries it (photo-send.ts). */
 	send(
 		message: string,
 		clientTurnId: string,
 		signal?: AbortSignal,
-		photoId?: string,
+		withIt?: SendWith,
 	): Promise<SendAnswer>
 	/** Lets go of the streaming typed turn. False when nothing was streaming. */
 	stop(): boolean
@@ -106,14 +114,14 @@ interface Live {
 	update(clientTurnId: string, change: (turn: LiveTurn) => LiveTurn): void
 	find(clientTurnId: string): LiveTurn | undefined
 	/** Shows the turn live, in place of an earlier try of the same one. */
-	start(turn: { message: string; clientTurnId: string; photo?: TurnPhoto }): void
+	start(turn: Parameters<typeof startTurn>[0]): void
 }
 
 function sendTurn(
 	live: Live,
-	request: { message: string; clientTurnId: string; signal?: AbortSignal; photoId?: string },
+	request: { message: string; clientTurnId: string; signal?: AbortSignal } & SendWith,
 ): Promise<SendAnswer> {
-	const { message, clientTurnId, signal, photoId } = request
+	const { message, clientTurnId, signal, photoId, about } = request
 	// Cancelled before it left (Chat moved on while the action loaded): nothing is sent.
 	if (signal?.aborted) return Promise.resolve(NOT_SENT)
 	const withPhoto =
@@ -129,21 +137,21 @@ function sendTurn(
 		url: staged.preview,
 		...(staged.name ? { name: staged.name } : {}),
 	}
-	live.start({ message, clientTurnId, ...(photo ? { photo } : {}) })
+	const turn = { message, clientTurnId, ...(about ? { about } : {}) }
+	live.start({ ...turn, ...(photo ? { photo } : {}) })
 	const hooks: TurnHooks = {
 		change: (edit) => live.update(clientTurnId, edit),
 		current: () => live.find(clientTurnId),
 		closed: () => live.controllers.delete(clientTurnId),
 	}
-	if (!withPhoto)
-		return streamTurn(live.transport, { message, clientTurnId }, controller.signal, hooks)
-	return sendWithPhoto(live, { message, clientTurnId }, withPhoto, controller, hooks)
+	if (!withPhoto) return streamTurn(live.transport, turn, controller.signal, hooks)
+	return sendWithPhoto(live, turn, withPhoto, controller, hooks)
 }
 
 /** The photo goes up first; the turn then names its slot (photo-send.ts). */
 async function sendWithPhoto(
 	live: Live,
-	request: { message: string; clientTurnId: string },
+	request: ChatTurnRequest,
 	{ photo, envelope }: { photo: StagedPhoto; envelope: PhotoEnvelope },
 	controller: AbortController,
 	hooks: TurnHooks,
@@ -193,7 +201,7 @@ export function createChatStore(
 		find,
 		start(turn) {
 			const others = snapshot.turns.filter((t) => t.clientTurnId !== turn.clientTurnId)
-			commit({ turns: [...others, startTurn(turn.message, turn.clientTurnId, now(), turn.photo)] })
+			commit({ turns: [...others, startTurn(turn, now())] })
 		},
 	}
 
@@ -203,8 +211,8 @@ export function createChatStore(
 			listeners.add(listener)
 			return () => listeners.delete(listener)
 		},
-		send: (message, clientTurnId, signal, photoId) =>
-			sendTurn(live, { message, clientTurnId, signal, photoId }),
+		send: (message, clientTurnId, signal, withIt) =>
+			sendTurn(live, { message, clientTurnId, signal, ...withIt }),
 		stop() {
 			const turn = snapshot.turns.find(isStreaming)
 			if (!turn) return false
