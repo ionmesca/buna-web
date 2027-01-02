@@ -78,6 +78,8 @@ function pickRecipes(ctx: FakeContext, quick: QuickSet, days: number): FakeDoc[]
 					.toLowerCase()
 					.replace(/[^a-z0-9]+/g, "-"),
 				ingredients: entry.ingredients,
+				steps: entry.steps,
+				servings: entry.servings,
 				allergens: entry.allergens,
 				sourceUrl: entry.sourceUrl,
 				times: entry.times,

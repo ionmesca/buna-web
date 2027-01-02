@@ -820,10 +820,13 @@ describe("add_tastes", () => {
 
 describe("skip_onboarding", () => {
 	test("leaves an answer, so the first session is over, and plans nothing", async () => {
-		const { run, state, dinners } = setup()
+		const { fake, run, state, dinners } = setup()
 		expect(await state()).toMatchObject({ isFirstSession: true, quickSet: null })
 		expect(await run("skip_onboarding")).toMatchObject({ ok: true })
 		expect(await state()).toMatchObject({ isFirstSession: false, quickSet: { skipped: true } })
+		// What is in the cookbook then can be cooked.
+		const steps = fake.db.all("recipes").map((recipe) => (recipe.steps as unknown[]).length)
+		expect(steps).toEqual([3, 3, 3])
 		expect(dinners()).toEqual([])
 	})
 
