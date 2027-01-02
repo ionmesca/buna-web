@@ -13,6 +13,7 @@ import {
 	type ScriptedReply,
 	scriptedTurns,
 	seedChat,
+	suggestToday,
 } from "../../../fixtures/household/chat"
 import { chatActions } from "./index"
 import { threadRows } from "./rows"
@@ -112,6 +113,8 @@ test("an Undo already taken elsewhere still settles the card as undone", async (
 
 test("accepting a recommendation plans it, lists its groceries, and takes one Undo", async () => {
 	const { runner, thread, settle, fake, seeded } = await setup()
+	suggestToday(fake.db)
+	fake.refresh()
 	const recommendationId = seeded?.recommendationId ?? ""
 	const accept = () =>
 		runner.run("accept_recommendation", { recommendationId }, { source: "pointer" })
@@ -132,7 +135,7 @@ test("accepting a recommendation plans it, lists its groceries, and takes one Un
 	expect(result).toMatchObject({ state: "accepted" })
 	expect(result?.accept).toBeUndefined()
 	const receipts = () => thread().filter((r) => r.kind === "changes" && r.group.runId === runId)
-	expect(receipts()).toMatchObject([{ group: { showsUndo: true, undoLabel: "Undo this" } }])
+	expect(receipts()).toMatchObject([{ group: { showsUndo: true } }])
 
 	// A double tap answers with the first run: one slot, one receipt.
 	expect(await accept()).toMatchObject({ ok: true, runId })

@@ -8,6 +8,7 @@ import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import type { Scene } from "@/backend/fake/demo"
 import { tellActivity } from "@/backend/fake/handlers/library-activity"
+import { talkAtLength } from "../../fixtures/household/chat"
 import { DemoApp, type DemoOptions } from "../../fixtures/household/demo-world"
 
 // A test may end as a page starts to slide, and turning the window would break that slide off.
@@ -366,7 +367,7 @@ test("a recipe half told survives a turn of the phone, and leaving asks before i
 })
 
 test("turning the phone keeps the chat on screen", async () => {
-	await openAt("/chat", PHONE)
+	await openAt("/chat", PHONE, "full", ({ db }) => talkAtLength(db))
 	await expect.element(page.getByRole("list", { name: "Conversation" })).toBeVisible()
 	await expect
 		.poll(() => {

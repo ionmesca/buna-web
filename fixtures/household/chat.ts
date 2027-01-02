@@ -65,6 +65,31 @@ export function seedLentil(db: FakeDb, householdId: string, now: number) {
 	return { recipeId, recommendationId }
 }
 
+/** Puts yesterday's suggestion in today's talk: Chat shows one sitting at a time. */
+export function suggestToday(db: FakeDb) {
+	const open = db.all("agentSessions").find((session) => session.filedAt === undefined)
+	for (const row of db.all("agentChatMessages"))
+		if (row.runId === "run_lentil") db.patch(row._id, { sessionId: open?._id })
+}
+
+/** Today's talk as a long one, further than a phone shows: everything ever said belongs to it, and more. */
+export function talkAtLength(db: FakeDb) {
+	const sessionId = db.all("agentSessions").find((session) => session.filedAt === undefined)?._id
+	for (const row of db.all("agentChatMessages")) db.patch(row._id, { sessionId })
+	const first = Math.min(...db.all("agentChatMessages").map((row) => Number(row.createdAt)))
+	for (let n = 0; n < 8; n += 1)
+		db.insert("agentChatMessages", {
+			role: n % 2 ? "assistant" : "user",
+			content: "And what goes with that, if nobody wants rice again this week?",
+			appliedActions: [],
+			results: [],
+			runId: `run_long_${n >> 1}`,
+			...(n % 2 ? {} : { clientTurnId: `ct_long_${n}`, executionState: "settled" }),
+			createdAt: first - 100 + n,
+			sessionId,
+		})
+}
+
 /** The two dinners Buna planned today, then the list sync that followed them (one run). */
 export function twoDinnerReceipts(slots: { tue: string; wed: string }): Raw[] {
 	return [
@@ -253,6 +278,8 @@ export function scriptedTurns(
 		}
 		const drafts = drafted ? (next.reply.match(/(?:\s*\S+){1,3}/g) ?? []) : []
 		if (!drafted) landed()
+		// The question is saved as it is taken, before there is an answer.
+		else void recordChatTurn(client, { ...turn, reply: undefined })
 		const wire = sse([
 			{ type: "start" },
 			{ type: "data-turn", data: { runId, clientTurnId: request.clientTurnId }, transient: true },

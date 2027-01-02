@@ -157,7 +157,6 @@ export interface ChangeGroup {
 	detail: ChatChange[]
 	background: ChatChange[]
 	showsUndo: boolean
-	undoLabel: "Undo this" | "Undo all" | "Undo this memory"
 }
 
 /** Nothing of it was applied, so there is nothing to take back. One that names rows changed them. */
@@ -175,11 +174,6 @@ function finish(runId: string, undoable: boolean, changes: ChatChange[]): Change
 		detail: explicit.length > 0 ? details : [],
 		background: changes.filter((c) => roleOf(c) === "background"),
 		showsUndo: undoable && runId !== "" && !changes.every(leftNothing),
-		undoLabel: changes.every(isMemory)
-			? "Undo this memory"
-			: changes.length === 1
-				? "Undo this"
-				: "Undo all",
 	}
 }
 

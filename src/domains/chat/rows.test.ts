@@ -1,8 +1,8 @@
-// The thread: durable rows win, live turns fill the gap, and the session cues read straight off
-// the rows (chat-session-boundary.md).
+// The thread: durable rows win, live turns fill the gap, and an earlier sitting is not in it.
 import { describe, expect, test } from "vitest"
 import { applyEvent, endTurn, type LiveTurn, startTurn, stopTurn } from "./machine"
 import { type ChatRow, type ThreadMessage, type ThreadPage, threadRows } from "./rows"
+import { firstAsked } from "./sitting"
 import { asSaid } from "./timeline"
 
 const NOW = 1_000_000
@@ -14,8 +14,6 @@ function msg(
 		appliedActions: [],
 		results: [],
 		createdAt: 0,
-		startsSession: false,
-		inModelContext: true,
 		sessionId: "s1",
 		...fields,
 	}
@@ -30,7 +28,6 @@ function page(
 		sessionContext: {
 			currentSessionId: "s1",
 			sessionExpiresAt: null,
-			replay: { carryoverMessages: 10 },
 			...context,
 		},
 	}
@@ -201,6 +198,14 @@ test("New chat hides everything up to the cut", () => {
 	).toEqual(["Hi again"])
 })
 
+test("New chat while Buna answers keeps the question over its answer", () => {
+	const done = endTurn(streaming("Friday is lentil curry."), { status: "finished" })
+	const now = done.sentAt + 60_000
+	const filed = [asked, answered].map((m) => ({ ...m, sessionId: "s0" }))
+	const left = page(filed, { currentSessionId: null })
+	expect(kinds(rows(left, [done], { cutAt: 10, now }))).toEqual(["user", "reply", "changes"])
+})
+
 describe("skipping the first steps", () => {
 	const skip = [
 		msg({
@@ -234,67 +239,100 @@ describe("skipping the first steps", () => {
 	})
 })
 
-describe("session cues", () => {
-	const old1 = msg({
-		id: "a",
-		role: "user",
-		content: "Old question",
-		sessionId: "s0",
-		startsSession: true,
-		inModelContext: false,
-		createdAt: 1,
-	})
-	const old2 = msg({
+describe("one sitting at a time", () => {
+	const HOUR = 3_600_000
+	const was = msg({ id: "a", role: "user", content: "Old question", sessionId: "s0", createdAt: 1 })
+	const old = msg({
 		id: "b",
 		role: "assistant",
 		content: "Old answer",
 		sessionId: "s0",
-		inModelContext: false,
 		createdAt: 2,
 	})
-	const new1 = msg({
-		id: "c",
-		role: "user",
-		content: "New question",
-		sessionId: "s1",
-		startsSession: true,
-		createdAt: 3,
-	})
-	const new2 = msg({
-		id: "d",
-		role: "assistant",
-		content: "New answer",
-		sessionId: "s1",
-		createdAt: 4,
+	const talk = [was, old, asked, answered]
+
+	test("what was said in an earlier one is in History, not here", () => {
+		expect(kinds(rows(page(talk)))).toEqual(["user", "reply", "changes"])
 	})
 
-	test("a divider opens each sitting except the first row, and one marker says where memory starts", () => {
-		expect(kinds(rows(page([old1, old2, new1, new2])))).toEqual([
-			"user",
-			"reply",
-			"divider",
-			"memory-marker",
-			"user",
-			"reply",
-		])
+	test("one that ended by itself is gone, and what is sent next stands alone", () => {
+		const over = page(talk, { sessionExpiresAt: HOUR })
+		expect(rows(over, [], { now: HOUR - 1 })).toHaveLength(3)
+		expect(rows(over, [], { now: HOUR })).toEqual([])
+		const next = startTurn({ message: "Hello", clientTurnId: "ct_9" }, HOUR)
+		expect(kinds(rows(over, [next], { now: HOUR }))).toEqual(["user", "working"])
 	})
 
-	test("past the deadline only the carryover is remembered, and the footer says the next message starts over", () => {
-		const list = rows(
-			page([new1, new2], { sessionExpiresAt: NOW - 1, replay: { carryoverMessages: 1 } }),
-		)
-		expect(kinds(list)).toEqual(["user", "memory-marker", "reply", "fresh-start"])
+	test("midnight does not take it from somebody who is still reading", () => {
+		const midnight = 24 * HOUR
+		const late = { ...answered, createdAt: midnight - 60_000 }
+		const over = page([asked, late], { sessionExpiresAt: midnight })
+		expect(rows(over, [], { now: midnight })).toHaveLength(3)
+		expect(rows(over, [], { now: midnight + HOUR })).toEqual([])
 	})
 
-	test("the footer leaves once a message the page has not seen sits at the bottom", () => {
-		const list = rows(page([new1, new2], { sessionExpiresAt: NOW - 1 }), [
-			startTurn({ message: "Hello", clientTurnId: "ct_9" }, NOW),
-		])
-		expect(kinds(list)).not.toContain("fresh-start")
+	test("an answer whose sitting was filed while it was written stays to be read, then goes", () => {
+		const filed = [asked, answered].map((m) => ({ ...m, sessionId: "s0" }))
+		const running = streaming("Friday is")
+		const done = endTurn(running, { status: "finished" })
+		const soon = { now: done.sentAt + 60_000 }
+		for (const context of [{}, { currentSessionId: null }]) {
+			expect(kinds(rows(page(filed.slice(0, 1), context), [running], soon))).toEqual([
+				"user",
+				"reply",
+			])
+			expect(kinds(rows(page(filed, context), [done], soon))).toEqual(["user", "reply", "changes"])
+			expect(rows(page(filed, context), [done], { now: done.sentAt + HOUR })).toEqual([])
+		}
+		const failed = endTurn(running, {
+			status: "failed",
+			code: "x",
+			message: "It broke.",
+			outcome: "rejected",
+		})
+		expect(kinds(rows(page(filed.slice(0, 1)), [failed], soon))).toContain("failed")
 	})
 
-	test("a live turn never claims to be remembered or forgotten", () => {
-		const list = rows(page([], { currentSessionId: null }), [streaming("Hi")])
-		expect(kinds(list)).toEqual(["user", "reply"])
+	test("a page left open overnight keeps nothing of yesterday", () => {
+		const done = endTurn(streaming("Friday is lentil curry."), { status: "finished" })
+		const over = page([asked, answered], { sessionExpiresAt: HOUR })
+		expect(rows(over, [done], { now: done.sentAt + 9 * HOUR })).toEqual([])
 	})
+
+	test("after New chat there is none, and a backend that keeps no sittings has one long one", () => {
+		expect(rows(page(talk, { currentSessionId: null }))).toEqual([])
+		const older = { ...asked, sessionId: null }
+		expect(rows(page([older, was], { currentSessionId: null }))).toEqual([])
+		const loose = [asked, answered].map((m) => ({ ...m, sessionId: null }))
+		expect(rows(page(loose, { currentSessionId: null }))).toHaveLength(3)
+	})
+
+	test("one read from History is all there", () => {
+		const all = threadRows({
+			page: page([was, old], { currentSessionId: null }),
+			live: [],
+			undone: new Set(),
+			undoing: new Set(),
+			now: 0,
+			past: true,
+		})
+		expect(kinds(all)).toEqual(["user", "reply"])
+	})
+})
+
+test("a talk is known by what was asked first, as long as its beginning is among the messages", () => {
+	const ask = (content: string, fields: Partial<ThreadMessage>) =>
+		msg({ role: "user", content, ...fields })
+	const known = firstAsked([
+		ask("The end of an old one", { sessionId: "s0" }),
+		ask("Plan Friday", { startsSession: true }),
+		msg({ role: "assistant", content: "Done." }),
+		ask("And Saturday", {}),
+		msg({ role: "assistant", content: "Good morning.", sessionId: "s2", startsSession: true }),
+		ask("Hello", { sessionId: "s2" }),
+	])
+	expect([...known]).toEqual([
+		["s1", "Plan Friday"],
+		["s2", "Hello"],
+	])
 })

@@ -12,10 +12,10 @@ import { useFollowEnd } from "./follow"
 import { ThreadMotionProvider } from "./motion"
 import { ReceiptGroup } from "./Receipts"
 import { Results } from "./Results"
-import { Divider, Failed, FreshStart, MemoryMarker, Reply, UserBubble, Working } from "./Rows"
+import { Failed, Reply, UserBubble, Working } from "./Rows"
 import type { ChatActs } from "./use-chat"
 
-function rowView(row: ChatRow, acts: ChatActs, readOnly: boolean): ReactNode {
+function rowView(row: ChatRow, acts: ChatActs, readOnly: boolean, spent: boolean): ReactNode {
 	switch (row.kind) {
 		case "user":
 			return <UserBubble row={row} />
@@ -24,10 +24,10 @@ function rowView(row: ChatRow, acts: ChatActs, readOnly: boolean): ReactNode {
 		case "working":
 			return <Working row={row} />
 		case "failed":
-			return readOnly ? null : <Failed row={row} onRetry={acts.retry} />
+			return readOnly ? null : <Failed row={row} onRetry={spent ? undefined : acts.retry} />
 		case "results":
 			return <Results results={row.results} onAccept={readOnly ? undefined : acts.accept} />
-		case "changes":
+		default:
 			return (
 				<ReceiptGroup
 					group={row.group}
@@ -36,12 +36,6 @@ function rowView(row: ChatRow, acts: ChatActs, readOnly: boolean): ReactNode {
 					onUndo={readOnly ? undefined : acts.undo}
 				/>
 			)
-		case "divider":
-			return <Divider />
-		case "memory-marker":
-			return <MemoryMarker />
-		default:
-			return <FreshStart />
 	}
 }
 
@@ -114,6 +108,7 @@ export function Thread({
 	acts,
 	className,
 	readOnly = false,
+	spent = false,
 	scroll = "self",
 	arriving = false,
 }: {
@@ -122,6 +117,8 @@ export function Thread({
 	className?: string
 	/** A past sitting from History: no Undo, no Use, no retries. */
 	readOnly?: boolean
+	/** The month's messages are used up: nothing can be sent again. */
+	spent?: boolean
 	/** "page" when the document scrolls (the phone room), else the thread is its own scroller. */
 	scroll?: "self" | "page"
 	/** The room was empty and its first message has just been sent: that one makes its entrance. */
@@ -163,7 +160,7 @@ export function Thread({
 							tabIndex={-1}
 							className={cn(AIR[row.above], "outline-hidden first:pt-0")}
 						>
-							{rowView(row, acts, readOnly)}
+							{rowView(row, acts, readOnly, spent)}
 						</li>
 					))}
 				</ol>

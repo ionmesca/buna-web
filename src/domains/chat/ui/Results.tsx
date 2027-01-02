@@ -1,12 +1,14 @@
-// Result cards (native AgentResultCard for recommendations and proposals; agentCards snapshot): an
-// eyebrow for the decision ("I'd suggest", "On the plan", "Imported"), the dish, why, and a
+// Result cards: the dish, why, an eyebrow for the decision ("I'd suggest", "On the plan", "Imported"), and a
 // "Use" row only when the backend offered an accept door. Tapping the card opens the recipe's Read
 // page in the app; it never navigates by itself.
 import { useState } from "react"
 import { linkFor, useBackend } from "@/backend"
 import { cn } from "@/design-system/cn"
+import { DaySticker } from "@/design-system/components/DaySticker"
+import { RoundDish } from "@/design-system/components/RoundDish"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
+import { weekdayName, weekdayOf } from "@/lib/days"
 import { resultDetail } from "../card-detail"
 import { type ChatResult, familyOfKind } from "../rules"
 import { useOpenInApp } from "./ChatLink"
@@ -64,6 +66,7 @@ function Accept({
 	// Kept while it folds: the backend takes the offer away the moment it is used.
 	const [offer] = useState(result.accept?.label)
 	const open = result.accept !== undefined && result.state !== "accepted"
+	const day = result.date && weekdayName(weekdayOf(result.date))
 	return (
 		<div
 			className={cn(
@@ -75,7 +78,7 @@ function Accept({
 				<button
 					type="button"
 					disabled={applying || !open}
-					aria-label={`${applying ? "Applying…" : offer}: add ${result.title} to the plan`}
+					aria-label={`${applying ? "Applying…" : offer}: add ${result.title} to the plan${day ? `, ${day}` : ""}`}
 					onClick={() => {
 						setApplying(true)
 						// It says so until the card itself changes; a refusal offers it again.
@@ -105,65 +108,123 @@ function useTarget(result: ChatResult): string | undefined {
 	return link.kind === "internal" ? link.to : undefined
 }
 
-export function ResultCard({
-	result,
-	onAccept,
-}: {
+export interface ResultCardProps {
 	result: ChatResult
 	/** Absent for a past sitting: no Use. Resolves false when it did not go through. */
 	onAccept?: (result: ChatResult) => Promise<boolean>
-}) {
+	/** One of several to choose from: its picture first, its words under it. */
+	tall?: boolean
+}
+
+const ROW = "flex w-full items-center gap-row-gap p-1.5 pe-2.5"
+const TALL = "flex w-full flex-1 flex-col items-center gap-sm px-md pt-lg pb-md text-center"
+
+export function ResultCard({ result, onAccept, tall = false }: ResultCardProps) {
 	const to = useTarget(result)
 	const open = useOpenInApp()
 	// Once offered, the act stays to fold away.
 	const [offered, setOffered] = useState(false)
 	if (result.accept && !offered) setOffered(true)
 	const eyebrow = eyebrowOf(result)
-	const detail = resultDetail(result)
-	const row = "flex w-full items-center gap-row-gap p-1.5 pe-2.5"
+	// Side by side each has its day on a sticker, and says why it.
+	const detail = tall && result.reason ? result.reason : resultDetail(result)
+	const layout = tall ? TALL : ROW
+	// Among several it is clear that they are suggested: only what became of one is said.
+	const became = !tall || result.state === "accepted" || result.state === "rejected"
 	const body = (
 		<>
-			<Thumb src={result.imageUrl} alt="" size={56} radius="chip" />
-			<span className="flex min-w-0 flex-1 flex-col text-left">
-				<Swap state={eyebrow} className="text-group-label text-label-secondary">
-					{eyebrow}
-				</Swap>
-				<span className="truncate text-row-title text-label-primary">{result.title}</span>
+			{tall ? (
+				<span className="relative">
+					<RoundDish picture={{ imageUrl: result.imageUrl }} className="size-24" />
+					{result.date ? (
+						<DaySticker
+							weekday={weekdayOf(result.date)}
+							state="suggested"
+							className="absolute -top-1 -left-1 w-10"
+						/>
+					) : null}
+				</span>
+			) : (
+				<Thumb src={result.imageUrl} alt="" size={56} radius="chip" />
+			)}
+			<span className={cn("flex min-w-0 flex-col", tall ? "w-full gap-xxs" : "flex-1 text-left")}>
+				{became ? (
+					<Swap
+						state={eyebrow}
+						className={cn("text-group-label text-label-secondary", tall && "order-last")}
+					>
+						{eyebrow}
+					</Swap>
+				) : null}
+				<span
+					className={cn(
+						"text-label-primary",
+						tall ? "line-clamp-2 text-balance text-subtitle-strong" : "truncate text-row-title",
+					)}
+				>
+					{result.title}
+				</span>
 				{detail ? (
-					<span className="truncate text-subtitle text-label-secondary">{detail}</span>
+					<span
+						className={cn(
+							"text-label-secondary",
+							tall ? "line-clamp-3 text-caption text-pretty" : "truncate text-subtitle",
+						)}
+					>
+						{detail}
+					</span>
 				) : null}
 			</span>
-			<Mark result={result} />
+			{tall ? null : <Mark result={result} />}
 		</>
 	)
 	return (
-		<div className={cn("card-surface overflow-hidden rounded-row", useEntrance())}>
+		<div
+			className={cn(
+				"card-surface flex h-full flex-col overflow-hidden",
+				tall ? "rounded-card" : "rounded-row",
+				useEntrance(),
+			)}
+		>
 			{to ? (
-				<button type="button" onClick={() => open(to)} className={cn("press-row", row)}>
+				<button type="button" onClick={() => open(to)} className={cn("press-row", layout)}>
 					{body}
 					<span className="sr-only">View recipe</span>
 				</button>
 			) : (
-				<div className={row}>{body}</div>
+				<div className={layout}>{body}</div>
 			)}
 			{onAccept && offered ? <Accept result={result} onAccept={onAccept} /> : null}
 		</div>
 	)
 }
 
+/** One is a row; several stand beside each other, to choose from, and go on past the edge of a phone. */
 export function Results({
 	results,
 	onAccept,
 }: {
 	results: ChatResult[]
-	onAccept?: (result: ChatResult) => Promise<boolean>
+	onAccept?: ResultCardProps["onAccept"]
 }) {
+	const [only] = results
+	if (only && results.length === 1)
+		return (
+			// The receipts' cap (Receipts.tsx): the Ask panel's width, so Use stays near its suggestion.
+			<div className="max-w-(--ask-panel-width)">
+				<ResultCard result={only} onAccept={onAccept} />
+			</div>
+		)
 	return (
-		// The receipts' cap (Receipts.tsx): the Ask panel's width, so Use stays near its suggestion.
-		<div className="flex max-w-(--ask-panel-width) flex-col gap-sm">
+		<ul
+			aria-label="Suggestions"
+			className="no-scrollbar relative -mx-xl flex snap-x scroll-px-xl gap-sm overflow-x-auto px-xl py-xs desktop:flex-wrap desktop:-mx-lg desktop:scroll-px-lg desktop:px-lg"
+		>
 			{results.map((result) => (
-				<ResultCard key={result.id} result={result} onAccept={onAccept} />
+				<li key={result.id} className="w-40 shrink-0 snap-start">
+					<ResultCard result={result} onAccept={onAccept} tall />
+				</li>
 			))}
-		</div>
+		</ul>
 	)
 }

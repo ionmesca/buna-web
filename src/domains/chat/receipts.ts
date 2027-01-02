@@ -68,6 +68,13 @@ function operationOf(change: ChatChange): Operation {
 	return KIND_OPERATIONS.find(([, kinds]) => kinds.includes(kind))?.[0] ?? "update"
 }
 
+/** A dish that now stands on an evening: shown as one, not told. */
+export const isDishPlanned = (change: ChatChange): boolean =>
+	!isUndoReceipt(change) &&
+	familyOf(change) === "slot" &&
+	["add", "swap", "update"].includes(operationOf(change)) &&
+	Boolean(change.recipeTitle && change.date)
+
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** "a lemon" → "Lemon": the item's name as a title. */

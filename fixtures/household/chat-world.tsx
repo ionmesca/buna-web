@@ -58,8 +58,6 @@ export interface ChatWorldOptions {
 	holdTransport?: Promise<unknown>
 	/** getChatStatus's answer (default on and allowed). */
 	status?: { enabled: boolean; entitlement: Record<string, unknown> | null }
-	/** Proactive nudges for the empty room. */
-	signals?: Array<{ id: string; kind: string; message: string; suggestedPrompt: string }>
 	/** Where in-app links go (default: recorded, not followed). */
 	navigate?: (to: string) => void
 	/** These actions' code starts loading at once but arrives only once `until` settles (a slow first use). */
@@ -87,7 +85,6 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 	const household = seedHousehold(fake.db)
 	const seeded = options.seed === false ? null : seedChat(fake.db, household, FAKE_NOW)
 	if (options.status) fake.db.insert("chatStatus", options.status)
-	for (const signal of options.signals ?? []) fake.db.insert("proactiveSignals", signal)
 	const script = scriptedTurns(fake.client, options.replies ?? [])
 	const photos = createFakePhotos(fake.db)
 	const clock = createFakeClock(FAKE_NOW)

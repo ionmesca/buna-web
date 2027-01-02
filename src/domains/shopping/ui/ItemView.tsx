@@ -4,6 +4,7 @@
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import { RoundDish } from "@/design-system/components/RoundDish"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
@@ -20,7 +21,6 @@ import { useDishPictures } from "../dish-pictures"
 import { AISLES, amountsOf, type Grocery } from "../rules"
 import { amountText } from "./amount"
 import type { Beside } from "./BagCard"
-import { RoundDish } from "./DishRings"
 
 /** A finger's button on a phone, the desktop's own size with a mouse. */
 const BUTTON = "min-h-14 flex-1 px-lg desktop:min-h-11 desktop:flex-none"

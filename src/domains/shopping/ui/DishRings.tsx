@@ -1,11 +1,10 @@
 // The dishes the list is for, each in a ring that closes as its things are ticked, with how many are left.
 // A press on one leaves only its things in colour on the list; the same press again brings all back.
-import { useState } from "react"
 import { cn } from "@/design-system/cn"
-import { Thumb } from "@/design-system/components/Thumb"
+import { RoundDish } from "@/design-system/components/RoundDish"
 import { Icon } from "@/design-system/icons/Icon"
 import type { BagDish } from "../bag"
-import { type DishPicture, useDishPictures } from "../dish-pictures"
+import { useDishPictures } from "../dish-pictures"
 
 /** Two rows of five; six to nine are parted evenly, so none stands alone. */
 const ROW = 5
@@ -37,62 +36,6 @@ function Ring({ done }: { done: number }) {
 				)}
 			/>
 		</svg>
-	)
-}
-
-/** The dish itself where Buna has it cut out, else its photo, round. One whose picture is not known shows
- *  its things from the list, standing in a row. */
-export function RoundDish({
-	picture,
-	foods,
-	className,
-}: {
-	picture?: DishPicture
-	foods: readonly string[]
-	className?: string
-}) {
-	const [lost, setLost] = useState<string>()
-	const cutout = picture?.cutoutUrl
-	if (cutout && cutout !== lost)
-		return (
-			<span className={cn("grid overflow-hidden rounded-full", className)}>
-				<img
-					src={cutout}
-					alt=""
-					onError={() => setLost(cutout)}
-					// The picture has room around the dish.
-					className="size-full scale-130 object-contain"
-				/>
-			</span>
-		)
-	if (!picture?.imageUrl && foods.length)
-		return (
-			<span
-				className={cn(
-					"flex items-end justify-center overflow-hidden rounded-full bg-muted px-[8%] pb-[20%]",
-					className,
-				)}
-			>
-				{foods.map((food) => (
-					<img
-						key={food}
-						src={food}
-						alt=""
-						className={cn(
-							"aspect-square min-w-0 object-contain object-bottom drop-shadow-[0_2px_2px_rgb(0_0_0/.16)]",
-							foods.length > 1 ? "-mx-[4%] w-1/2" : "w-[86%]",
-						)}
-					/>
-				))}
-			</span>
-		)
-	return (
-		<Thumb
-			src={picture?.imageUrl}
-			alt=""
-			pale={picture?.drawn}
-			className={cn("rounded-full", className)}
-		/>
 	)
 }
 

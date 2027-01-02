@@ -1,6 +1,6 @@
-// Fake Chat functions (S8 owns agent/chat:*, agent/sessions:*, agent/proactive:* and
+// Fake Chat functions (S8 owns agent/chat:*, agent/sessions:* and
 // agent/proposals:* in the fake, docs/owners.md): the thread with its session attribution, the
-// status gate, History, nudges, and accepting a recommendation (chat-proposals.ts).
+// status gate, History, and accepting a recommendation (chat-proposals.ts).
 // `fake/chat:recordTurn` stands in for the backend's chat worker, which writes the user row at
 // admission and the reply at the end of the stream; tests and the demo call it through
 // `recordChatTurn` after a scripted turn plays.
@@ -25,7 +25,9 @@ const openSession = (ctx: FakeContext) =>
 
 function ensureSession(ctx: FakeContext, at: number): string {
 	const open = openSession(ctx)
-	if (open) {
+	const isOver = typeof open?.expiresAt === "number" && open.expiresAt <= at
+	if (open && isOver) ctx.db.patch(open._id, { filedAt: at })
+	else if (open) {
 		ctx.db.patch(open._id, { lastMessageAt: at })
 		return open._id
 	}
@@ -180,16 +182,20 @@ function applyChange(ctx: FakeContext, runId: string, action: Raw): Raw {
 
 function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 	const at = ctx.now()
-	const sessionId = ensureSession(ctx, at)
 	const { message, clientTurnId, runId } = turn
 	const slots = turn.attachmentSessionIds ?? []
-	if (!ctx.db.all(MESSAGES).some((m) => m.clientTurnId === clientTurnId))
+	// The reply belongs to its question's sitting, also where that was filed meanwhile.
+	const question = ctx.db.all(MESSAGES).find((m) => m.clientTurnId === clientTurnId)
+	const sessionId = question ? question.sessionId : ensureSession(ctx, at)
+	const executionState = turn.reply === undefined ? "running" : "settled"
+	if (question) ctx.db.patch(question._id, { executionState })
+	else
 		ctx.db.insert(MESSAGES, {
 			role: "user",
 			content: message,
 			clientTurnId,
 			runId,
-			executionState: "settled",
+			executionState,
 			createdAt: at,
 			sessionId,
 			...savedPlace(ctx, turn.about),
@@ -211,6 +217,9 @@ function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 		createdAt: at + 1,
 		sessionId,
 	})
+	// The reply a suggestion stands in, which its Use changes.
+	for (const { id } of turn.results ?? [])
+		if (typeof id === "string" && ctx.db.get(id)) ctx.db.patch(id, { runId })
 	return null
 }
 
@@ -240,9 +249,6 @@ export const chatHandlers: FakeHandlers = {
 		const session = ctx.db.get(args.sessionId)
 		return session ? sessionSummary(ctx, session) : null
 	},
-	"agent/proactive:proactiveSignals": (ctx: FakeContext) => ({
-		signals: ctx.db.all("proactiveSignals").map(({ _id, _creationTime, ...signal }) => signal),
-	}),
 	"agent/proposals:acceptRecommendation": acceptRecommendation,
 	"fake/chat:recordTurn": recordTurn,
 }

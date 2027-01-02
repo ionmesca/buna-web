@@ -44,7 +44,7 @@ function ChatRoute() {
 	return (
 		<ScreenFrame
 			title={session ? "Past chat" : "Chat"}
-			actions={<ChatRoomActions frame={frame} onSession={onSession} />}
+			actions={<ChatRoomActions frame={frame} session={session} onSession={onSession} />}
 		>
 			<ChatRoom session={session} frame={frame} onSession={onSession} />
 		</ScreenFrame>

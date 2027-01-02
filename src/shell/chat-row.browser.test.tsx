@@ -15,6 +15,7 @@ import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { createToaster, showToast, Toaster } from "@/design-system/components/Toast"
 import { ChatRoom } from "@/domains/chat"
+import { talkAtLength } from "../../fixtures/household/chat"
 import { chatWorld } from "../../fixtures/household/chat-world"
 import { AppShell } from "./AppShell"
 import { ScreenFrame } from "./ScreenFrame"
@@ -60,6 +61,7 @@ async function openAt(entry: string, width = 390, height = 844) {
 		history: createMemoryHistory({ initialEntries: [entry] }),
 	})
 	const world = chatWorld({ navigate: (to) => void router.navigate({ href: to }) })
+	talkAtLength(world.fake.db)
 	const view = await render(world.wrap(<RouterProvider router={router} />))
 	const box = (el: Element) => {
 		const { left, right, top, bottom } = el.getBoundingClientRect()
