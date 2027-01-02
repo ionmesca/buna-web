@@ -114,7 +114,7 @@ const readShoppingList = defineRead({
 	name: "read_shopping_list",
 	title: "Read the shopping list",
 	description:
-		"Use when you need what is on the shopping list: each item's name, amount, whether it is checked, and the itemId and version the shopping actions take.",
+		"Use when you need what is on the shopping list: each item's name, amount (or `amounts`, the parts that have no common total), whether it is checked, and the itemId and version the shopping actions take.",
 	untrusted: true,
 	input: z.strictObject({}),
 	async read(client) {
@@ -126,6 +126,7 @@ const readShoppingList = defineRead({
 			name: item.displayName ?? item.name,
 			amount: item.amount,
 			unit: item.unit,
+			amounts: item.amounts,
 			checked: item.checked,
 			version: item.version,
 		}))

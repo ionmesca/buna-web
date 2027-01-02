@@ -32,6 +32,11 @@ export const shoppingItemSchema = z.pipe(
 		checked: z._default(z.boolean(), false),
 		amount: z.optional(z.number()),
 		unit: z.optional(z.string()),
+		/** Each part of what to buy, when they have no common total (then there is no `amount`). */
+		amounts: z.catch(
+			z.optional(z.array(z.looseObject({ amount: z.number(), unit: z.optional(z.string()) }))),
+			undefined,
+		),
 		updatedAt: z.optional(z.number()),
 		imageUrl: z.catch(z.optional(z.string()), undefined),
 		ingredientVisual: z.catch(z.optional(visualSchema), undefined),
