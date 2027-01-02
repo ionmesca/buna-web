@@ -16,7 +16,7 @@ function Pick({
 }: {
 	agent: AgentKey
 	name: string
-	note?: string
+	note?: string | undefined
 	onPick: (agent: AgentKey) => void
 }) {
 	return (
@@ -100,8 +100,8 @@ export function WhoStep({
 			}
 		>
 			<div className="flex flex-col gap-sm">
-				{FIRST_AGENTS.map(({ key, name }) => (
-					<Pick key={key} agent={key} name={name} onPick={onPick} />
+				{FIRST_AGENTS.map(({ key, name, note }) => (
+					<Pick key={key} agent={key} name={name} note={note} onPick={onPick} />
 				))}
 				<Pick agent={buna.key} name="Buna's own" note="Ready right away" onPick={onPick} />
 			</div>

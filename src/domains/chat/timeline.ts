@@ -45,7 +45,7 @@ export interface ThreadPage {
 const SKIPPED = "skipped quick setup"
 
 /** Without the exchange that skipping leaves behind: nobody said it, and the Plan asks for the first dinner itself.
- *  A newcomer who opens Chat finds out what Buna can do instead. */
+ *  A newcomer who opens Chat finds out what Buna can do instead. History still has it. */
 export function asSaid(messages: readonly ThreadMessage[]): ThreadMessage[] {
 	const skips = new Set(
 		messages.flatMap((m) =>

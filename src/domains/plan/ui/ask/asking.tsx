@@ -102,11 +102,16 @@ export function AskingProvider({
 	const [lit, setLit] = useState(0)
 	const { rows, past, nights, filters, newcomer } = meals
 	const known = meals.loaded && meals.remembered
-	const press = useOnePress(String(lit))
+	const day = known && !filters.length ? askedEvening(nights, late) : undefined
+	// The live plan can have the dinner before the answer to the press is here: the next evening is held then, too.
+	// The first one that is asked for is not.
+	const [asked, setAsked] = useState({ day, turn: 0 })
+	if (day && day !== asked.day) setAsked({ day, turn: asked.day ? asked.turn + 1 : 0 })
+	const press = useOnePress(`${lit} ${asked.turn}`)
 	const plate = useMemo(() => ({ today, ahead: rows, past }), [today, rows, past])
 	const asking = useMemo<Asking>(
 		() => ({
-			day: known && !filters.length ? askedEvening(nights, late) : undefined,
+			day,
 			newcomer,
 			plate,
 			loved: lovedOf([...rows, ...past]),
@@ -131,22 +136,7 @@ export function AskingProvider({
 				setLit((n) => n + 1)
 			},
 		}),
-		[
-			known,
-			filters.length,
-			nights,
-			late,
-			newcomer,
-			plate,
-			rows,
-			past,
-			spot,
-			chosen,
-			filled,
-			lit,
-			press,
-			onFilled,
-		],
+		[day, nights, newcomer, plate, rows, past, spot, chosen, filled, lit, press, onFilled],
 	)
 	return <Context.Provider value={asking}>{children}</Context.Provider>
 }

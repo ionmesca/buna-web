@@ -17,6 +17,8 @@ export interface PlanningAgent {
 	name: string
 	/** Where a new chat starts; left out for one that lives in an app of its own. */
 	opens?: string
+	/** Who can connect it, where not everybody can: its plans, as in Settings › Agents. */
+	note?: string
 	/** Its steps in Settings › Agents (settings/agent-setup.ts). */
 	steps?: "claudeAI" | "chatgpt" | "grok"
 }
@@ -25,6 +27,7 @@ const AGENTS: Record<AgentKey, PlanningAgent> = {
 	chatgpt: {
 		key: "chatgpt",
 		name: "ChatGPT",
+		note: "On Pro, Business and Enterprise",
 		opens: "https://chatgpt.com/",
 		steps: "chatgpt",
 	},

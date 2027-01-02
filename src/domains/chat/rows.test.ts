@@ -3,6 +3,7 @@
 import { describe, expect, test } from "vitest"
 import { applyEvent, endTurn, type LiveTurn, startTurn, stopTurn } from "./machine"
 import { type ChatRow, type ThreadMessage, type ThreadPage, threadRows } from "./rows"
+import { asSaid } from "./timeline"
 
 const NOW = 1_000_000
 
@@ -219,17 +220,17 @@ describe("skipping the first steps", () => {
 	]
 
 	test("leaves no exchange behind that nobody had: the room is empty, and says what Buna can do", () => {
-		expect(rows(page(skip))).toEqual([])
+		expect(asSaid(skip)).toEqual([])
 	})
 
 	test("what is said after it is all there", () => {
-		expect(kinds(rows(page([...skip, asked])))).toEqual(kinds(rows(page([asked]))))
+		expect(asSaid([...skip, asked])).toEqual([asked])
 	})
 
 	test("what an answer to the first steps wrote stays, and so do the same words when somebody types them", () => {
 		const answered = { ...skip[0], content: "cooking for 2" } as ThreadMessage
-		expect(rows(page([answered, skip[1] as ThreadMessage]))).not.toEqual([])
-		expect(rows(page([{ ...asked, content: "skipped quick setup" }]))).not.toEqual([])
+		expect(asSaid([answered, skip[1] as ThreadMessage])).toHaveLength(2)
+		expect(asSaid([{ ...asked, content: "skipped quick setup" }])).toHaveLength(1)
 	})
 })
 

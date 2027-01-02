@@ -99,6 +99,24 @@ test("three evenings in a row are enough, and a second tap never plans the next 
 		.toMatch(/^plan-day-/)
 })
 
+test("the plan can have the dinner before the answer is here: a second tap in between plans nothing", async () => {
+	const late = (made: FakeBackend) => {
+		empty(made)
+		const write = made.client.mutation
+		made.client.mutation = (async (ref, args, options) => {
+			const answer = await write(ref, args, options)
+			await new Promise((resolve) => setTimeout(resolve, 1200))
+			return answer
+		}) as typeof write
+	}
+	const { fake } = await open("/plan", { arrange: late })
+	await button("Have it tonight").click()
+	await expect.poll(() => button("Have it tomorrow").elements().length).toBe(1)
+	;(button("Have it tomorrow").element() as HTMLElement).click()
+	await new Promise((resolve) => setTimeout(resolve, 2400))
+	expect(dinners(fake)).toHaveLength(1)
+})
+
 const slotOn = (fake: FakeBackend, date: string) =>
 	dinners(fake).filter((slot) => slot.date === date && slot.deletedAt === undefined)
 

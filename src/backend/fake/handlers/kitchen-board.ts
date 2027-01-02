@@ -50,7 +50,11 @@ const fitsThem = (ctx: FakeContext) => {
 /** Who can't eat a dish that was brought along, and what in it. */
 export const clashesOf = (ctx: FakeContext, row: FakeDoc) =>
 	everyoneHere(ctx).flatMap(({ name, cantEat, rules }) =>
-		clashesIn(row, "", [...cantEat, ...rules]).map(({ allergy }) => ({ person: name, allergy })),
+		clashesIn(row, "", [...cantEat, ...rules]).map(({ allergy, ingredient }) => ({
+			person: name,
+			allergy,
+			ingredient,
+		})),
 	)
 
 const minutes = (row: FakeDoc) => (row.times as { total?: number } | undefined)?.total ?? null
@@ -107,7 +111,9 @@ export function board(ctx: FakeContext) {
 			imageUrl: row.imageUrl ?? row.thumbnailUrl ?? null,
 			kind: kindOf(row),
 			plannedBy: row.broughtBy,
-			clashes: row.broughtBy ? clashesOf(ctx, row) : [],
+			clashes: row.broughtBy
+				? clashesOf(ctx, row).map(({ person, allergy }) => ({ person, allergy }))
+				: [],
 		})),
 		/** Every food is looked for by its own words here, so none is left out. */
 		unchecked: [],

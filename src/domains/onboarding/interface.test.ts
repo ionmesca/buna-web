@@ -8,6 +8,7 @@ import { createFakeBackend, fakeDomainError } from "@/backend/fake"
 import { setUp } from "@/backend/fake/handlers/kitchen"
 import { boardSchema, kitchenSchema } from "@/backend/schemas/kitchen"
 import { onboardingStateSchema } from "@/backend/schemas/onboarding"
+import { upcomingCalendarSchema } from "@/backend/schemas/plan"
 import { createScreenContext } from "@/context/screen-context"
 import {
 	connectAgent,
@@ -452,7 +453,35 @@ describe("the dishes to choose from", () => {
 	})
 })
 
+describe("a dinner planned by hand", () => {
+	test("says who can't eat it and what is in it, as the Plan reads it", async () => {
+		const { fake, run } = setup()
+		await run("set_up_kitchen", TABLE)
+		const ingredients = [{ raw: "300 g prawns", name: "Prawns" }]
+		const recipeId = fake.db.insert("recipes", { title: "Prawn curry", ingredients })
+		const slot = { date: today(), mealType: "dinner", status: "accepted", recipeId }
+		const call = { slot, actor: "user", expectAbsent: true, changeRunId: "r1", requestId: "r1" }
+		await fake.client.mutation(api.mealSlots.replaceSlot, call as never)
+		const from = { from: today(), days: 7 }
+		const plan = await fake.client.query(api.mealSlots.listUpcomingCalendar, from as never)
+		expect(JSON.stringify(upcomingCalendarSchema.parse(plan))).toContain(
+			'"allergyClashes":[{"person":"Sam","allergy":"shellfish","ingredient":',
+		)
+	})
+})
+
 describe("choose_dinners", () => {
+	test("puts on the list how much of everything to buy", async () => {
+		const { fake, run, keysOf } = setup()
+		await run("choose_dinners", { dishKeys: await keysOf("Garlic butter salmon"), fromDate: FROM })
+		expect(fake.db.all("shoppingItems")).toMatchObject([
+			{ name: "Salmon fillets", amount: 4 },
+			{ name: "Butter", amount: 50, unit: "g" },
+			{ name: "Garlic cloves", amount: 2 },
+			{ name: "Lemon", amount: 1 },
+		])
+	})
+
 	const FOUR = ["Shakshuka", "Fish tacos", "Red lentil curry", "Pizza margherita"]
 
 	test("the first three become dinner with their groceries; all four say what they like", async () => {

@@ -16,6 +16,7 @@ export interface Starter {
 	minutes: number
 	kind: string
 	ingredients: string[]
+	steps?: string[]
 }
 
 export const STARTERS: readonly Starter[] = [
@@ -25,6 +26,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 45,
 		kind: "Curries",
 		ingredients: ["360 g red lentils", "400 ml coconut milk", "4 garlic cloves", "1 lemon"],
+		steps: [
+			"Soften the garlic in a little oil.",
+			"Add the lentils, the coconut milk and 600 ml water. Simmer for 25 minutes.",
+			"Season, and finish with lemon juice.",
+		],
 	},
 	{
 		title: "Fish tacos",
@@ -32,6 +38,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 30,
 		kind: "Tacos",
 		ingredients: ["500 g white fish", "8 corn tortillas", "2 avocados", "2 limes"],
+		steps: [
+			"Season the fish and fry it for 3 minutes on each side.",
+			"Warm the tortillas in a dry pan.",
+			"Flake the fish into them, with avocado and a squeeze of lime.",
+		],
 	},
 	{
 		title: "French ratatouille",
@@ -39,6 +50,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 60,
 		kind: "Vegetable stews",
 		ingredients: ["1 aubergine", "2 courgettes", "4 tomatoes", "1 onion"],
+		steps: [
+			"Cut everything into cubes.",
+			"Fry the aubergine and the courgettes until golden.",
+			"Add the onion and the tomatoes, and simmer for 30 minutes.",
+		],
 	},
 	{
 		title: "Beetroot borscht",
@@ -46,6 +62,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 70,
 		kind: "Soups",
 		ingredients: ["3 beetroots", "3 potatoes", "1 tin white beans", "1 bunch dill"],
+		steps: [
+			"Peel and grate the beetroots, and cube the potatoes.",
+			"Cover with 1.5 l water and simmer for 40 minutes.",
+			"Stir in the beans, and serve with dill.",
+		],
 	},
 	{
 		title: "Pizza margherita",
@@ -53,6 +74,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 40,
 		kind: "Pizza and pasta",
 		ingredients: ["500 g flour", "250 g mozzarella", "1 tin tomatoes", "1 bunch basil"],
+		steps: [
+			"Knead the flour with 325 ml water, salt and yeast. Let it rise for an hour.",
+			"Roll it out, and spread the tomatoes and the mozzarella on it.",
+			"Bake for 12 minutes, as hot as the oven goes. Basil at the end.",
+		],
 	},
 	{
 		title: "Fattoush",
@@ -60,6 +86,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 25,
 		kind: "Big salads",
 		ingredients: ["2 pitta breads", "1 cucumber", "4 tomatoes", "1 bunch mint"],
+		steps: [
+			"Tear the pitta and toast it until crisp.",
+			"Chop the cucumber, the tomatoes and the mint.",
+			"Toss it all with oil, lemon and salt, just before you eat.",
+		],
 	},
 	{
 		title: "Oyakodon",
@@ -67,6 +98,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 20,
 		kind: "Rice bowls",
 		ingredients: ["250 g chicken thighs", "4 eggs", "1 onion", "300 g rice"],
+		steps: [
+			"Cook the rice.",
+			"Simmer the chicken and the onion in a little stock for 8 minutes.",
+			"Pour the eggs over, cover for a minute, and serve on the rice.",
+		],
 	},
 	{
 		title: "Shakshuka",
@@ -74,6 +110,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 30,
 		kind: "Eggs for dinner",
 		ingredients: ["6 eggs", "2 tins tomatoes", "1 red pepper", "1 onion"],
+		steps: [
+			"Soften the onion and the pepper.",
+			"Add the tomatoes and simmer for 15 minutes.",
+			"Make six hollows, crack the eggs in, and cover for 6 minutes.",
+		],
 	},
 	{
 		title: "Garlic butter salmon",
@@ -81,6 +122,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 20,
 		kind: "Fish",
 		ingredients: ["4 salmon fillets", "50 g butter", "2 garlic cloves", "1 lemon"],
+		steps: [
+			"Dry the salmon and season it.",
+			"Fry it for 4 minutes, skin down, then 2 on the other side.",
+			"Melt the butter with the garlic, and spoon it over with lemon.",
+		],
 	},
 	{
 		title: "Paneer butter masala",
@@ -88,6 +134,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 45,
 		kind: "Curries",
 		ingredients: ["400 g paneer", "50 g butter", "4 tomatoes", "2 onions"],
+		steps: [
+			"Fry the paneer until golden, and take it out.",
+			"Soften the onions in the butter, add the tomatoes, and simmer for 20 minutes.",
+			"Blend the sauce, and warm the paneer in it.",
+		],
 	},
 	{
 		title: "Chicken tortilla soup",
@@ -95,6 +146,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 40,
 		kind: "Soups",
 		ingredients: ["500 g chicken", "4 corn tortillas", "1 tin tomatoes", "1 lime"],
+		steps: [
+			"Simmer the chicken with the tomatoes in 1 l water for 25 minutes.",
+			"Shred the chicken and put it back.",
+			"Cut the tortillas into strips, fry them, and scatter them over with lime.",
+		],
 	},
 	{
 		title: "Buttermilk pancakes",
@@ -102,6 +158,11 @@ export const STARTERS: readonly Starter[] = [
 		minutes: 25,
 		kind: "Breakfast for dinner",
 		ingredients: ["250 g flour", "300 ml buttermilk", "2 eggs", "50 g butter"],
+		steps: [
+			"Whisk the flour, the buttermilk and the eggs.",
+			"Let it stand for 5 minutes.",
+			"Fry small pancakes in butter, 2 minutes on each side.",
+		],
 	},
 ]
 
@@ -110,6 +171,7 @@ const fields = (dish: Starter) => ({
 	kind: dish.kind,
 	times: { total: dish.minutes },
 	ingredients: dish.ingredients.map(ingredient),
+	steps: dish.steps?.map((text) => ({ text })),
 	servings: 4,
 	cutoutUrl: dishCutout(dish.picture),
 	thumbnailUrl: dishCutout(dish.picture),

@@ -85,9 +85,13 @@ export function addGroceries(ctx: FakeContext, recipe: FakeDoc, runId: string) {
 		const name = str(ingredient.name) ?? str(ingredient.raw)
 		if (!name || onList.has(name.toLowerCase())) continue
 		onList.add(name.toLowerCase())
+		const { amount, unit, imageUrl } = ingredient
 		const itemId = ctx.db.insert("shoppingItems", {
 			listId,
 			name,
+			amount,
+			unit,
+			imageUrl,
 			category: str(ingredient.category) ?? "other",
 			checked: false,
 			source: "meal",
@@ -95,7 +99,12 @@ export function addGroceries(ctx: FakeContext, recipe: FakeDoc, runId: string) {
 		})
 		ctx.db.patch(itemId, {
 			sources: [
-				{ itemId, origin: { kind: "recipe", recipeId: recipe._id, recipeTitle: recipe.title } },
+				{
+					itemId,
+					amount,
+					unit,
+					origin: { kind: "recipe", recipeId: recipe._id, recipeTitle: recipe.title },
+				},
 			],
 		})
 		recordChange(ctx, runId, itemId, { archivedAt: ctx.now() })

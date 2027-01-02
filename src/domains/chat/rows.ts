@@ -6,7 +6,7 @@
 import { hasLiveContent, isStreaming, type LiveTurn, workingLabel } from "./machine"
 import { photoOf, type TurnPhoto } from "./photo"
 import { type ChangeGroup, type ChatChange, type ChatResult, cardsOf, groupChanges } from "./rules"
-import { asSaid, sessionCues, type ThreadMessage, type ThreadPage } from "./timeline"
+import { sessionCues, type ThreadMessage, type ThreadPage } from "./timeline"
 
 export type { ThreadMessage, ThreadPage }
 
@@ -264,7 +264,7 @@ function placed(rows: Bare[], starts: ReadonlySet<Bare>): ChatRow[] {
 export function threadRows(input: ThreadInput): ChatRow[] {
 	if (!input.page) return []
 	const cut = input.cutAt
-	const messages = asSaid(input.page.messages).filter((m) => cut === undefined || m.createdAt > cut)
+	const messages = input.page.messages.filter((m) => cut === undefined || m.createdAt > cut)
 	const items = itemsOf(input, messages)
 	const replies = new Set(
 		messages.flatMap((m) => (m.role === "assistant" && m.runId ? [m.runId] : [])),

@@ -13,6 +13,7 @@ import { type ChatRow, threadRows } from "../rows"
 import type { ChatResult } from "../rules"
 import { bindChatStore, type ChatStore, undoChatRun } from "../session"
 import { followChatScope } from "../status"
+import { asSaid } from "../timeline"
 
 /** The page's store, bound to the runtime's transport (also what ask_buna reaches). */
 export function useChatStore(): ChatStore {
@@ -73,7 +74,7 @@ export function useChatThread(): ChatThread {
 	const rows = useMemo(
 		() =>
 			threadRows({
-				page: data,
+				page: data && { ...data, messages: asSaid(data.messages) },
 				live: snapshot.turns,
 				undone: stripUndone.size ? new Set([...snapshot.undone, ...stripUndone]) : snapshot.undone,
 				undoing: snapshot.undoing,
