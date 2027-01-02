@@ -1,95 +1,32 @@
-// One run's receipts with its one Undo (native AgentResultCard + AgentChangeGroup; contract
-// agent-result-card.md). Primary changes are cards with a leading tile; list syncs and pantry skips
-// share one quiet block, a line between them; memory is a plain row. A receipt opens its place only
-// when tapped. Undo becomes "Undoing" then "Undone" in place, and its cards change with it.
-import { Fragment, type ReactNode } from "react"
+// One run's receipts with its one Undo (native AgentChangeGroup). Dishes on the plan are plates with their
+// day (Planned.tsx), any other change is a card, and under them one line has what followed and the Undo.
+// A receipt opens its place only when tapped. Undo becomes "Undoing" then "Undone" in place, and what it
+// belongs to changes with it.
 import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
-import { type OpenedReceipt, openReceipt, type ReceiptRoom } from "../receipt-strip"
-import { chipSummary, type Receipt, receiptOf } from "../receipts"
+import { Button } from "@/design-system/primitives/button"
+import { isDishPlanned, type Receipt, receiptOf } from "../receipts"
 import type { ChangeGroup, ChatChange } from "../rules"
-import { useOpenInApp } from "./ChatLink"
 import { Swap, useEntrance } from "./motion"
+import { Planned } from "./Planned"
 import { StatusMark, Words } from "./ReceiptWords"
+import { Tappable } from "./Tappable"
 
-/** Where a receipt opens (backend/links.ts paths), or nothing for memory and undo receipts. */
-export function placeOf(change: ChatChange, receipt: Receipt): string | undefined {
-	if (change.kind === "undo" || receipt.family === "memory") return undefined
-	if (receipt.family === "slot" && change.slotId) {
-		const meal = change.dishId ? `${change.slotId}:${change.dishId}` : change.slotId
-		return `/plan?meal=${encodeURIComponent(meal)}`
-	}
-	if (receipt.family === "shopping" || receipt.family === "pantry") return "/shopping"
-	if (receipt.family === "slot") return "/plan"
-	return undefined
-}
-
-const roomOf = (to: string): ReceiptRoom | undefined =>
-	to.startsWith("/plan") ? "plan" : to.startsWith("/shopping") ? "shopping" : undefined
-
-/** What the room it opens shows as its strip (native ShellCoordinator.openAgentChange). */
-function stripFor(change: ChatChange, runId: string, undone: boolean, to: string) {
-	const room = roomOf(to)
-	if (!room) return undefined
-	const reversible = runId !== "" && !undone
-	const strip: OpenedReceipt = {
-		id: runId || change.id,
-		summary: chipSummary(change, undone),
-		runId: reversible ? runId : "",
-		room,
-	}
-	return strip
-}
-
-/** A card or row that is a button only when it has somewhere to open. */
-function Tappable({
-	to,
-	strip,
-	className,
-	press,
-	children,
-}: {
-	to: string | undefined
-	/** Handed to the room it opens, which shows it as its ReceiptStrip. */
-	strip?: OpenedReceipt
-	className: string
-	/** How it answers a finger when it opens something: a card scales, a row dims. */
-	press: string
-	children: ReactNode
-}) {
-	const open = useOpenInApp()
-	if (!to) return <div className={className}>{children}</div>
-	return (
-		<button
-			type="button"
-			onClick={() => {
-				if (strip) openReceipt(strip)
-				open(to)
-			}}
-			className={cn(className, press)}
-		>
-			{children}
-		</button>
-	)
-}
-
-function PrimaryCard({
-	change,
-	runId,
-	undone,
-}: {
+interface ReceiptProps {
 	change: ChatChange
 	runId: string
 	undone: boolean
-}) {
-	const gone = undone || change.undone
+}
+
+function PrimaryCard({ change, runId, undone }: ReceiptProps) {
+	const gone = undone || change.undone === true
 	const receipt = receiptOf(change, gone)
-	const to = placeOf(change, receipt)
 	return (
 		<Tappable
-			to={to}
-			strip={to ? stripFor(change, runId, gone, to) : undefined}
+			change={change}
+			runId={runId}
+			undone={gone}
 			press="press-scale hover-wash"
 			className={cn(
 				"card-surface flex w-full items-center gap-row-gap rounded-row p-1.5 pe-2.5",
@@ -109,35 +46,36 @@ function PrimaryCard({
 	)
 }
 
-/** A list sync, a pantry skip, something remembered: what followed, said quietly. */
-function QuietRow({
-	change,
-	runId,
-	undone,
-	className,
-}: {
-	change: ChatChange
-	runId: string
-	undone: boolean
-	className: string
-}) {
-	const gone = undone || change.undone
+/** What followed from it, said quietly: the list that changed with the plan, something remembered. Only what
+ *  went wrong says more than one line. */
+function QuietRow({ change, runId, undone }: ReceiptProps) {
+	const gone = undone || change.undone === true
 	const receipt = receiptOf(change, gone)
-	const to = placeOf(change, receipt)
+	const wrong = receipt.status === "attention"
 	return (
 		<Tappable
-			to={to}
-			strip={to ? stripFor(change, runId, gone, to) : undefined}
+			change={change}
+			runId={runId}
+			undone={gone}
 			press="press-row"
-			className={cn("flex w-full items-start gap-sm py-sm text-subtitle", className)}
+			className={cn(
+				"flex min-h-8 max-w-full items-center gap-sm rounded-chip text-left text-subtitle text-label-secondary",
+				wrong && "text-warning-ink",
+			)}
 		>
-			<span className="flex h-[1lh] shrink-0 items-center text-label-secondary">
-				<Icon name={receipt.glyph} />
-			</span>
-			<Words receipt={receipt} quiet />
-			<StatusMark receipt={receipt} quiet />
+			<Icon name={wrong ? "warning" : receipt.glyph} className="shrink-0" />
+			<Swap state={receipt.status} className={cn(gone && "line-through")}>
+				{quietly(change, receipt)}
+			</Swap>
 		</Tappable>
 	)
+}
+
+/** What it was, also once it is undone: the line is struck through then. */
+function quietly(change: ChatChange, receipt: Receipt): string {
+	if (receipt.status === "attention") return `${receipt.title}: ${receipt.subtitle}`
+	const was = receipt.status === "undone" ? receiptOf(change, false) : receipt
+	return was.family === "memory" && was.subtitle ? `${was.title}: ${was.subtitle}` : was.title
 }
 
 export interface ReceiptGroupProps {
@@ -150,54 +88,42 @@ export interface ReceiptGroupProps {
 
 export function ReceiptGroup({ group, undone, undoing, onUndo }: ReceiptGroupProps) {
 	const enter = useEntrance()
-	const label = undone ? "Undone" : undoing ? "Undoing" : group.undoLabel
-	// The run the strip may undo: none for an undo receipt, or a past sitting's read-only card.
-	const runId = group.showsUndo && onUndo ? group.runId : ""
+	const label = undone ? "Undone" : undoing ? "Undoing" : "Undo"
+	const undoable = group.showsUndo && onUndo !== undefined
+	const run = { runId: undoable ? group.runId : "", undone }
+	const planned = group.primary.filter(isDishPlanned)
+	const told = group.primary.filter((change) => !isDishPlanned(change))
+	const followed = [...group.detail, ...group.background]
 	return (
-		// At most the Ask panel's width (the prototype): in the wide desktop room a card stretched to
-		// the column puts its mark and its undo far from its title. Narrower frames never reach it.
+		// At most the Ask panel's width: in the wide desktop room its mark and its Undo would stand far
+		// from its title. Narrower frames never reach it.
 		<div className="flex max-w-(--ask-panel-width) flex-col gap-sm">
-			{group.primary.map((change) => (
-				<PrimaryCard key={change.id} change={change} runId={runId} undone={undone} />
+			{planned.length > 0 ? <Planned changes={planned} {...run} /> : null}
+			{told.map((change) => (
+				<PrimaryCard key={change.id} change={change} {...run} />
 			))}
-			{group.detail.length > 0 ? (
-				<div className={cn("overflow-hidden rounded-row bg-surface", enter)}>
-					{group.detail.map((change, index) => (
-						<Fragment key={change.id}>
-							{index > 0 ? <div aria-hidden className="mx-md h-(--hairline) bg-divider" /> : null}
-							<QuietRow change={change} runId={runId} undone={undone} className="px-md" />
-						</Fragment>
-					))}
+			{followed.length > 0 || undoable ? (
+				<div className={cn("flex items-center justify-between gap-md", enter)}>
+					{followed.length > 0 ? (
+						<div className="flex min-w-0 flex-col items-start">
+							{followed.map((change) => (
+								<QuietRow key={change.id} change={change} {...run} />
+							))}
+						</div>
+					) : null}
+					{undoable ? (
+						<Button
+							size="sm"
+							disabled={undone || undoing}
+							aria-live="polite"
+							onClick={() => onUndo(group.runId)}
+							className="shrink-0"
+						>
+							<Icon name="undo" size="sm" />
+							<Swap state={label}>{label}</Swap>
+						</Button>
+					) : null}
 				</div>
-			) : null}
-			{group.background.map((change) => (
-				<QuietRow
-					key={change.id}
-					change={change}
-					runId={runId}
-					undone={undone}
-					className={cn("px-xs", enter)}
-				/>
-			))}
-			{group.showsUndo && onUndo ? (
-				<button
-					type="button"
-					disabled={undone || undoing}
-					aria-live="polite"
-					onClick={() => onUndo(group.runId)}
-					// As low as its words, so it stays with its cards; the target is a finger's.
-					className={cn(
-						"press-row relative flex items-center gap-sm self-start rounded-chip px-xs py-xs text-subtitle-strong transition-[opacity,color]",
-						"after:absolute after:-inset-x-sm after:-top-sm after:-bottom-md hover:bg-none",
-						undone || undoing ? "text-label-secondary" : "text-label-primary",
-						enter,
-					)}
-				>
-					<Icon name="undo" />
-					<Swap state={label} className={cn((undone || undoing) && "font-normal")}>
-						{label}
-					</Swap>
-				</button>
 			) : null}
 		</div>
 	)

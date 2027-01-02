@@ -9,8 +9,15 @@ import {
 	turnTracker,
 } from "../chat-stream"
 
-/** The turn's SSE text; `landed` runs once a turn played at a model's pace has played to its end. */
-export type ChatScript = (request: ChatTurnRequest) => string | { wire: string; landed(): void }
+/** A turn played at a model's pace: `landed` runs once it has played to its end, `stopped` when it was cut short. */
+interface PlayedTurn {
+	wire: string
+	landed(): void
+	stopped(): void
+}
+
+/** The turn's SSE text. */
+export type ChatScript = (request: ChatTurnRequest) => string | PlayedTurn
 
 /** The wait before a part, at about a model's pace: the first words take a moment. */
 const paceOf = (part: string) => (part.includes('"data-turn"') ? 700 : 60)
@@ -45,15 +52,17 @@ export function createScriptedChat(
 				onEvent(event)
 			})
 			const played = script(request)
-			const { wire, landed } =
-				typeof played === "string" ? { wire: played, landed: undefined } : played
+			const [wire, drafted] = typeof played === "string" ? [played] : [played.wire, played]
 			for (const part of options.paced ? wire.split(/(?<=\n\n)/) : [wire]) {
 				parser.push(part)
 				if (options.paced) await new Promise((resolve) => setTimeout(resolve, paceOf(part)))
-				if (signal?.aborted) return { status: "aborted", sent: true }
+				if (signal?.aborted) {
+					drafted?.stopped()
+					return { status: "aborted", sent: true }
+				}
 			}
 			parser.end()
-			landed?.()
+			drafted?.landed()
 			return turn.end()
 		},
 	}

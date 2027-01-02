@@ -23,7 +23,7 @@ export function useChatStore(): ChatStore {
 	return useMemo(() => bindChatStore(chat, () => clock.now()), [chat, clock])
 }
 
-/** "Now", refreshed each minute, so the fresh-start footer appears when a sitting goes quiet. */
+/** "Now", refreshed each minute, so a talk that is over leaves the room. */
 function useMinute(): number {
 	const { clock } = useBackend()
 	const [now, setNow] = useState(() => clock.now())
@@ -48,6 +48,8 @@ export interface ChatThread {
 	error?: { message: string; retry(): void }
 	/** A typed turn is streaming (Stop shows in the composer). */
 	streaming: boolean
+	/** Somebody here has asked Buna something before. */
+	asked: boolean
 }
 
 /** `at`: in Cook, what was asked and answered there. */
@@ -74,10 +76,11 @@ export function useChatThread(at?: ChatAbout): ChatThread {
 		)
 	}, [data, store, snapshot.turns])
 	const stripUndone = useSyncExternalStore(subscribeReceipts, readStripUndone, readStripUndone)
+	const saved = useMemo(() => data && { ...data, messages: asSaid(data.messages) }, [data])
 	const rows = useMemo(
 		() =>
 			threadRows({
-				page: data && { ...data, messages: asSaid(data.messages) },
+				page: saved,
 				live: snapshot.turns,
 				undone: stripUndone.size ? new Set([...snapshot.undone, ...stripUndone]) : snapshot.undone,
 				undoing: snapshot.undoing,
@@ -85,12 +88,13 @@ export function useChatThread(at?: ChatAbout): ChatThread {
 				...(at ? { at } : {}),
 				now,
 			}),
-		[data, snapshot, stripUndone, at, now],
+		[saved, snapshot, stripUndone, at, now],
 	)
 	return {
 		store,
 		rows,
 		loading: page.status === "loading",
+		asked: (saved?.messages.length ?? 0) > 0,
 		...(page.status === "error"
 			? { error: { message: page.error.message, retry: page.retry } }
 			: {}),

@@ -1,5 +1,4 @@
-// Where a thread's sittings begin and what Buna still remembers (pure; chat-session-boundary.md,
-// native ChatSessionBoundary.swift), read straight off listMessages' session attribution.
+// One page of the saved thread, as the pure rules need it, and what was never said though it is saved.
 
 /** Where in Cook a question was asked (structurally the backend's ChatAbout). */
 export interface AskedFrom {
@@ -45,8 +44,8 @@ export interface ThreadMessage {
 	replyComplete?: boolean
 	createdAt: number
 	sessionId?: string | null
-	startsSession: boolean
-	inModelContext: boolean
+	/** The first of its sitting. */
+	startsSession?: boolean
 }
 
 export interface ThreadPage {
@@ -54,7 +53,6 @@ export interface ThreadPage {
 	sessionContext: {
 		currentSessionId: string | null
 		sessionExpiresAt: number | null
-		replay: { carryoverMessages: number }
 	}
 }
 
@@ -72,33 +70,4 @@ export function asSaid(messages: readonly ThreadMessage[]): ThreadMessage[] {
 		),
 	)
 	return messages.filter((m) => !(m.runId && skips.has(m.runId)))
-}
-
-interface Cues {
-	dividers: Set<number>
-	fadeIndex?: number
-	freshStart: boolean
-}
-
-/** The three session cues for the items shown, against this device's clock (chat-session-boundary.md). */
-export function sessionCues(
-	marks: ReadonlyArray<ThreadMessage | null>,
-	page: ThreadPage,
-	now: number,
-): Cues {
-	const ctx = page.sessionContext
-	const expired = ctx.sessionExpiresAt !== null && now >= ctx.sessionExpiresAt
-	const dividers = new Set(marks.flatMap((m, i) => (i > 0 && m?.startsSession ? [i] : [])))
-	let remembered: number[]
-	if (!expired) remembered = marks.flatMap((m, i) => (m?.inModelContext ? [i] : []))
-	else if (!ctx.currentSessionId) remembered = []
-	else
-		remembered = marks
-			.flatMap((m, i) => (m && m.sessionId === ctx.currentSessionId ? [i] : []))
-			.slice(-Math.max(ctx.replay.carryoverMessages, 0) || marks.length)
-	const first = remembered.length > 0 ? Math.min(...remembered) : undefined
-	const cues: Cues = { dividers, freshStart: expired && marks.length > 0 && marks.at(-1) !== null }
-	if (first !== undefined && first > 0 && marks.slice(0, first).some((m) => m !== null))
-		cues.fadeIndex = first
-	return cues
 }

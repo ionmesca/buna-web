@@ -1,5 +1,5 @@
 // Chat's surfaces in real Chromium on the fake backend (fixtures/household/chat-world.ts): the
-// seeded thread, a turn from Enter to Undone, Stop, the gates, the empty room's nudges, Use, links
+// seeded thread, a turn from Enter to Undone, Stop, the gates, what it opens on, Use, links
 // and the composer. With VITE_S8_SHOTS=<dir> it also writes the component shots for review.
 import "@/design-system/styles/app.css"
 import {
@@ -16,7 +16,9 @@ import { render } from "vitest-browser-react"
 import { api, type ChatTransport, type ChatTurnEnd } from "@/backend"
 import { recordChatTurn } from "@/backend/fake/handlers/chat"
 import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
+import { dayOf } from "@/lib/days"
 import { HOUSEHOLD } from "../../../../fixtures/household"
+import { suggestToday } from "../../../../fixtures/household/chat"
 import {
 	type ChatWorld,
 	type ChatWorldOptions,
@@ -131,9 +133,10 @@ describe("Chat", () => {
 		await expect.element(said("Basil is on the list for Saturday.")).toBeVisible()
 		const reply = said("Basil is on the list for Saturday.").element()
 		expect(reply.textContent).toBe("Buna, Basil is on the list for Saturday.")
-		await expect.element(page.getByRole("button", { name: "Undo this" })).toBeVisible()
-		await expect.element(page.getByRole("button", { name: "Undo all" })).toBeVisible()
-		await expect.element(page.getByText("Buna remembers from here")).toBeVisible()
+		await expect.poll(() => page.getByRole("button", { name: "Undo" }).elements().length).toBe(2)
+		await expect
+			.element(page.getByText("What should we have for dinner Thursday?"))
+			.not.toBeInTheDocument()
 		expect(announced(), "history is not read out").toBe("")
 		expect(clearance()).toMatch(/^calc\(\d+px \+ 0px\)$/)
 		await shot("thread")
@@ -154,7 +157,7 @@ describe("Chat", () => {
 		await expect.element(said("Milk is on the list.")).toBeVisible()
 		await expect.element(field).toHaveValue("")
 		await world.settle()
-		await page.getByRole("button", { name: "Undo this" }).last().click()
+		await page.getByRole("button", { name: "Undo" }).last().click()
 		const undone = page.getByRole("button", { name: "Undone" })
 		await expect.element(undone).toBeDisabled()
 		const successes = world.acks.filter((ack) => ack.kind === "success")
@@ -177,7 +180,7 @@ describe("Chat", () => {
 		const dialog = page.getByRole("dialog", { name: "History" })
 		await expect.element(dialog).toBeVisible()
 		await shot("history")
-		await dialog.getByRole("button", { name: /Just talk/ }).click()
+		await dialog.getByRole("button", { name: /What should we have for dinner Thursday/ }).click()
 		await expect.element(dialog).not.toBeInTheDocument()
 		expect(picked).toHaveLength(1)
 		expect(picked[0]).toMatch(/^agentSessions_/)
@@ -211,7 +214,12 @@ describe("Chat", () => {
 	})
 
 	test("a taller composer stack (a call's pill) keeps a thread read to the end at its end", async () => {
-		await mount()
+		await mount(
+			{},
+			<div className="flex h-96 flex-col">
+				<ChatSurface frame="panel" />
+			</div>,
+		)
 		const scroller = conversation().element().parentElement as HTMLElement
 		const atEnd = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1
 		expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
@@ -436,33 +444,48 @@ describe("Chat", () => {
 		await expect.poll(() => history.location.search).toBe("?limit=messages")
 	})
 
-	const example = (name: string) => page.getByRole("button", { name, exact: true })
+	const ask = (name: string) => page.getByRole("button", { name, exact: true })
 
-	test("an empty room with no nudges shows what can be asked, and one tap asks", async () => {
+	test("the first time, an empty room says what can be asked, and one tap asks", async () => {
 		await mount({ seed: false, replies: [{ reply: "Plan, shop and cook with you." }] })
-		await expect.element(page.getByRole("heading", { name: "Ask Buna" })).toBeVisible()
+		await expect.element(page.getByRole("heading", { name: "What's for dinner?" })).toBeVisible()
 		await expect.poll(() => page.getByRole("listitem").elements().length).toBe(3)
-		await example("What can you do?").click()
+		await ask("What can you do?").click()
 		await expect.element(said("What can you do?")).toBeVisible()
 	})
 
-	test("an empty room offers today's nudges before the examples, and one tap asks", async () => {
-		const signals = [
-			{
-				id: "s1",
-				kind: "empty_week",
-				message: "Next week has no dinners yet",
-				suggestedPrompt: "Plan dinners for next week",
-			},
-		]
-		await mount({ seed: false, signals, replies: [{ reply: "Here's a start." }] })
-		const nudge = page.getByRole("button", { name: "Next week has no dinners yet" })
-		await expect.element(nudge).toBeVisible()
-		await expect.element(example("What can you do?")).toBeVisible()
-		await expect.element(example("My sauce is too salty, what now?")).not.toBeInTheDocument()
+	test("Chat opens on tonight's dinner once the last talk is over, and History has that talk", async () => {
+		const { world } = await mount({ replies: [{ reply: "Dal, then." }] })
+		const { db } = world.fake
+		const now = world.runtime.clock.now()
+		const open = db.all("agentSessions").find((session) => session.filedAt === undefined)
+		if (!open) throw new Error("a sitting is open")
+		for (const row of db.all("agentChatMessages"))
+			db.patch(row._id, { createdAt: Number(row.createdAt) - 5 * 3_600_000 })
+		db.patch(open._id, { expiresAt: now - 1 })
+		db.insert("mealSlots", {
+			householdId: world.household.householdId,
+			date: dayOf(now),
+			mealType: "dinner",
+			title: "Fish tacos",
+			status: "accepted",
+		})
+		world.fake.refresh()
+		await expect.element(page.getByRole("heading", { name: /tonight$/ })).toBeVisible()
+		await expect.element(conversation()).not.toBeInTheDocument()
 		await shot("empty")
-		await nudge.click()
-		await expect.element(said("Plan dinners for next week")).toBeVisible()
+		await ask("Something else tonight").click()
+		await expect.element(said("Something else tonight")).toBeVisible()
+		await expect.element(said("Basil is on the list for Saturday.")).not.toBeInTheDocument()
+	})
+
+	test("out of messages, what was said stays, and the way out takes the field's place", async () => {
+		await mount({
+			status: { enabled: true, entitlement: { allowed: false, reason: "quota_exceeded" } },
+		})
+		await expect.element(said("Basil is on the list for Saturday.")).toBeVisible()
+		await expect.element(page.getByText("Ask Buna has used this month's messages")).toBeVisible()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).not.toBeInTheDocument()
 	})
 
 	test("a tapped receipt opens its room, which shows it as a strip with Undo", async () => {
@@ -682,12 +705,30 @@ describe("Chat", () => {
 		})
 	})
 
+	test("New chat by key goes on in the field, and goes itself", async () => {
+		await mount(
+			{},
+			<div className="flex h-96 flex-col">
+				<ChatRoomActions frame="desktop" onSession={() => {}} />
+				<ChatSurface frame="room" />
+			</div>,
+		)
+		await expect.element(conversation()).toBeVisible()
+		const leave = page.getByRole("button", { name: "New chat" })
+		;(leave.element() as HTMLElement).focus()
+		await userEvent.keyboard("{Enter}")
+		await expect.element(leave).not.toBeInTheDocument()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveFocus()
+	})
+
 	test("Use puts a suggestion on the plan and the card says so, not a toast", async () => {
 		const { world } = await mount()
-		await page.getByRole("button", { name: "Use: add Lentil curry to the plan" }).click()
+		suggestToday(world.fake.db)
+		world.fake.refresh()
+		await page.getByRole("button", { name: "Use: add Lentil curry to the plan, Thursday" }).click()
 		await expect.element(page.getByText("On the plan", { exact: true })).toBeVisible()
 		await expect
-			.element(page.getByRole("button", { name: "Use: add Lentil curry to the plan" }))
+			.element(page.getByRole("button", { name: "Use: add Lentil curry to the plan, Thursday" }))
 			.not.toBeInTheDocument()
 		expect(world.acks.filter((ack) => ack.kind === "success")).toEqual([])
 	})

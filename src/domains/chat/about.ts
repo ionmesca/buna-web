@@ -1,8 +1,8 @@
 // Where in Cook a question was asked (pure): the recipe and its step, or one of its ingredients. Cook
 // shows the questions of the place the person stands at; Chat says under each where it came from.
 import type { ChatAbout } from "@/backend"
-import { isStreaming, type LiveTurn } from "./machine"
-import type { AskedAt, ThreadMessage, ThreadPage } from "./timeline"
+import type { Talk } from "./sitting"
+import type { AskedAt, ThreadMessage } from "./timeline"
 
 export type { AskedAt, ChatAbout }
 
@@ -21,41 +21,19 @@ export const samePlace = (a: ChatAbout | undefined, b: ChatAbout | undefined): b
 	a ? sameSpot(a, b) && a.step === b?.step : b === undefined
 
 /** What was asked and answered at `spot` in this sitting: last week's cook is not this one. */
-function pageAt(page: ThreadPage, spot: ChatAbout, now: number): ThreadPage {
-	const { currentSessionId, sessionExpiresAt } = page.sessionContext
-	if (sessionExpiresAt !== null && now >= sessionExpiresAt) return { ...page, messages: [] }
-	const asked = page.messages.filter(
-		(m) => m.role === "user" && m.sessionId === currentSessionId && sameSpot(spot, m.about),
-	)
+export function askedAt<T extends Talk>(talk: T, spot: ChatAbout): T {
+	const { page, live } = talk
+	const asked = page?.messages.filter((m) => m.role === "user" && sameSpot(spot, m.about)) ?? []
 	const runs = new Set(asked.flatMap((m) => m.runId ?? []))
 	const answers = (m: ThreadMessage) =>
 		m.role === "assistant" && m.runId !== undefined && runs.has(m.runId)
-	return { ...page, messages: page.messages.filter((m) => asked.includes(m) || answers(m)) }
-}
-
-/** The thread's input with only what belongs to `spot`. */
-export const askedAt = <
-	T extends {
-		page: ThreadPage | null
-		live: readonly LiveTurn[]
-		now: number
-	},
->(
-	input: T,
-	spot: ChatAbout,
-): T => {
-	const page = input.page && pageAt(input.page, spot, input.now)
-	// A turn that ran on this page and is saved in an earlier sitting went with that sitting. One still
-	// being answered is this one's, and a backend that keeps no places keeps its answer here, too.
-	const current = input.page?.sessionContext.currentSessionId
-	const filed = new Set(
-		input.page?.messages.filter((m) => m.sessionId !== current).map((m) => m.clientTurnId),
-	)
-	const gone = (turn: LiveTurn) => filed.has(turn.clientTurnId) && !isStreaming(turn)
 	return {
-		...input,
-		page,
-		live: input.live.filter((turn) => sameSpot(spot, turn.about) && !gone(turn)),
+		...talk,
+		page: page && {
+			...page,
+			messages: page.messages.filter((m) => asked.includes(m) || answers(m)),
+		},
+		live: live.filter((turn) => sameSpot(spot, turn.about)),
 	}
 }
 

@@ -4,7 +4,6 @@
 // stands success toasts down).
 import {
 	type CSSProperties,
-	type ReactNode,
 	type RefObject,
 	useEffect,
 	useLayoutEffect,
@@ -64,6 +63,30 @@ const DOCK_FADE = cn(
 	"[@media(prefers-reduced-transparency:reduce)]:[--edge-plateau:calc(100%-2.5rem)] [@media(prefers-reduced-transparency:reduce)]:[--edge-ramp:0px]",
 )
 
+/** Chat before anything is said in it: on its way, out of reach, or what it opens on. */
+function Silent({
+	thread,
+	onAsk,
+}: {
+	thread: ReturnType<typeof useChatThread>
+	onAsk(prompt: string): void
+}) {
+	// Nothing for 150 ms, then the thread's shape; never the empty room while it loads.
+	const skeleton = useSkeletonGrace(!thread.error && thread.loading)
+	if (thread.error)
+		return (
+			<EmptyState
+				art="toast"
+				title="Couldn't load the chat"
+				message={thread.error.message}
+				className="pt-16"
+				action={<Button onClick={thread.error.retry}>Retry</Button>}
+			/>
+		)
+	if (thread.loading) return skeleton && <ThreadSkeleton />
+	return <EmptyRoom asked={thread.asked} onAsk={onAsk} />
+}
+
 export function ChatSurface({
 	frame,
 	className,
@@ -87,39 +110,34 @@ export function ChatSurface({
 	useScreenContext("chat", "ui", { open: true, frame, gate, rows: thread.rows.length })
 	// The first message of an empty room arrives; a thread that was there already does not.
 	const wasEmpty = useRef(false)
-	// Nothing for 150 ms, then the thread's shape; never the empty room while it loads.
-	const skeleton = useSkeletonGrace(gate === "open" && thread.loading && thread.rows.length === 0)
-	let body: ReactNode
-	if (gate !== "open") body = <Gate gate={gate} owner={owner} />
-	else if (thread.error)
-		body = (
-			<EmptyState
-				art="toast"
-				title="Couldn't load the chat"
-				message={thread.error.message}
-				className="pt-16"
-				action={<Button onClick={thread.error.retry}>Retry</Button>}
-			/>
-		)
-	else if (thread.rows.length === 0)
-		body = thread.loading ? skeleton && <ThreadSkeleton /> : <EmptyRoom onAsk={acts.send} />
+	// What was said stays in sight when the month's messages are used up; the way out takes the field's place.
+	const talking = !thread.error && thread.rows.length > 0 && gate !== "off"
 	const empty = gate === "open" && !thread.error && !thread.loading && thread.rows.length === 0
 	useEffect(() => {
 		if (empty) wasEmpty.current = true
 	}, [empty])
-	const scrolls = !(gate === "open" && !thread.error && thread.rows.length > 0)
-	if (!scrolls)
-		body = <Thread rows={thread.rows} acts={acts} scroll={scroll} arriving={wasEmpty.current} />
 	return (
 		<div ref={root} style={fill} className={cn("flex min-h-0 flex-1 flex-col", className)}>
 			{/* The thread scrolls itself (it follows the reply); the other bodies scroll here. */}
 			<div
 				className={cn(
 					"flex min-h-0 flex-1 flex-col",
-					scrolls && scroll === "self" && "overflow-y-auto",
+					!talking && scroll === "self" && "overflow-y-auto",
 				)}
 			>
-				{body}
+				{talking ? (
+					<Thread
+						spent={gate !== "open"}
+						rows={thread.rows}
+						acts={acts}
+						scroll={scroll}
+						arriving={wasEmpty.current}
+					/>
+				) : gate === "open" ? (
+					<Silent thread={thread} onAsk={acts.send} />
+				) : (
+					<Gate gate={gate} owner={owner} />
+				)}
 			</div>
 			{gate === "open" ? (
 				<div
@@ -137,6 +155,8 @@ export function ChatSurface({
 						inBar={inBar}
 					/>
 				</div>
+			) : talking ? (
+				<Gate gate={gate} owner={owner} brief />
 			) : null}
 		</div>
 	)

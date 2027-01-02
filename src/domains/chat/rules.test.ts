@@ -45,10 +45,10 @@ describe("a change from the wire", () => {
 describe("grouping a turn's changes", () => {
 	const plan = (slotId: string) => changeFromWire({ kind: "plan_slot", slotId }, "run_a")
 
-	test("four planned dinners make one group with one Undo all", () => {
+	test("four planned dinners make one group with one Undo", () => {
 		const groups = groupChanges([plan("1"), plan("2"), plan("3"), plan("4")])
 		expect(groups).toHaveLength(1)
-		expect(groups[0]).toMatchObject({ runId: "run_a", showsUndo: true, undoLabel: "Undo all" })
+		expect(groups[0]).toMatchObject({ runId: "run_a", showsUndo: true })
 	})
 
 	test("an undo receipt sits alone and offers no Undo", () => {
@@ -75,13 +75,10 @@ describe("grouping a turn's changes", () => {
 		expect(groupChanges([plan("1"), failed])[0]?.showsUndo).toBe(true)
 	})
 
-	test("a memory write keeps its own run and says what it undoes", () => {
+	test("a memory write keeps its own run, so it is undone by itself", () => {
 		const memory = changeFromWire({ kind: "memory_update", actionRunId: "reflect_1" }, "run_a")
 		const groups = groupChanges([plan("1"), memory])
-		expect(groups.map((g) => [g.runId, g.undoLabel])).toEqual([
-			["run_a", "Undo this"],
-			["reflect_1", "Undo this memory"],
-		])
+		expect(groups.map((g) => g.runId)).toEqual(["run_a", "reflect_1"])
 		expect(groups[1]?.background).toHaveLength(1)
 	})
 

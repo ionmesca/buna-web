@@ -2,13 +2,11 @@
 // stand in a row from tonight. An open evening among planned ones is somebody's choice, and nobody asks; nor for
 // one whose dinner was skipped.
 import type { Day } from "@/lib/days"
+import { LATE_HOUR } from "@/lib/dinner"
 import type { Evening } from "./evenings"
 
 /** With this many dinners ahead there is nothing to ask. */
 const ENOUGH = 3
-
-/** From this hour on, tonight's dinner is over. */
-export const LATE_HOUR = 21
 
 export const isLate = (now: number) => new Date(now).getHours() >= LATE_HOUR
 

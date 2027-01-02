@@ -10,8 +10,9 @@ import {
 	seedBillingStatus,
 	spendAllowance,
 } from "../../../fixtures/household/billing"
-import { demoReply, scriptedTurns } from "../../../fixtures/household/chat"
+import { scriptedTurns } from "../../../fixtures/household/chat"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
+import { demoAnswers } from "../../../fixtures/household/demo/answers"
 import { seedManyRecipes } from "../../../fixtures/household/demo/many"
 import {
 	connectAgent,
@@ -139,6 +140,11 @@ export function createDemo(
 	if (scene === "free" || scene === "plus") {
 		seedBillingStatus(fake.db, household, scene, Date.now())
 		if (usedUp) spendAllowance(fake.db, usedUp)
+		if (usedUp === "messages")
+			fake.db.insert("chatStatus", {
+				enabled: true,
+				entitlement: { allowed: false, reason: "quota_exceeded" },
+			})
 	}
 	const ana = HOUSEHOLD.members[0]
 	const runtime: BackendRuntime = {
@@ -148,7 +154,7 @@ export function createDemo(
 			users: [{ email: ana.email, password: DEMO_PASSWORD, name: ana.name }],
 			...(scene === "door" ? { anyoneIs: ana.email } : { signedInAs: ana.email }),
 		}),
-		chat: createScriptedChat(scriptedTurns(fake.client, demoReply, true), {
+		chat: createScriptedChat(scriptedTurns(fake.client, demoAnswers(fake.db, Date.now), true), {
 			paced: true,
 			photos: createFakePhotos(fake.db),
 		}),
@@ -159,6 +165,12 @@ export function createDemo(
 		appOrigins: [],
 	}
 	return { fake, runtime }
+}
+
+/** The talk of an hour ago is over: Chat opens as it does most evenings, and History has that talk. */
+function endTodaysTalk({ db }: ReturnType<typeof createFakeBackend>) {
+	for (const sitting of db.all("agentSessions"))
+		if (sitting.filedAt === undefined) db.patch(sitting._id, { expiresAt: Date.now() - 1 })
 }
 
 /** A few seconds after a message for an agent is copied, a made-up one has done what it says: connected and
@@ -188,6 +200,8 @@ export function createDemoRuntime(): BackendRuntime {
 	const usedUp =
 		limit === "messages" || limit === "imports" || limit === "recipes" ? limit : undefined
 	const { fake, runtime } = createDemo(scene, undefined, usedUp)
+	// One that runs out of messages has just been talking.
+	if (usedUp !== "messages") endTodaysTalk(fake)
 	if (scene === "new" || scene === "door" || scene === "tonight") answerMessages(fake)
 	// Back from checkout: the provider tells the backend a moment after the person is here.
 	const checkout = asked.get("checkout")

@@ -5,7 +5,7 @@ import { type ChatAbout, samePlace } from "./about"
 import { applyEvent, endTurn, startTurn } from "./machine"
 import { type ThreadMessage, type ThreadPage, threadRows } from "./rows"
 
-const NOW = 1_000_000
+const NOW = 10_000_000
 const STEP: ChatAbout = { recipeId: "cake", step: 3 }
 const SUGAR: ChatAbout = { recipeId: "cake", step: 3, ingredient: 2 }
 
@@ -28,7 +28,6 @@ const pageOf = (messages: ThreadMessage[], sessionExpiresAt: number | null = nul
 	sessionContext: {
 		currentSessionId: "s2",
 		sessionExpiresAt,
-		replay: { carryoverMessages: 10 },
 	},
 })
 const NONE = new Set<string>()
@@ -57,16 +56,10 @@ test("once the sitting is over, a step starts afresh", () => {
 	expect(read({ page: pageOf(page.messages, NOW - 1), live: [], at: STEP })).toEqual([])
 })
 
-test("Chat has them all, and says under a question what was being cooked", () => {
+test("Chat has all of this sitting's, and says under a question what was being cooked", () => {
 	const rows = read({ page, live: [] })
 	const where = rows.flatMap((row) => (row.kind === "user" ? [row.where] : []))
-	expect(where).toEqual([
-		"Cheesecake",
-		undefined,
-		"Cheesecake, Filling, step 1",
-		"Cheesecake",
-		"Cheesecake",
-	])
+	expect(where).toEqual([undefined, "Cheesecake, Filling, step 1", "Cheesecake", "Cheesecake"])
 })
 
 test("a question on its way shows where it was asked only, and Retry keeps the place", () => {
@@ -82,14 +75,18 @@ test("a question on its way shows where it was asked only, and Retry keeps the p
 	})
 })
 
-test("a turn that ran on this page goes with its sitting, never under a newer question", () => {
+test("a turn of this page whose sitting was filed stays whole above the next question, until it was read", () => {
 	const begun = startTurn({ message: "Done?", clientTurnId: "ct_r0", about: STEP }, NOW - 9)
 	const old = endTurn(begun, { status: "finished" })
 	const saved = pageOf([
 		...exchange("r0", "Done?", STEP, "s1"),
 		...exchange("r1", "And now?", STEP),
 	])
-	expect(words({ page: saved, live: [old], at: STEP })).toEqual(["And now?", "Answer to And now?"])
+	const next = ["And now?", "Answer to And now?"]
+	const both = ["Done?", "Answer to Done?", ...next]
+	expect(words({ page: saved, live: [old], at: STEP })).toEqual(both)
+	const read = { ...old, sentAt: NOW - 3_600_000 }
+	expect(words({ page: saved, live: [read], at: STEP })).toEqual(next)
 })
 
 test("an answer stays on a backend that keeps no places, and while it streams over a sitting's end", () => {
