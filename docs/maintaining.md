@@ -56,3 +56,5 @@ Nothing else crosses over: read the private code for patterns, then write it aga
 - Never `convex env list`, which prints secrets; read one non-secret value at a time. Never run the
   backend's evals from here.
 - Dependencies: `bun add --exact`, committed alone as a `deps:` commit that lists the commands.
+- Dependabot proposes minor and patch updates on Mondays, for packages named in `package.json` only, and no
+  security fixes for Bun. Run `bun audit` when you take its pull request, and `bun audit fix` for what it names.

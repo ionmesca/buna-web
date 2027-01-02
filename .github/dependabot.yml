@@ -1,5 +1,5 @@
-# One pull request a week for the small package updates and one for the GitHub Actions. Big version jumps
-# are taken by hand; a security fix comes on its own whatever its size.
+# One pull request a week for the small package updates and one for the GitHub Actions. A package's next
+# major version is taken by hand. Dependabot sends no security fixes for Bun: run `bun audit` (docs/maintaining.md).
 version: 2
 updates:
   - package-ecosystem: bun

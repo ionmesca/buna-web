@@ -4,7 +4,9 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Issues are public. Please leave out real names, email addresses and anything private from your household.
+      value: |
+        Issues are public. Please leave out real names, email addresses and anything private from your household.
+        For help with your account or plan, write to support@heybuna.com instead.
   - type: textarea
     id: what
     attributes:
