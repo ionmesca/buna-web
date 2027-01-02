@@ -2,15 +2,13 @@
 import { describe, expect, test } from "vitest"
 import {
 	everythingCount,
-	filterCount,
 	filterFacets,
-	isWish,
+	isNarrowed,
 	type LibraryFilter,
 	libraryMatches,
 	metaLine,
 	NO_FILTER,
 	splitIntake,
-	toggleTag,
 	virtualShelves,
 	visibleRecipes,
 } from "./browse"
@@ -76,14 +74,13 @@ describe("filtering the library", () => {
 	const titles = (filter: Partial<LibraryFilter>) =>
 		visibleRecipes(library, "", { ...NO_FILTER, ...filter }).map((r) => r.title)
 
-	test("two tags add up, and the sentence narrows them", () => {
-		let filter = toggleTag(NO_FILTER, "vegetarian")
-		filter = toggleTag(filter, "quick")
-		expect(titles(filter)).toEqual(["Lentil curry", "Tuna steak"])
-		expect(titles({ ...filter, maxMinutes: [30] })).toEqual(["Tuna steak"])
-		expect(titles({ ...filter, food: "beans" })).toEqual(["Lentil curry"])
-		expect(titles({ ...filter, food: "beans", maxMinutes: [30] })).toEqual([])
-		expect(toggleTag(filter, "quick").tags).toEqual(["vegetarian"])
+	test("the choices of a group add up, and the groups narrow each other", () => {
+		const tags = ["vegetarian", "quick"]
+		expect(titles({ tags })).toEqual(["Lentil curry", "Tuna steak"])
+		expect(titles({ tags, maxMinutes: [30] })).toEqual(["Tuna steak"])
+		expect(titles({ tags, foods: ["beans"] })).toEqual(["Lentil curry"])
+		expect(titles({ tags, foods: ["beans", "fish"] })).toEqual(["Lentil curry", "Tuna steak"])
+		expect(titles({ tags, foods: ["beans"], maxMinutes: [30] })).toEqual([])
 	})
 
 	test("an old link's two times and two cuisines still mean what they said", () => {
@@ -91,15 +88,9 @@ describe("filtering the library", () => {
 		expect(titles({ cuisines: ["Indian", "Japanese"] })).toEqual(["Lentil curry", "Tuna steak"])
 	})
 
-	test("all evening is an hour or more", () => {
+	test("an hour or more leaves the long ones", () => {
 		expect(titles({ evening: true })).toEqual(["Chicken pie"])
-	})
-
-	test("a tag is no wish, though both count", () => {
-		const tagged = toggleTag(NO_FILTER, "quick")
-		expect([isWish(tagged), filterCount(tagged)]).toEqual([false, 1])
-		const wished = { ...tagged, food: "fish", evening: true }
-		expect([isWish(wished), filterCount(wished)]).toEqual([true, 3])
+		expect([NO_FILTER, { ...NO_FILTER, evening: true }].map(isNarrowed)).toEqual([false, true])
 	})
 
 	test("a time limit never matches a recipe that does not say how long it takes", () => {
@@ -107,13 +98,17 @@ describe("filtering the library", () => {
 		expect(visibleRecipes(untimed, "", { ...NO_FILTER, maxMinutes: [60] })).toEqual([])
 	})
 
-	test("offers only the tags, cuisines and foods active recipes use", () => {
+	test("offers only what an active recipe answers to", () => {
 		const { foods, ...rest } = filterFacets(library)
 		expect(foods.map((food) => food.id)).toEqual(["chicken", "fish", "beans", "vegetables"])
 		expect(rest).toEqual({
-			tags: ["batch cooking", "quick", "vegetarian"],
+			maxMinutes: [20, 30, 45],
+			evening: true,
 			cuisines: ["Indian", "Japanese"],
+			tags: ["batch cooking", "quick", "vegetarian"],
 		})
+		const [curry] = library
+		expect(filterFacets(curry ? [curry] : [])).toMatchObject({ maxMinutes: [45], evening: false })
 	})
 })
 

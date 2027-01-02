@@ -63,10 +63,10 @@ rooms follow one by one.
     on the list, with Undo. The next thing moves into its place, so the second tap of a double tap does
     nothing. "Already in your pantry" closes the shopping list everywhere.
 
-17. **The Library is read as a sentence.** "We have some time and things in the fridge, and feel like
-    anything" is the filter: each gap opens the choices that still lead to a recipe, so it never ends in
-    nothing. The cookie, "Surprise me", breaks and gives one recipe out of those that fit; "Another one" gives
-    the next. Under them stand the rows, one screen wide, and then everything. Sentence, cookie and rows come
+17. **The Library is a search, its rows and then everything.** Beside the search stand the funnel (the one
+    filter since 2 January 2027, `2027-01-02-one-plain-library-filter.md`; before it, a sentence with gaps) and
+    the cookie. The cookie, "Surprise me", breaks and gives one recipe out of those that fit; "Another one" gives
+    the next. Under them stand the rows, one screen wide, and then everything. Cookie and rows come
     with the tenth recipe: before that the list is short enough to look at. A search puts the rows away.
     Collections are a tab.
 18. **Add a recipe is one place.** `/library?sheet=import` takes a link or many, photos or a PDF, a recipe in

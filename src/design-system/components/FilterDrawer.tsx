@@ -4,7 +4,8 @@
 // choose and the page behind it follows, so the sheet never covers more than two thirds of it.
 // Clear stands beside the ✕ only while something is chosen.
 // Within a group the choices add up (or); between groups they narrow (and). A group too long to scan
-// as rows (a household's own tags) is a run of chips instead.
+// as rows (a household's own tags) is a run of chips instead, and so is every group of a filter that has
+// many of them (the Library's).
 import { type KeyboardEvent, type MouseEvent, useRef } from "react"
 import { cn } from "../cn"
 import { Icon, type IconName } from "../icons/Icon"
@@ -23,7 +24,8 @@ import { IconButton } from "./IconButton"
 export interface FilterOption<Id extends string> {
 	id: Id
 	label: string
-	icon: IconName
+	/** What its row starts with; a chip has none. */
+	icon?: IconName
 	/** The Fill glyph, for a mark that is itself filled (Cooked). */
 	filled?: boolean
 }
@@ -31,6 +33,8 @@ export interface FilterOption<Id extends string> {
 export interface FilterGroup<Id extends string> {
 	title: string
 	options: readonly FilterOption<Id>[]
+	/** A run of chips, however few. */
+	chips?: boolean
 }
 
 export interface FilterDrawerProps<Id extends string> {
@@ -140,8 +144,8 @@ export function FilterDrawer<Id extends string>({
 						Filters
 					</DrawerTitle>
 				</DrawerHeader>
-				{groups.map(({ title, options }) =>
-					options.length === 0 ? null : options.length > MOST_ROWS ? (
+				{groups.map(({ title, options, chips }) =>
+					options.length === 0 ? null : chips || options.length > MOST_ROWS ? (
 						<fieldset key={title} className="flex flex-col">
 							<legend className="px-lg pb-sm text-group-label text-label-secondary">{title}</legend>
 							<div className="flex flex-wrap gap-xs">
@@ -189,12 +193,14 @@ function FilterRow({
 				on && "bg-muted",
 			)}
 		>
-			<Icon
-				name={option.icon}
-				active={option.filled}
-				size="lg"
-				className={on ? undefined : "text-label-secondary"}
-			/>
+			{option.icon ? (
+				<Icon
+					name={option.icon}
+					active={option.filled}
+					size="lg"
+					className={on ? undefined : "text-label-secondary"}
+				/>
+			) : null}
 			<span className="min-w-0 truncate">{option.label}</span>
 			<Icon
 				name="check"

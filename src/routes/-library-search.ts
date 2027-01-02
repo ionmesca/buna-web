@@ -18,7 +18,19 @@ export const librarySearch = z.object({
 		undefined,
 	),
 	evening: z.catch(z.optional(z.boolean()), undefined),
-	food: z.catch(z.optional(z.string().check(z.maxLength(20))), undefined),
+	// An old link names one (`food=fish`).
+	food: z.catch(
+		z.optional(
+			z.union([
+				z.array(z.string().check(z.maxLength(20))).check(z.maxLength(20)),
+				z.pipe(
+					z.string().check(z.maxLength(20)),
+					z.transform((food): string[] => [food]),
+				),
+			]),
+		),
+		undefined,
+	),
 	sheet: z.catch(z.optional(z.enum(["import", "collection"])), undefined),
 	review: z.catch(z.optional(z.string().check(z.maxLength(64))), undefined),
 	...readBesideSearch,

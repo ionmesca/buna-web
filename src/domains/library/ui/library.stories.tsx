@@ -1,5 +1,5 @@
 // The Library's parts: a recipe as a card and a row, an import in all thirteen of its states (card,
-// row and drawer), collections, the toolbar and filters, the sentence and the cookie, the review's fields and every sheet.
+// row and drawer), collections, the toolbar with its filter and cookie, the review's fields and every sheet.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
@@ -30,9 +30,8 @@ import { GRID, ROWS } from "./layout"
 import { NameDrawer } from "./NameDrawer"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
 import { RecipePicker } from "./RecipePicker"
-import { Sentence } from "./Sentence"
 import { ActivitySkeleton, CollectionsSkeleton, LibrarySkeleton, ShelfSkeleton } from "./Skeletons"
-import { type Card, Surprise, SurpriseMe } from "./SurpriseMe"
+import { type Card, Surprise, SurpriseMe, type SurpriseMeProps } from "./SurpriseMe"
 import { WriteSheet, type Writing } from "./WriteSheet"
 
 const meta = { title: "Library" } satisfies Meta
@@ -214,11 +213,20 @@ export const CollectionMenu: Story = {
 }
 
 const FACETS: Facets = {
-	tags: ["batch cooking", "quick", "vegetarian"],
-	cuisines: ["Greek", "Italian"],
+	maxMinutes: [20, 30, 45],
+	evening: true,
 	foods: [...FOODS],
+	cuisines: ["Greek", "Italian"],
+	tags: ["batch cooking", "quick", "vegetarian"],
 }
-function Toolbar({ start, facets = FACETS }: { start: LibraryFilter; facets?: Facets }) {
+const NOTHING: Facets = { maxMinutes: [], evening: false, foods: [], cuisines: [], tags: [] }
+interface ToolbarState {
+	start: LibraryFilter
+	facets?: Facets
+	cookie?: SurpriseMeProps
+}
+const COOKIE: SurpriseMeProps = { onPress: nothing, open: false, disabled: false }
+function Toolbar({ start, facets = FACETS, cookie = COOKIE }: ToolbarState) {
 	const [query, setQuery] = useState("")
 	const [filter, setFilter] = useState(start)
 	return (
@@ -228,6 +236,7 @@ function Toolbar({ start, facets = FACETS }: { start: LibraryFilter; facets?: Fa
 			filter={filter}
 			onFilter={setFilter}
 			facets={facets}
+			cookie={cookie}
 		/>
 	)
 }
@@ -237,12 +246,21 @@ const toolbars = () => (
 			<State name="As it opens">
 				<Toolbar start={NO_FILTER} />
 			</State>
-			<State name="Without a tag">
-				<Toolbar start={NO_FILTER} facets={{ ...FACETS, tags: [] }} />
+			<State name="Narrowed to one recipe">
+				<Toolbar
+					start={{ ...NO_FILTER, maxMinutes: [20] }}
+					cookie={{ ...COOKIE, disabled: true }}
+				/>
 			</State>
-			<State name="Two tags, over the recipes">
+			<State name="Too few recipes for a cookie">
+				<Toolbar start={NO_FILTER} cookie={undefined} />
+			</State>
+			<State name="Nothing to narrow by">
+				<Toolbar start={NO_FILTER} facets={NOTHING} />
+			</State>
+			<State name="What applies, over the recipes">
 				<ActiveFilters
-					filter={{ ...NO_FILTER, tags: ["quick", "vegetarian"] }}
+					filter={{ ...NO_FILTER, maxMinutes: [30], foods: ["beans"], tags: ["quick"] }}
 					onFilter={nothing}
 				/>
 			</State>
@@ -256,7 +274,7 @@ const filters = (globals: Story["globals"]): Story => ({
 	globals,
 	render: withRecipes((recipes) => (
 		<Toolbar
-			start={{ tags: ["quick"], maxMinutes: [], cuisines: [] }}
+			start={{ ...NO_FILTER, maxMinutes: [30], tags: ["quick"] }}
 			facets={filterFacets(recipes)}
 		/>
 	)),
@@ -267,28 +285,6 @@ const filters = (globals: Story["globals"]): Story => ({
 })
 export const FilterSheet = filters(PHONE)
 export const FilterPopover = filters(DESKTOP)
-
-function Asked({ start }: { start: LibraryFilter }) {
-	const [filter, setFilter] = useState(start)
-	return <Sentence facets={FACETS} filter={filter} fits={() => true} onFilter={setFilter} />
-}
-const sentences = () => (
-	<DemoParts path="/library">
-		<Gallery>
-			<State name="As it opens">
-				<Asked start={NO_FILTER} />
-			</State>
-			<State name="Answered">
-				<Asked start={{ tags: [], maxMinutes: [30], food: "chicken", cuisines: ["Italian"] }} />
-			</State>
-			<State name="An old link's two cuisines">
-				<Asked start={{ ...NO_FILTER, evening: true, cuisines: ["Italian", "Middle Eastern"] }} />
-			</State>
-		</Gallery>
-	</DemoParts>
-)
-export const Sentences: Story = { globals: PHONE, render: sentences }
-export const SentencesOnDesktop: Story = { globals: DESKTOP, render: sentences }
 
 const Beside: Card = ({ title, children }) => (
 	<aside
@@ -301,7 +297,7 @@ const Beside: Card = ({ title, children }) => (
 const cookie = (card?: Card) =>
 	withRecipes((recipes) => (
 		<div className="flex flex-col gap-lg p-lg">
-			<SurpriseMe onPress={nothing} />
+			<SurpriseMe {...COOKIE} />
 			<Surprise dish={recipes[3]} next={nothing} onClose={nothing} onRead={nothing} Card={card} />
 		</div>
 	))

@@ -1,6 +1,7 @@
 // What the Library's URL holds (the route validates it): the tab, the view, the search, the filters, an
 // open sheet, the import under review. Defaults (grid, no query, no filter) stay out of it.
 import type { LibraryFilter } from "../browse"
+import { FOODS } from "../foods"
 
 export interface LibrarySearch {
 	/** Yours, unless it says Collections. */
@@ -9,11 +10,11 @@ export interface LibrarySearch {
 	q?: string
 	tags?: string[]
 	cuisines?: string[]
-	/** Time limits in minutes ("We have 30 minutes" is 30). */
+	/** At most so many minutes. */
 	time?: number[]
-	/** "We have all evening". */
+	/** An hour or more. */
 	evening?: boolean
-	food?: string
+	food?: string[]
 	sheet?: "import" | "collection"
 	review?: string
 }
@@ -24,7 +25,8 @@ export const filterOf = (search: LibrarySearch): LibraryFilter => ({
 	cuisines: search.cuisines ?? [],
 	maxMinutes: search.time ?? [],
 	evening: search.evening,
-	food: search.food,
+	// A food an old or a mistyped link names and nobody knows narrows nothing.
+	foods: (search.food ?? []).filter((id) => FOODS.some((food) => food.id === id)),
 })
 
 /** The URL fields for a filter (an empty list is no field at all). */
@@ -33,7 +35,7 @@ export const filterSearch = (filter: LibraryFilter): LibrarySearch => ({
 	cuisines: filter.cuisines.length ? filter.cuisines : undefined,
 	time: filter.maxMinutes.length ? filter.maxMinutes : undefined,
 	evening: filter.evening,
-	food: filter.food,
+	food: filter.foods.length ? filter.foods : undefined,
 })
 
 /** Drops defaults so the URL stays short. */
