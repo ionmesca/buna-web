@@ -14,6 +14,10 @@ phone's first screen before a single recipe, and there were two places to look f
   app's one filter drawer. Only what some recipe answers to is offered. A tag that is an
   ingredient's own name ("Chicken") is left out: the ingredient finds the same and more.
 - Within a group the choices add up, between groups they narrow. Time is one choice at a time.
+- Each choice starts with a picture that says it before the word does: the food itself, one typical dish of a
+  cuisine (`src/domains/library/cuisines.ts`), a clock face filled by the time. They stand in equal columns. Tags are the
+  household's own words, so they have none, and a cuisine without a dish gets the globe.
+- A recipe's cuisine is free text. "italian" and "Italian" are one cuisine, and one choice.
 - What applies stands over the recipes, each with its own ✕, and a Clear for all.
 - The fortune cookie ("Surprise me") is a round button beside the funnel, so it picks from what the search and
   the filter leave. With one recipe or none left it is dimmed.

@@ -68,6 +68,15 @@ describe("searching the library", () => {
 		expect(titles("vegetarian")).toEqual(["Lentil curry"])
 		expect(titles("")).toEqual(["Lentil curry", "Tuna steak", "Chicken pie"])
 	})
+	test("a hyphen is a space, in what is typed and in the recipe", () => {
+		const hyphens = [
+			recipe({ title: "Chili", cuisine: "Tex Mex" }),
+			recipe({ title: "One-pan pasta" }),
+		]
+		const found = (query: string) => visibleRecipes(hyphens, query, NO_FILTER).map((r) => r.title)
+		expect(found("tex-mex")).toEqual(["Chili"])
+		expect(["one pan", "One-Pan", "one-"].map(found)).toEqual(Array(3).fill(["One-pan pasta"]))
+	})
 })
 
 describe("filtering the library", () => {

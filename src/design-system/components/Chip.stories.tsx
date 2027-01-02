@@ -13,7 +13,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Resting, chosen, one that opens something, disabled; at both sizes. */
+/** Resting, chosen, one that opens something, disabled, two with a mark; at both sizes. */
 export const Matrix: Story = {
 	tags: ["visual"],
 	render: () => (
@@ -32,6 +32,12 @@ export const Matrix: Story = {
 					</Chip>
 					<Chip size={size} aria-disabled>
 						Peanuts
+					</Chip>
+					<Chip size={size} selected={false} mark={<Icon name="clock" size="lg" />}>
+						Tonight
+					</Chip>
+					<Chip size={size} selected mark={<Icon name="clock" size="lg" />}>
+						Tomorrow
 					</Chip>
 				</div>
 			))}
