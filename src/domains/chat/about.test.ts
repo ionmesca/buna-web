@@ -83,12 +83,21 @@ test("a question on its way shows where it was asked only, and Retry keeps the p
 })
 
 test("a turn that ran on this page goes with its sitting, never under a newer question", () => {
-	const old = startTurn({ message: "Done?", clientTurnId: "ct_r0", about: STEP }, NOW - 9)
+	const begun = startTurn({ message: "Done?", clientTurnId: "ct_r0", about: STEP }, NOW - 9)
+	const old = endTurn(begun, { status: "finished" })
 	const saved = pageOf([
 		...exchange("r0", "Done?", STEP, "s1"),
 		...exchange("r1", "And now?", STEP),
 	])
 	expect(words({ page: saved, live: [old], at: STEP })).toEqual(["And now?", "Answer to And now?"])
+})
+
+test("an answer stays on a backend that keeps no places, and while it streams over a sitting's end", () => {
+	const turn = startTurn({ message: "Done?", clientTurnId: "ct_r0", about: STEP }, NOW - 9)
+	const unplaced = pageOf(exchange("r0", "Done?"))
+	expect(words({ page: unplaced, live: [turn], at: STEP })[0]).toBe("Done?")
+	const over = pageOf(exchange("r0", "Done?", STEP, "s1"), NOW - 1)
+	expect(words({ page: over, live: [turn], at: STEP })[0]).toBe("Done?")
 })
 
 test("the same words are the same request only from the same place", () => {

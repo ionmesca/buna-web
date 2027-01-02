@@ -1,6 +1,7 @@
 // Where in Cook a question was asked (pure): the recipe and its step, or one of its ingredients. Cook
 // shows the questions of the place the person stands at; Chat says under each where it came from.
 import type { ChatAbout } from "@/backend"
+import { isStreaming, type LiveTurn } from "./machine"
 import type { AskedAt, ThreadMessage, ThreadPage } from "./timeline"
 
 export type { AskedAt, ChatAbout }
@@ -36,7 +37,7 @@ function pageAt(page: ThreadPage, spot: ChatAbout, now: number): ThreadPage {
 export const askedAt = <
 	T extends {
 		page: ThreadPage | null
-		live: readonly { clientTurnId: string; about?: ChatAbout }[]
+		live: readonly LiveTurn[]
 		now: number
 	},
 >(
@@ -44,15 +45,17 @@ export const askedAt = <
 	spot: ChatAbout,
 ): T => {
 	const page = input.page && pageAt(input.page, spot, input.now)
-	// A turn that streamed on this page and is saved in an earlier sitting went with that sitting.
-	const kept = new Set(page?.messages.map((m) => m.clientTurnId))
+	// A turn that ran on this page and is saved in an earlier sitting went with that sitting. One still
+	// being answered is this one's, and a backend that keeps no places keeps its answer here, too.
+	const current = input.page?.sessionContext.currentSessionId
 	const filed = new Set(
-		input.page?.messages.map((m) => m.clientTurnId).filter((id) => !kept.has(id)),
+		input.page?.messages.filter((m) => m.sessionId !== current).map((m) => m.clientTurnId),
 	)
+	const gone = (turn: LiveTurn) => filed.has(turn.clientTurnId) && !isStreaming(turn)
 	return {
 		...input,
 		page,
-		live: input.live.filter((turn) => sameSpot(spot, turn.about) && !filed.has(turn.clientTurnId)),
+		live: input.live.filter((turn) => sameSpot(spot, turn.about) && !gone(turn)),
 	}
 }
 

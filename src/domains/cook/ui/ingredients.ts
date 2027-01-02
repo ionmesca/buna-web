@@ -241,15 +241,16 @@ export function foodUses(
 		return where ? [{ where, amount: amountText(ing, lens, scale), here: i === at.index }] : []
 	})
 	if (lines.length > 1) return lines
-	const steps = recipe.steps.flatMap((_, step) =>
-		stepChips(recipe, step, lens, scale)
-			.filter((chip) => chip.index === at.index)
-			.map((chip, n) => ({
-				where: placeName(placeOf(recipe.steps, step)),
-				amount: chip.inAll ? undefined : chip.amount,
-				here: step === at.step && (at.use ? chip.key === at.use : n === 0),
-			})),
-	)
+	const steps = recipe.steps.flatMap((_, step) => {
+		const chips = stepChips(recipe, step, lens, scale).filter((chip) => chip.index === at.index)
+		const place = placeName(placeOf(recipe.steps, step))
+		return chips.map((chip) => ({
+			// Yolks and whites of one step say which is which.
+			where: chips.length > 1 ? `${place}, ${chip.name}` : place,
+			amount: chip.inAll ? undefined : chip.amount,
+			here: step === at.step && (at.use ? chip.key === at.use : chips.length === 1),
+		}))
+	})
 	return steps.length > 1 ? steps : []
 }
 

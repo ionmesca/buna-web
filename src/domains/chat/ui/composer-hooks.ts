@@ -62,8 +62,8 @@ export function useSlotFocus(field: RefObject<HTMLTextAreaElement | null>, kind:
 /** A finger's screen: focus there raises the keyboard, so the field waits to be asked. */
 const touchFirst = () => window.matchMedia("(pointer: coarse)").matches
 
-/** Focus that never moves the page: when the keyboard comes up, and where that is wanted, on mount and when it is asked for again (not
- *  the autoFocus attribute: its focus() once lifted the whole desktop frame). */
+/** Focus that never moves the page, when the keyboard comes up and each time it is `wanted`. (The autoFocus
+ *  attribute's own focus() once lifted the whole desktop frame.) */
 export function useFocusInPlace(
 	field: RefObject<HTMLTextAreaElement | null>,
 	{ inBar, wanted }: { inBar: boolean; wanted: boolean | number | undefined },

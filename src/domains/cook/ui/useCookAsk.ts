@@ -9,12 +9,12 @@ export interface AskAt {
 	step: number
 	/** By its place in the recipe's list. */
 	ingredient?: number
-	/** Which of the step's rows it was, where it takes the same food twice (yolks, then whites). */
+	/** The step's row it was opened from: its own share, or yolks beside whites. From a list, the whole line. */
 	use?: string
 }
 
-const same = (a: AskAt | null, b: AskAt) =>
-	a?.step === b.step && a.ingredient === b.ingredient && a.use === b.use
+/** One conversation: an ingredient's does not depend on the row it was opened from. */
+const same = (a: AskAt | null, b: AskAt) => a?.step === b.step && a.ingredient === b.ingredient
 
 export interface CookAsk {
 	/** Buna can be asked here; without it an ingredient still opens, with nothing to ask under it. */
@@ -44,8 +44,7 @@ export function useCookAsk(step: number): CookAsk {
 		const next = { step, ingredient, use }
 		setOpened((times) => times + 1)
 		// Asked for again while it is open: the conversation goes on.
-		if (same(now.current, next)) return
-		onTalking(false)
+		if (!same(now.current, next)) onTalking(false)
 		setAt(next)
 	}, [])
 	const close = useCallback(() => setAt(null), [])

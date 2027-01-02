@@ -305,9 +305,9 @@ describe("a recipe in parts, measured in sticks and cups", () => {
 			},
 		}
 		const uses = foodUses(twice, { index: 1, step: 0, use: "use-w" }, "original", 1)
-		expect(uses.map(({ amount, here }) => [amount, here])).toEqual([
-			["4", false],
-			["2", true],
+		expect(uses.map(({ where, amount, here }) => [where, amount, here])).toEqual([
+			["Step 1, egg yolks", "4", false],
+			["Step 1, egg whites", "2", true],
 		])
 		const sugared = {
 			...cake,

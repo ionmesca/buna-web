@@ -28,7 +28,7 @@ export interface IngredientsPanelProps {
 	only?: readonly number[]
 	/** Done with: what no step needs any more. */
 	used?: ReadonlySet<number>
-	onOpen?: (index: number, use: string) => void
+	onOpen?: (index: number) => void
 }
 
 export function IngredientsPanel({
@@ -80,7 +80,7 @@ export function IngredientsPanel({
 												ingredient: ing,
 											}}
 											picture={used?.has(i) && !linked?.has(i) ? "opacity-45" : undefined}
-											onOpen={onOpen}
+											onOpen={onOpen && (() => onOpen(i))}
 											className="rounded-row px-md"
 										/>
 									</li>

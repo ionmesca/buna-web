@@ -213,6 +213,18 @@ describe("asking over the step", () => {
 		await expect.poll(() => eggs.element().contains(document.activeElement)).toBe(true)
 	})
 
+	test("desktop: an ingredient talked about stays open when it is opened from its other row", async () => {
+		await page.viewport(1440, 900)
+		await mount()
+		const list = page.getByRole("complementary", { name: "Ingredients" })
+		await userEvent.click(list.getByRole("button", { name: /^Butter/ }))
+		await userEvent.click(button("This looks wrong"))
+		await expect.element(answer(0)).toBeVisible()
+		await userEvent.click(current().getByRole("button", { name: /^Butter/ }))
+		await userEvent.click(button("Next step"))
+		await expect.element(answer(0)).toBeVisible()
+	})
+
 	test("words left at one step are not waiting at the next", async () => {
 		await page.viewport(1440, 900)
 		await mount()

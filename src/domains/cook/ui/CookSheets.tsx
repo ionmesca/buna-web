@@ -68,10 +68,10 @@ export function StepsSheet(
 							{...panel}
 							onOpen={
 								onOpen &&
-								((ingredient, use) => {
+								((ingredient) => {
 									setOpens(true)
 									onClose()
-									onOpen(ingredient, use)
+									onOpen(ingredient)
 								})
 							}
 						/>
